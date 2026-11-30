@@ -45,7 +45,7 @@ const teachings: Teaching[] = (collection.teachings as Teaching[]).filter(unit =
   const verse = unit.verse;
   const disclosure = (
     <details id={unit.id} class:list={['mishnas-moharan', chok && 'ck-layer ck-verse-breslov ck-source-island']} data-mishnas-moharan={unit.id} data-language={chok ? 'both' : undefined} data-language-key={chok ? unit.id : undefined}>
-      <summary><span lang="he" dir="rtl">{collection.titleHe}</span> · <span lang="en" dir="ltr">{collection.titleEn}</span>{verse && <> · <bdi>Exodus {verse.chapter}:{verse.verse}</bdi></>}{unit.rubric && <> · <span class:list={[chok && 'ck-en']} lang="en" dir="ltr">{unit.rubric.en}</span><span class:list={['mm-he', 'mm-rubric-he', chok && 'ck-he']} lang="he" dir="rtl">{unit.rubric.he}</span></>}</summary>
+      <summary><span lang="he" dir="rtl">{collection.titleHe}</span> · <span lang="en" dir="ltr">{collection.titleEn}</span>{verse && <> · <bdi>Exodus {verse.chapter}:{verse.verse}</bdi></>} · <span lang="en">p. {unit.printedPages[0]}</span>{(unit.rubric || !verse) && <> · <span class:list={[chok && 'ck-en']} lang="en" dir="ltr">{(unit.rubric ?? unit.heading).en}</span><span class:list={['mm-he', 'mm-rubric-he', chok && 'ck-he']} lang="he" dir="rtl">{(unit.rubric ?? unit.heading).he}</span></>}</summary>
       <div class="mm-reading" dir="ltr">
         {chok && <nav class="ck-source-languages" aria-label="Mishnas Moharan reading language">
           <button type="button" data-ck-source-lang="he" aria-pressed="false" lang="he">עברית</button>
