@@ -7,7 +7,8 @@ type Teaching = {
   id: string; parsha: string; chumashRoute: string; chokWeek: string;
   verse: {readerBook: string; chapter: number; verse: number} | null;
   printedPages: number[]; heading: Pair; rubric?: Pair;
-  body: Pair[]; citation: Pair & {url?: string};
+  body: (Pair & {subheading?: true})[]; citation: Pair & {url?: string};
+  sourceNotice?: Pair;
   note?: PrintedNote; notes?: PrintedNote[];
 };
 
@@ -53,14 +54,16 @@ const teachings: Teaching[] = (collection.teachings as Teaching[]).filter(unit =
         </nav>}
         <p class="mm-locator" lang="en">Printed {unit.printedPages.length > 1 ? 'pp.' : 'p.'} {unit.printedPages.length > 1 ? `${unit.printedPages[0]}–${unit.printedPages.at(-1)}` : unit.printedPages[0]}</p>
         <div class:list={['mm-he', chok && 'ck-he']} lang="he" dir="rtl">
-          <p><strong data-mm-field="heading.he">{unit.heading.he}</strong>{unit.note && <sup> <a href={`#${noteId(unit.note)}`} aria-label={`הערה ${unit.note.number}`}>{unit.note.marker}</a></sup>}</p>
-          {unit.body.map((pair, index) => <p data-mm-field={`body.${index}.he`}>{markersFor(pair.he, index, 'he')}</p>)}
+          <p><strong data-mm-field="heading.he">{markersFor(unit.heading.he, -1, 'he')}</strong>{unit.note && <sup> <a href={`#${noteId(unit.note)}`} aria-label={`הערה ${unit.note.number}`}>{unit.note.marker}</a></sup>}</p>
+          {unit.body.map((pair, index) => <p data-mm-field={`body.${index}.he`}>{pair.subheading ? <strong>{markersFor(pair.he, index, 'he')}</strong> : markersFor(pair.he, index, 'he')}</p>)}
           <p data-mm-field="citation.he">{unit.citation.he}</p>
+          {unit.sourceNotice && <p class="mm-locator">הערת תעתיק: {unit.sourceNotice.he}</p>}
         </div>
         <div class:list={['mm-en', chok && 'ck-en']} lang="en" dir="ltr">
-          <p><strong data-mm-field="heading.en">{unit.heading.en}</strong>{unit.note && <sup> <a href={`#${noteId(unit.note)}`} aria-label={`Printed note ${unit.note.number}`}>{unit.note.number}</a></sup>}</p>
-          {unit.body.map((pair, index) => <p data-mm-field={`body.${index}.en`}>{markersFor(pair.en, index, 'en')}</p>)}
+          <p><strong data-mm-field="heading.en">{markersFor(unit.heading.en, -1, 'en')}</strong>{unit.note && <sup> <a href={`#${noteId(unit.note)}`} aria-label={`Printed note ${unit.note.number}`}>{unit.note.number}</a></sup>}</p>
+          {unit.body.map((pair, index) => <p data-mm-field={`body.${index}.en`}>{pair.subheading ? <strong>{markersFor(pair.en, index, 'en')}</strong> : markersFor(pair.en, index, 'en')}</p>)}
           <p>{unit.citation.url ? <a href={unit.citation.url} data-mm-field="citation.en">{unit.citation.en}</a> : <span data-mm-field="citation.en">{unit.citation.en}</span>}</p>
+          {unit.sourceNotice && <p class="mm-locator">Transcription note: {unit.sourceNotice.en}</p>}
         </div>
         {notes.map(note => <aside id={noteId(note)} class="mm-note" role="doc-endnote" tabindex="-1" aria-label={`Printed note ${note.number}`}>
           <p class:list={['mm-he', chok && 'ck-he']} lang="he" dir="rtl"><b>{note.marker}.</b> <span data-mm-field={noteField(note, 'he')}>{note.he}</span></p>
