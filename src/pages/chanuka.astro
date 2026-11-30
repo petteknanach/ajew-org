@@ -1,0 +1,55 @@
+---
+import Layout from '../layouts/Layout.astro';
+import groups from '../data/chanuka-library.json';
+import teachings from '../data/chanuka-halachos.json';
+const chapters = teachings.map(t => ({url:`/chanuka/${t.number}/`,hebrewTitle:t.rows[0].he.replace(/[:\s]+$/u,'')}));
+---
+<Layout title="Chanuka in Breslov — Teachings and Prayers" description="Study all six Chanuka teachings in Likutay Halachos, then explore Chanuka in the teachings, prayers and letters of the Breslov library.">
+  <article class="festival">
+    <header class="festival-head">
+      <svg viewBox="0 0 160 88" width="128" height="72" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="#e6ba6d" stroke-width="3.2" stroke-linecap="round">
+          <path d="M80 22v55m-17 4h34m-28-4h22" />
+          {[0,1,2,3].map(i => <path d={`M${16+16*i} 38v5Q${16+16*i} ${69-i*5} 80 ${69-i*5}Q${144-16*i} ${69-i*5} ${144-16*i} 43v-5`}/>)}
+        </g>
+        {[16,32,48,64,80,96,112,128,144].map(x => <g transform={`translate(${x} ${x === 80 ? 1 : 17})`}><rect x="-2.5" y="14" width="5" height="8" rx="1" fill="#ffebaf"/><path d="M0 0C1 4 5 6 4 10Q3 15 0 14Q-6 13-4 8Z" fill="#ffc04a"/></g>)}
+      </svg>
+      <p class="holiday-he" lang="he" dir="rtl">חנוכה בברסלב</p>
+      <h1>Chanuka in Breslov</h1>
+      <p>Study Rabbi Nosson’s six Chanuka teachings, then follow the festival through the prayers, letters and books of Breslov.</p>
+      <nav aria-label="Chanuka study sections"><a href="#halachos">Likutay Halachos</a><a href="#library">Across the library</a></nav>
+    </header>
+    <section id="halachos" aria-labelledby="halachos-title">
+      <p class="kicker">Orach Chaim <span aria-hidden="true">·</span> <span lang="he" dir="rtl">הלכות חנוכה</span></p>
+      <h2 id="halachos-title">Likutay Halachos</h2>
+      <ol class="chapters" role="list">{chapters.map((row,i) => <li><a href={row.url}><span>Halacha {i+1}</span><span lang="he" dir="rtl">{row.hebrewTitle}</span></a></li>)}</ol>
+    </section>
+    <section id="library" aria-labelledby="library-title">
+      <p class="kicker" lang="he" dir="rtl">מאוצר ספרי ברסלב</p>
+      <h2 id="library-title">Across the Breslov library</h2>
+      <p>Start with <a href="/reader/likutay-moharan/2/2/#seg-1">Rabbi Nachman on days of thanksgiving</a>, <a href="/reader/likutay-tefilos/1/14/#seg-14">a prayer for lighting the lamps</a>, or <a href="/reader/sichos-haran/1/40/#seg-15">the teaching on the draydel</a>. Explore by subject below, or browse the <a href="/chanuka/references/">Hebrew passage index</a> for more mentions, including dates in letters.</p>
+      {groups.map(group => <details class="book"><summary>{group.title} <span class="count">{group.links.length}</span></summary><ul>{group.links.map(link => <li><a href={link.url} dir="auto">{link.label}</a></li>)}</ul></details>)}
+    </section>
+  </article>
+</Layout>
+<style>
+.festival { --ink:#182f45; --paper:#fffaf0; --edge:#c5a978; max-width:58rem; margin:1rem auto 4rem; padding:0 clamp(.75rem,3vw,2rem); color:var(--ink); }
+.festival-head { text-align:center; background:radial-gradient(ellipse at top,#285474,#112c47 70%); color:#fff7df; border-radius:1.25rem; border:1px solid #ba975a; padding:clamp(1.75rem,5vw,3.4rem) 1.15rem; }
+.festival-head svg {display:block;margin:0 auto .5rem} .holiday-he { color:#ffdf9a; margin:0; font-size:1.5rem; }
+h1,h2,.chapters a { font-family:Georgia,serif; }
+.festival-head h1 { font-size:clamp(2.35rem,6vw,4.3rem); color:#fff7df; margin:.28rem 0 .6rem; line-height:1.08; }
+.festival-head > p:last-of-type { max-width:34rem; margin:0 auto; line-height:1.6; color:#f2eee5; }
+.festival nav { display:flex; flex-wrap:wrap; justify-content:center; gap:.6rem; margin:1.2rem 0 0; }
+.festival nav a { display:inline-flex; align-items:center; min-height:44px; padding:.35rem 1rem; border:1px solid #dfbb71; border-radius:2rem; color:#ffe5ab; }
+.festival section { scroll-margin-top:6rem; background:var(--paper); padding:clamp(1rem,3vw,2rem); border:1px solid var(--edge); border-radius:.85rem; margin:1.1rem 0; }
+.kicker { color:#805017; font-weight:650; margin:0; text-align:start; width:fit-content; }
+.festival h2 { color:var(--ink); font-size:clamp(1.65rem,4vw,2.4rem); line-height:1.17; margin:.3rem 0 .8rem; }
+.chapters { list-style:none; padding:0; margin:1rem 0 0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr)); gap:.65rem; }
+.chapters a { display:flex; justify-content:space-between; align-items:center; gap:.7rem; padding:.9rem .85rem; color:#173e5f; border:1px solid var(--edge); border-radius:.45rem; background:#fffdf7; font-weight:700; }
+.chapters [lang=he]{font-family:var(--ds-font-hebrew,serif);font-weight:500;}
+.book { border-top:1px solid var(--edge); } .book summary { min-height:44px; padding:.8rem .25rem; font-weight:700; cursor:pointer; } .count { color:#685432; font-weight:500; font-size:.9em; margin-inline-start:.35rem; }
+.book ul { padding:0 0 .8rem; list-style:none; display:flex; flex-wrap:wrap; gap:.4rem; margin:0; } .book a { color:#174a74; display:inline-flex; align-items:center; min-height:44px; padding:.4rem .65rem; border:1px solid var(--edge); border-radius:.35rem; overflow-wrap:anywhere; }
+.festival :is(a,summary):focus-visible { outline:3px solid #0084b9; outline-offset:2px; } .festival a:hover { text-decoration:underline; }
+:global([data-theme=night]) .festival,:global(body.dark-mode) .festival {--paper:#172a3c;--ink:#fff6e5;--edge:#87764f;}
+:global([data-theme=night]) .festival :is(.book a,.count,.kicker),:global(body.dark-mode) .festival :is(.book a,.count,.kicker) {color:#ffe3a9;}
+</style>
