@@ -1,0 +1,19 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import teachings from '../../data/chanuka-halachos.json';
+export function getStaticPaths(){return teachings.map(t=>({params:{halacha:String(t.number)},props:{t}}))}
+const {t}=Astro.props;
+const title=`Likutay Halachos — Chanuka ${t.number}`;
+---
+<Layout title={title} description={`Study Chanuka, Halacha ${t.number}, by Rabbi Nosson of Breslov in pointed Hebrew and English, with the translator’s notes.`}>
+<article class="reading">
+<nav aria-label="Chanuka collection"><a href="/chanuka/">← Chanuka in Breslov</a></nav>
+<header><p>Likutay Halachos · Rabbi Nosson of Breslov</p><h1>Chanuka · Halacha {t.number}</h1></header>
+<fieldset><legend>Reading language</legend><label><input type="radio" name="lang" value="both" checked /> Both</label><label><input type="radio" name="lang" value="he" /> עברית</label><label><input type="radio" name="lang" value="en" /> English</label></fieldset>
+<div class="prose">{t.rows.map((r,i)=><div class="pair" id={`p-${i+1}`}><p class="he" lang="he" dir="rtl">{r.he}</p><p class="en" lang="en">{r.en.map(v=>typeof v==='string'? v : <sup><a href={`#note-${v.note}`} id={`ref-${v.note}`} aria-label={`Note ${v.note}`}>{v.note}</a></sup>)}</p></div>)}</div>
+<section class="en notes" aria-label="Translator’s notes"><h2>Translator’s notes</h2><ol>{t.notes.map((paras,i)=><li id={`note-${i+1}`}>{paras.map(p=><p>{p}</p>)}<a href={`#ref-${i+1}`} aria-label={`Back to note ${i+1} in the text`}>↩</a></li>)}</ol></section>
+<nav class="continue" aria-label="Continue studying">{t.number>1&&<a href={`/chanuka/${t.number-1}/`}>← Halacha {t.number-1}</a>}<a href="/chanuka/">Chanuka library</a>{t.number<6&&<a href={`/chanuka/${t.number+1}/`}>Halacha {t.number+1} →</a>}</nav>
+</article></Layout>
+<style>
+.reading{max-width:66rem;margin:1rem auto 4rem;padding:clamp(1rem,4vw,2rem);color:#25384b;background:#fffaf0;border:1px solid #cfb787;border-radius:1rem}.reading a{color:#18557a;text-decoration:underline}.reading header p{margin:1.4rem 0 .3rem}.reading h1,.reading h2{font-family:Georgia,serif;color:inherit}.reading h1{font-size:clamp(1.9rem,5vw,3rem);margin:0 0 1.2rem}.reading fieldset{border:1px solid #b8a57a;border-radius:.5rem;margin:0 0 1rem;padding:.3rem .7rem}.reading label{display:inline-flex;align-items:center;min-height:44px;gap:.3rem;margin-inline-end:.7rem;cursor:pointer}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem;border-bottom:1px solid #baa778;padding:1rem 0}.pair p{margin:0;overflow-wrap:anywhere}.he{font:1.35rem/1.85 var(--ds-font-hebrew,serif)}.en{font:1.07rem/1.75 Georgia,serif}.reading :is([id],sup a){scroll-margin-top:6rem}.reading sup{line-height:0;margin-inline:.08em}.reading:has(input[value=he]:checked) .en,.reading:has(input[value=en]:checked) .he{display:none}.reading:has(input:not([value=both]):checked) .pair{grid-template-columns:minmax(0,46rem);justify-content:center}.notes ol{padding-inline-start:1.8rem}.notes li p{display:inline}.notes li p+p:before{content:' ';white-space:pre}.notes li{padding:.45rem 0}.notes li>a{margin-inline-start:.5rem}.continue{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.8rem;margin:2rem 0}.continue a{padding:.5rem 0}.reading :is(a,input):focus-visible{outline:3px solid #0084b9;outline-offset:2px}@media(max-width:650px){.pair{grid-template-columns:1fr;gap:.65rem}}:global([data-theme=night]) .reading,:global(body.dark-mode) .reading{background:#162b3b;color:#fff2d7}:global([data-theme=night]) .reading a,:global(body.dark-mode) .reading a{color:#ffe49e}
+</style>

@@ -6,6 +6,7 @@
 import Layout from '../layouts/Layout.astro';
 import { quoteSourceUrl } from '../lib/source-entry-integrity.mjs';
 import TikunHaklaliReader from '../components/TikunHaklaliReader.astro';
+import ChanukaDoorway from '../components/ChanukaDoorway.astro';
 
 // Load daily quote data
 const quotes = [
@@ -96,6 +97,7 @@ const pageJsonLd = {
     <img src="/images/home/rabbi-nosson-tomb-house-isolated-lossless-1bd46c643890.webp" alt="Tombsite of Rabbi Nosson" />
   </a>
   <div class="hero-actions">
+    <ChanukaDoorway />
     <a href="/today-in-breslov" class="btn-hero btn-hero-primary" id="today-in-breslov-link">
       <span class="btn-icon" aria-hidden="true">📅</span>
       <span><span class="btn-label" lang="en">Today in Breslov</span><span class="btn-sub" lang="he" dir="rtl">היום בברסלב</span></span>

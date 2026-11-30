@@ -1,0 +1,10 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import groups from '../../data/chanuka-mentions.json';
+const total=groups.reduce((n,g)=>n+g.links.length,0);
+---
+<Layout title="Chanuka references in the Breslov library" description="Browse additional Hebrew mentions of Chanuka by book, including cross-references, letters and dates.">
+<article class="mentions"><a href="/chanuka/">← Chanuka in Breslov</a><h1>Chanuka in the Hebrew sources</h1><p>This index points to {total} Reader pages in {groups.length} collections where the Hebrew text mentions Chanuka. Some passages teach about the festival; others record a date or cite another work. For the six Chanuka halachos and the main teachings and prayers, visit the <a href="/chanuka/">study page</a>.</p>
+{groups.map(g=><details><summary dir="auto">{g.title} <span>({g.links.length})</span></summary><ul>{g.links.map(l=><li><a href={l.url} dir="auto">{l.label}</a><p lang="he" dir="rtl">…{l.he}…</p></li>)}</ul></details>)}
+</article></Layout>
+<style>.mentions{max-width:53rem;margin:1.5rem auto 3rem;padding:clamp(1rem,4vw,2rem);background:#fffaf0;color:#21394f;border:1px solid #ba9d66;border-radius:.8rem}.mentions h1{font:700 clamp(1.9rem,5vw,3.2rem)/1.12 Georgia,serif;color:inherit;margin:1rem 0}.mentions a{color:#18557a;text-decoration:underline}.mentions summary{cursor:pointer;font-weight:700;border-top:1px solid #baa778;padding:.85rem .3rem;min-height:44px}.mentions ul{list-style:none;padding:0}.mentions li{padding:.65rem .5rem;border-top:1px dotted #baa778}.mentions li p{font-size:1.15rem;line-height:1.65;margin:.2rem 0}.mentions :is(summary,a):focus-visible{outline:3px solid #0084b9;outline-offset:2px}:global([data-theme=night]) .mentions,:global(body.dark-mode) .mentions{background:#162b3b;color:#fff2d7}:global([data-theme=night]) .mentions a,:global(body.dark-mode) .mentions a{color:#ffe49e}</style>
