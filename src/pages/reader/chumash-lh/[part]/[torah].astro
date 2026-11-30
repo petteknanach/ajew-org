@@ -2,6 +2,7 @@
 import Layout from '../../../../layouts/Layout.astro';
 import ReviewedParsha from '../../../../components/ReviewedParsha.astro';
 import QualifiedParsha from '../../../../components/QualifiedParsha.astro';
+import MishnasMoharan from '../../../../components/MishnasMoharan.astro';
 import {qualifiedIndexes, PARSHA_READER} from '../../../../lib/qualified-parsha.mjs';
 import Comments from '../../../../components/Comments.astro';
 import ParshaSourceSupplement from '../../../../components/ParshaSourceSupplement.astro';
@@ -133,6 +134,7 @@ const structuredData = torahData ? JSON.stringify({
       <ParshaSourceSupplement packet={sourceSupplement} />
       {torahData.pdfSource && <a href={torahData.pdfSource} target="_blank" rel="noopener">View Original PDF</a>}
       <QualifiedParsha slug={qualifiedSlug} dataset={earlierQualified ? torahData : null} headingTag={qualifiedHeadingTag} />
+      <MishnasMoharan target="chumash" slug={`${partNum}/${torahNum}`} />
       {earlierQualified && ['bereishit', 'noach'].includes(qualifiedSlug) && <details class="legacy-reviewed-edition"><summary>Earlier reviewed-v1 edition · distinct legacy selections</summary><ReviewedParsha slug={qualifiedSlug} /></details>}
     </div>
   ) : (
@@ -291,6 +293,7 @@ const structuredData = torahData ? JSON.stringify({
 
       <ParshaSourceSupplement packet={sourceSupplement} />
 
+      <MishnasMoharan target="chumash" slug={`${partNum}/${torahNum}`} />
       <div class="reader-content mode-hebrew">
         <div class="reader-content-original">
 {torahData.segments.map((seg: any) => (

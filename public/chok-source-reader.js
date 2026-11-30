@@ -301,13 +301,28 @@
   function globalQualification() { var q=packet.globalQualificationProjection; return '<aside class="ck-source-qualification" data-note-id="'+esc(q.id)+'" data-note-owner="'+esc(q.owner)+'" data-note-placement="'+esc(q.placement)+'" data-source-sha256="'+esc(q.sourceTextSHA256)+'" dir="ltr">'+esc(q.displayText)+'</aside>'; }
   function overview(always) { return '<section class="ck-section ck-native-overview" data-sec="learning">'+globalQualification()+native('general','general',always)+native('weekly','weekly',always)+'<p><a href="/reader/chok/tefillos/">תפלות לפני הלימוד · Prayers</a> · <a href="/reader/chok/kavanos/">כוונות הלימוד · Learning intentions</a></p></section>'; }
   function weekly(week) { return window.ChokVerseBreslov.weekly(week); }
+  var mishnasMoharanTemplates;
+  function mishnasMoharanForVerse(week, slug, chapter, verse) {
+    if (!mishnasMoharanTemplates) {
+      mishnasMoharanTemplates = new Map();
+      document.querySelectorAll('template[data-mm-chok-week]').forEach(function(template) {
+        var d = template.dataset;
+        var key = JSON.stringify([d.mmChokWeek, d.mmChokBook, d.mmChokChapter, d.mmChokVerse]);
+        var entries = mishnasMoharanTemplates.get(key) || [];
+        entries.push(template);
+        mishnasMoharanTemplates.set(key, entries);
+      });
+    }
+    var key = JSON.stringify([week, slug, String(chapter), String(verse)]);
+    return (mishnasMoharanTemplates.get(key) || []).map(function(template) { return template.innerHTML; }).join('');
+  }
   function verseAccess(slug, chapter, verse, week) {
     var h='<nav class="ck-verse-access" aria-label="Verse and Parsha"><a href="/reader/'+esc(slug)+'/1/'+chapter+'/#seg-'+verse+'">הפסוק בפרק · Verse in chapter</a>';
     var parsha=window.ChokVerseBreslov.parsha(week);
     if (parsha) h+=' · <a href="/parsha/'+esc(parsha)+'/">הפרשה · Full Parsha</a>';
     h+=' · <a href="/reader/tikkun/?b='+esc(slug)+'&amp;c='+chapter+'&amp;view=verses">שנים מקרא · Shnayim Mikra</a>';
     // Source bodies are full-width siblings of this compact navigation rail.
-    return h+'</nav>'+window.ChokVerseBreslov.verse(week,slug,chapter,verse);
+    return h+'</nav>'+window.ChokVerseBreslov.verse(week,slug,chapter,verse)+mishnasMoharanForVerse(week,slug,chapter,verse);
   }
   document.addEventListener('click', function (event) {
     var b=event.target && event.target.closest('[data-ck-source-lang]'), island=b && b.closest('.ck-source-island');

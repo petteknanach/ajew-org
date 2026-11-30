@@ -3,6 +3,7 @@ import Layout from '../../../../layouts/Layout.astro';
 import { normalizeReaderNavigation } from '../../../../lib/reader-navigation.mjs';
 import Comments from '../../../../components/Comments.astro';
 import CommentarySidebar from '../../../../components/CommentarySidebar.astro';
+import MishnasMoharan from '../../../../components/MishnasMoharan.astro';
 import hkIndex from '../../../../data/hk-citations-index.json';
 import '../../../../styles/reader.css';
 import '../../../../styles/reader-v2.css';
@@ -197,6 +198,7 @@ const readerNavigation = normalizeReaderNavigation(torahData?.navigation, {
 
       <div class="reader-content mode-hebrew">
         {torahData.segments.map((seg) => (
+          <Fragment>
           <div class="reader-segment-pair" id={`seg-${seg.index}`}>
             <div class="reader-segment segment-he" data-index={String(seg.index)}>
               <span class="segment-number">{seg.index}</span>
@@ -207,6 +209,8 @@ const readerNavigation = normalizeReaderNavigation(torahData?.navigation, {
               <p>{seg.en || 'Translation not yet available'}</p>
             </div>
           </div>
+          <MishnasMoharan target="chapter" slug="tanach-shemos" chapter={torahNum} verse={seg.index} />
+          </Fragment>
         ))}
       </div>
 

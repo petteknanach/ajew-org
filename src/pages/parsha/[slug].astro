@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import ParshaSourceSupplement from '../../components/ParshaSourceSupplement.astro';
 import ReviewedParsha from '../../components/ReviewedParsha.astro';
 import QualifiedParsha from '../../components/QualifiedParsha.astro';
+import MishnasMoharan from '../../components/MishnasMoharan.astro';
 import {qualifiedIndexes} from '../../lib/qualified-parsha.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -612,6 +613,7 @@ const breadcrumbData = JSON.stringify({
       {hasReviewedParsha && <ReviewedParsha slug={slug} />}
       {['bereishit', 'noach'].includes(slug) && <details class="legacy-reviewed-edition"><summary>Earlier reviewed-v1 edition · distinct legacy selections</summary><ReviewedParsha slug={slug} /></details>}
       {hasQualifiedParsha && <QualifiedParsha slug={slug} />}
+      <MishnasMoharan target="parsha" slug={slug} />
 
       <!-- Chumash with Likutay Halachos PDF -->
       {hasPdf && !hasSpecialParshaPacket && !hasReviewedParsha && (

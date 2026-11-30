@@ -31,7 +31,12 @@ function restoreLostPrincessFilm(relative, bytes) {
   assert.equal(sha(bytes), "1d2d9fc7540e39ce3e66eafcab2c8c0c2513aa8d45fb0b52e903cdbbbabdbda4", "STORY_FILM_WHOLE_INVERSE");
   return bytes;
 }
+function restoreShimosReader(relative, bytes) {
+  if (!['src/pages/reader/chumash-lh/[part]/[torah].astro', 'src/pages/reader/tanach-shemos/[part]/[torah].astro'].includes(relative)) return bytes;
+  return require('./shimos-pilot-inverse.cjs').restore(relative, bytes);
+}
 function restore(relative, bytes) {
+  bytes = restoreShimosReader(relative, bytes);
   bytes = restoreLostPrincessFilm(relative, bytes);
   bytes = sourceInverse('restore', relative, bytes);
   bytes = optionalGuard.restore(relative, bytes);
@@ -46,6 +51,7 @@ function restore(relative, bytes) {
   return before;
 }
 function requireCurrent(relative, bytes) {
+  bytes = restoreShimosReader(relative, bytes);
   bytes = restoreLostPrincessFilm(relative, bytes);
   bytes = sourceInverse('requireCurrent', relative, bytes);
   bytes = optionalGuard.requireCurrent(relative, bytes);
@@ -85,7 +91,7 @@ if (require.main === module) (async () => {
   for (const relative of paths) {
     let b = fs.readFileSync(path.join(root, relative));
     if (pointingPins[relative]) {
-      const current = b;
+      const current = restoreShimosReader(relative, b);
       assert.equal(sha(current), shoorook.paths[relative].after, 'SHOOROOK_REQUIRED_CURRENT:' + relative);
       assert.equal(sha(shoorook.restore(relative,current)), pointingPins[relative][1], 'POINTING_REQUIRED_PREDECESSOR:' + relative);
       b = pointing.restore(relative, current);
@@ -95,7 +101,7 @@ if (require.main === module) (async () => {
       negativeControls++;
     }
     const d = delta.paths[relative];
-    const queryCurrent = optionalGuard.requireCurrent(relative, sourceInverse('requireCurrent', relative, restoreLostPrincessFilm(relative, b)));
+    const queryCurrent = optionalGuard.requireCurrent(relative, sourceInverse('requireCurrent', relative, restoreLostPrincessFilm(relative, restoreShimosReader(relative, b))));
     const old = requireCurrent(relative, b);
     const predecessor = execFileSync('git', ['show', predecessorCommit + ':' + relative], {cwd:root,maxBuffer:8*1024*1024});
     assert.equal(predecessor.toString().split(predecessorURL).length, 2);
