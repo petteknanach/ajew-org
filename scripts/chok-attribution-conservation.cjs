@@ -38,6 +38,7 @@ const DELTA={
   }
 };
 function restoreExact(relative, bytes){
+ if(relative==='public/chok-source-reader.js')bytes=require('./shimos-pilot-inverse.cjs').restore(relative,bytes);
  const delta=DELTA[relative];if(!delta)return bytes;
  if(sha(bytes)===delta.baseSHA256)return bytes;
  bytes=restoreProject(relative,bytes);
