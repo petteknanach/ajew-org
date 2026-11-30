@@ -1,6 +1,16 @@
 ---
 import collection from '../data/mishnas-moharan.json';
 
+type Pair = {he: string; en: string};
+type PrintedNote = Pair & {number: number; marker: string; at?: {paragraph: number; he: number; en: number}};
+type Teaching = {
+  id: string; parsha: string; chumashRoute: string; chokWeek: string;
+  verse: {readerBook: string; chapter: number; verse: number} | null;
+  printedPages: number[]; heading: Pair; rubric?: Pair;
+  body: Pair[]; citation: Pair & {url?: string};
+  note?: PrintedNote; notes?: PrintedNote[];
+};
+
 interface Props {
   target: 'parsha' | 'chumash' | 'chapter' | 'chok';
   slug?: string;
@@ -9,44 +19,58 @@ interface Props {
 }
 const {target, slug, chapter, verse} = Astro.props;
 const chok = target === 'chok';
-const teachings = collection.teachings.filter(unit => {
-  if (chok) return true;
+const teachings: Teaching[] = (collection.teachings as Teaching[]).filter(unit => {
+  if (chok) return !!unit.verse;
   if (target === 'parsha') return unit.parsha === slug;
   if (target === 'chumash') return unit.chumashRoute === slug;
-  return unit.verse.readerBook === slug && unit.verse.chapter === chapter && unit.verse.verse === verse;
+  return unit.verse?.readerBook === slug && unit.verse?.chapter === chapter && unit.verse?.verse === verse;
 });
 ---
 {teachings.map(unit => {
-  const noteId = `${unit.id}-note-${unit.note.number}`;
+  const notes = unit.notes ?? (unit.note ? [unit.note] : []);
+  const noteId = (note: PrintedNote) => `${unit.id}-note-${note.number}`;
+  const noteField = (note: PrintedNote, lang: 'he' | 'en') => unit.note === note ? `note.${lang}` : `note.${note.number}.${lang}`;
+  const markersFor = (text: string, paragraph: number, lang: 'he' | 'en') => {
+    const relevant = notes.filter(note => note.at?.paragraph === paragraph).sort((a,b) => a.at![lang]-b.at![lang]);
+    let start = 0;
+    const marked = relevant.map(note => {
+      const end = note.at![lang];
+      const leading = text.slice(start, end);
+      start = end;
+      return <>{leading}<sup> <a href={`#${noteId(note)}`} aria-label={lang === 'he' ? `הערה ${note.number}` : `Printed note ${note.number}`}>{lang === 'he' ? note.marker : note.number}</a></sup></>;
+    });
+    return <>{marked}{text.slice(start)}</>;
+  };
+  const verse = unit.verse;
   const disclosure = (
     <details id={unit.id} class:list={['mishnas-moharan', chok && 'ck-layer ck-verse-breslov ck-source-island']} data-mishnas-moharan={unit.id} data-language={chok ? 'both' : undefined} data-language-key={chok ? unit.id : undefined}>
-      <summary><span lang="he" dir="rtl">{collection.titleHe}</span> · <span lang="en" dir="ltr">{collection.titleEn}</span> · <bdi>Exodus {unit.verse.chapter}:{unit.verse.verse}</bdi></summary>
+      <summary><span lang="he" dir="rtl">{collection.titleHe}</span> · <span lang="en" dir="ltr">{collection.titleEn}</span>{verse && <> · <bdi>Exodus {verse.chapter}:{verse.verse}</bdi></>}{unit.rubric && <> · <span class:list={[chok && 'ck-en']} lang="en" dir="ltr">{unit.rubric.en}</span><span class:list={['mm-he', 'mm-rubric-he', chok && 'ck-he']} lang="he" dir="rtl">{unit.rubric.he}</span></>}</summary>
       <div class="mm-reading" dir="ltr">
         {chok && <nav class="ck-source-languages" aria-label="Mishnas Moharan reading language">
           <button type="button" data-ck-source-lang="he" aria-pressed="false" lang="he">עברית</button>
           <button type="button" data-ck-source-lang="en" aria-pressed="false">English</button>
           <button type="button" data-ck-source-lang="both" aria-pressed="true">Both</button>
         </nav>}
-        <p class="mm-locator" lang="en">Printed pp. {unit.printedPages.join('–')}</p>
+        <p class="mm-locator" lang="en">Printed {unit.printedPages.length > 1 ? 'pp.' : 'p.'} {unit.printedPages.length > 1 ? `${unit.printedPages[0]}–${unit.printedPages.at(-1)}` : unit.printedPages[0]}</p>
         <div class:list={['mm-he', chok && 'ck-he']} lang="he" dir="rtl">
-          <p><strong data-mm-field="heading.he">{unit.heading.he}</strong><sup> <a href={`#${noteId}`} aria-label={`הערה ${unit.note.number}`}>{unit.note.marker}</a></sup></p>
-          {unit.body.map((pair, index) => <p data-mm-field={`body.${index}.he`}>{pair.he}</p>)}
+          <p><strong data-mm-field="heading.he">{unit.heading.he}</strong>{unit.note && <sup> <a href={`#${noteId(unit.note)}`} aria-label={`הערה ${unit.note.number}`}>{unit.note.marker}</a></sup>}</p>
+          {unit.body.map((pair, index) => <p data-mm-field={`body.${index}.he`}>{markersFor(pair.he, index, 'he')}</p>)}
           <p data-mm-field="citation.he">{unit.citation.he}</p>
         </div>
         <div class:list={['mm-en', chok && 'ck-en']} lang="en" dir="ltr">
-          <p><strong data-mm-field="heading.en">{unit.heading.en}</strong><sup> <a href={`#${noteId}`} aria-label={`Printed note ${unit.note.number}`}>{unit.note.number}</a></sup></p>
-          {unit.body.map((pair, index) => <p data-mm-field={`body.${index}.en`}>{pair.en}</p>)}
-          <p><a href={unit.citation.url} data-mm-field="citation.en">{unit.citation.en}</a></p>
+          <p><strong data-mm-field="heading.en">{unit.heading.en}</strong>{unit.note && <sup> <a href={`#${noteId(unit.note)}`} aria-label={`Printed note ${unit.note.number}`}>{unit.note.number}</a></sup>}</p>
+          {unit.body.map((pair, index) => <p data-mm-field={`body.${index}.en`}>{markersFor(pair.en, index, 'en')}</p>)}
+          <p>{unit.citation.url ? <a href={unit.citation.url} data-mm-field="citation.en">{unit.citation.en}</a> : <span data-mm-field="citation.en">{unit.citation.en}</span>}</p>
         </div>
-        <aside id={noteId} class="mm-note" role="doc-endnote" tabindex="-1" aria-label={`Printed note ${unit.note.number}`}>
-          <p class:list={['mm-he', chok && 'ck-he']} lang="he" dir="rtl"><b>{unit.note.marker}.</b> <span data-mm-field="note.he">{unit.note.he}</span></p>
-          <p class:list={['mm-en', chok && 'ck-en']} lang="en"><b>{unit.note.number}.</b> <span data-mm-field="note.en">{unit.note.en}</span></p>
-        </aside>
+        {notes.map(note => <aside id={noteId(note)} class="mm-note" role="doc-endnote" tabindex="-1" aria-label={`Printed note ${note.number}`}>
+          <p class:list={['mm-he', chok && 'ck-he']} lang="he" dir="rtl"><b>{note.marker}.</b> <span data-mm-field={noteField(note, 'he')}>{note.he}</span></p>
+          <p class:list={['mm-en', chok && 'ck-en']} lang="en"><b>{note.number}.</b> <span data-mm-field={noteField(note, 'en')}>{note.en}</span></p>
+        </aside>)}
       </div>
     </details>
   );
-  return chok
-    ? <template data-mm-chok-week={unit.chokWeek} data-mm-chok-book={unit.verse.readerBook} data-mm-chok-chapter={unit.verse.chapter} data-mm-chok-verse={unit.verse.verse}>{disclosure}</template>
+  return chok && verse
+    ? <template data-mm-chok-week={unit.chokWeek} data-mm-chok-book={verse.readerBook} data-mm-chok-chapter={verse.chapter} data-mm-chok-verse={verse.verse}>{disclosure}</template>
     : disclosure;
 })}
 <style is:global>
@@ -56,6 +80,7 @@ const teachings = collection.teachings.filter(unit => {
   .mishnas-moharan p { line-height: 1.85; margin: .65em 0; }
   .mishnas-moharan .mm-he { text-align: right; font-family: var(--ck-font-he, 'Noto Serif Hebrew'), serif; }
   .mishnas-moharan .mm-en { text-align: left; }
+  .mishnas-moharan .mm-rubric-he { display: block; }
   .mishnas-moharan.ck-verse-breslov :is(.mm-he p, p.mm-he) { font-size: max(1.15rem, .72em); }
   .mishnas-moharan.ck-verse-breslov :is(.mm-en p, p.mm-en) { font-size: max(1rem, .72em); }
   .mishnas-moharan .mm-note { border-top: 1px solid currentColor; margin-top: 1em; scroll-margin-top: 5rem; }
