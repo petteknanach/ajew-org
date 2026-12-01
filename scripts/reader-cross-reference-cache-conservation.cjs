@@ -35,7 +35,14 @@ function restoreShimosReader(relative, bytes) {
   if (!['src/pages/reader/chumash-lh/[part]/[torah].astro', 'src/pages/reader/tanach-shemos/[part]/[torah].astro'].includes(relative)) return bytes;
   return require('./shimos-pilot-inverse.cjs').restore(relative, bytes);
 }
+function restoreSichosSiman(relative, bytes) {
+  if (relative !== 'src/pages/reader/sichos-haran/[part]/[torah].astro') return bytes;
+  const helper = path.join(__dirname, 'sichos-siman-reader-inverse.cjs');
+  assert.equal(sha(fs.readFileSync(helper)), '7000c5708ecbe1106550b90c03d72c0fd7e8d683db0053ec302ee1755f2f994d', 'SICHOS_READER_SUCCESSOR_HELPER_PIN');
+  return require(helper).restore(relative, bytes);
+}
 function restore(relative, bytes) {
+  bytes = restoreSichosSiman(relative, bytes);
   bytes = restoreShimosReader(relative, bytes);
   bytes = restoreLostPrincessFilm(relative, bytes);
   bytes = sourceInverse('restore', relative, bytes);
@@ -51,6 +58,7 @@ function restore(relative, bytes) {
   return before;
 }
 function requireCurrent(relative, bytes) {
+  bytes = restoreSichosSiman(relative, bytes);
   bytes = restoreShimosReader(relative, bytes);
   bytes = restoreLostPrincessFilm(relative, bytes);
   bytes = sourceInverse('requireCurrent', relative, bytes);
@@ -101,7 +109,7 @@ if (require.main === module) (async () => {
       negativeControls++;
     }
     const d = delta.paths[relative];
-    const queryCurrent = optionalGuard.requireCurrent(relative, sourceInverse('requireCurrent', relative, restoreLostPrincessFilm(relative, restoreShimosReader(relative, b))));
+    const queryCurrent = optionalGuard.requireCurrent(relative, sourceInverse('requireCurrent', relative, restoreLostPrincessFilm(relative, restoreShimosReader(relative, restoreSichosSiman(relative, b)))));
     const old = requireCurrent(relative, b);
     const predecessor = execFileSync('git', ['show', predecessorCommit + ':' + relative], {cwd:root,maxBuffer:8*1024*1024});
     assert.equal(predecessor.toString().split(predecessorURL).length, 2);
