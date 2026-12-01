@@ -11,6 +11,21 @@ test('all six independently reviewed bilingual bodies retain their ordered parag
 });
 test('topical guide and concordance have unique routes and do not send students to the six displaced translations',()=>{
  for(const name of ['library','mentions']){const groups=JSON.parse(load(name));const links=groups.flatMap(g=>g.links);assert.equal(new Set(links.map(l=>l.url)).size,links.length);for(const l of links){assert.ok(l.label.trim());assert.ok(l.url.startsWith('/reader/')||l.url.startsWith('https://pub-81b61511a43c43218e37bc24c20a7a22.r2.dev/'));assert.doesNotMatch(l.url,/\/likutay-halachos\/3\/(68|69|70|71|72|73)(?:\/|$)/);}}});
+test('Ebay HaNachal selections point to the printed letters and exact Chanuka paragraphs', () => {
+ const rows = JSON.parse(load('ebay-hanachal'));
+ const expected = [[1, 31, 5, 'ל.', 'זה שאנו מדליקין נר חנכה'], [1, 60, 4, 'נט.', 'על-ידי אור הקדוש הנפלא והנורא של נר חנכה'], [2, 9, 7, 'ח.', 'ימי חנכה הם ימי הודאה']];
+ assert.deepEqual(rows.map(r => [r.part, r.letter, r.segment]), expected.map(r => r.slice(0, 3)));
+ for (const [idx, [part, letter, segment, heading, opening]] of expected.entries()) {
+  const folder = `../public/reader/ebay-hanachal/part-${part}/`;
+  const source = JSON.parse(readFileSync(new URL(`${folder}letter-${letter}.json`, import.meta.url)));
+  const catalog = JSON.parse(readFileSync(new URL(`${folder}index.json`, import.meta.url)));
+  assert.equal(source.hebrewTitle, heading);
+  assert.equal(catalog.torahs.find(x => x.number === letter).hebrewTitle, heading);
+  const he = source.segments.find(x => x.index === segment).he;
+  assert.ok(he.replace(/[\u0591-\u05c7]/gu, '').startsWith(opening));
+  assert.match(rows[idx].english, /Chanuka/);
+ }
+});
 test('Chanuka playlist preserves eight verified video IDs in playlist order, omitting the inverted upload', () => {
  const videos = JSON.parse(load('videos'));
  assert.deepEqual(videos.map(x => x.id), ['updryezTSNw','x6004Sw26uY','d9G-9EPXkm8','gue1Wb3tTGs','3IXD22wWdJk','7kyLiTFAhhs','Zq8VF7MMrAc','wvERGrnzxeY']);
