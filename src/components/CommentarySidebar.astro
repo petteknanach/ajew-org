@@ -230,6 +230,8 @@ const subjectLabel = entry?.subjectLabel || `Torah ${torah}`;
           book: c.book,
           section: c.section,
           sectionNumber: c.sectionNumber,
+          segmentLimit: c.segmentLimit,
+          hideFullLink: c.hideFullLink === true,
           url: dataUrl || c.url,
           readerUrl: c.readerUrl || c.url || null,
           sectionTitle: c.sectionTitle || '',
@@ -582,10 +584,13 @@ const subjectLabel = entry?.subjectLabel || `Torah ${torah}`;
         link.setAttribute('rel', 'noopener');
         head.appendChild(title);
         head.appendChild(sub);
-        if (link.href) head.appendChild(link);
+        if (!def.hideFullLink && link.href) head.appendChild(link);
         body.appendChild(head);
 
         var segs = Array.isArray(data && data.segments) ? data.segments : [];
+        if (Number.isSafeInteger(def.segmentLimit) && def.segmentLimit >= 0) {
+          segs = segs.slice(0, def.segmentLimit);
+        }
         if (def.startIndex != null || def.endIndex != null) {
           segs = segs.filter(function (seg) {
             var idx = Number(seg && seg.index);

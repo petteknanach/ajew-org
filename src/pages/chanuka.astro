@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import groups from '../data/chanuka-library.json';
 import teachings from '../data/chanuka-halachos.json';
+import videos from '../data/chanuka-videos.json';
 const chapters = teachings.map(t => ({url:`/chanuka/${t.number}/`,hebrewTitle:t.rows[0].he.replace(/[:\s]+$/u,'')}));
 ---
 <Layout title="Chanuka in Breslov — Teachings and Prayers" description="Study all six Chanuka teachings in Likutay Halachos, then explore Chanuka in the teachings, prayers and letters of the Breslov library.">
@@ -17,7 +18,7 @@ const chapters = teachings.map(t => ({url:`/chanuka/${t.number}/`,hebrewTitle:t.
       <p class="holiday-he" lang="he" dir="rtl">חנוכה בברסלב</p>
       <h1>Chanuka in Breslov</h1>
       <p>Study Rabbi Nosson’s six Chanuka teachings, then follow the festival through the prayers, letters and books of Breslov.</p>
-      <nav aria-label="Chanuka study sections"><a href="#halachos">Likutay Halachos</a><a href="#library">Across the library</a></nav>
+      <nav aria-label="Chanuka study sections"><a href="#halachos">Likutay Halachos</a><a href="#library">Across the library</a><a href="#videos">Videos</a></nav>
     </header>
     <section id="halachos" aria-labelledby="halachos-title">
       <p class="kicker">Orach Chaim <span aria-hidden="true">·</span> <span lang="he" dir="rtl">הלכות חנוכה</span></p>
@@ -29,6 +30,12 @@ const chapters = teachings.map(t => ({url:`/chanuka/${t.number}/`,hebrewTitle:t.
       <h2 id="library-title">Across the Breslov library</h2>
       <p>Start with <a href="/reader/likutay-moharan/2/2/#seg-1">Rabbi Nachman on days of thanksgiving</a>, <a href="/reader/likutay-tefilos/1/14/#seg-14">a prayer for lighting the lamps</a>, or <a href="/reader/sichos-haran/1/40/#seg-15">the teaching on the draydel</a>. Explore by subject below, or browse the <a href="/chanuka/references/">Hebrew passage index</a> for more mentions, including dates in letters.</p>
       {groups.map(group => <details class="book"><summary>{group.title} <span class="count">{group.links.length}</span></summary><ul>{group.links.map(link => <li><a href={link.url} dir="auto">{link.label}</a></li>)}</ul></details>)}
+    </section>
+    <section id="videos" aria-labelledby="videos-title">
+      <p class="kicker" lang="he" dir="rtl">שיעורים ושירים לחנוכה</p>
+      <h2 id="videos-title">Chanuka videos</h2>
+      <p>Teachings and songs from Nanach on YouTube.</p>
+      <ol class="festival-videos">{videos.map(video => <li><a href={`https://www.youtube.com/watch?v=${video.id}`} dir="auto" lang={video.lang}>{video.title}</a></li>)}</ol>
     </section>
   </article>
 </Layout>
@@ -49,7 +56,10 @@ h1,h2,.chapters a { font-family:Georgia,serif; }
 .chapters [lang=he]{font-family:var(--ds-font-hebrew,serif);font-weight:500;}
 .book { border-top:1px solid var(--edge); } .book summary { min-height:44px; padding:.8rem .25rem; font-weight:700; cursor:pointer; } .count { color:#685432; font-weight:500; font-size:.9em; margin-inline-start:.35rem; }
 .book ul { padding:0 0 .8rem; list-style:none; display:flex; flex-wrap:wrap; gap:.4rem; margin:0; } .book a { color:#174a74; display:inline-flex; align-items:center; min-height:44px; padding:.4rem .65rem; border:1px solid var(--edge); border-radius:.35rem; overflow-wrap:anywhere; }
+.festival-videos { padding-inline-start:1.6rem; margin-bottom:0; }
+.festival-videos li { padding-inline-start:.25rem; }
+.festival-videos a { color:#174a74; display:block; min-height:44px; padding:.6rem 0; line-height:1.45; text-align:start; overflow-wrap:anywhere; }
 .festival :is(a,summary):focus-visible { outline:3px solid #0084b9; outline-offset:2px; } .festival a:hover { text-decoration:underline; }
 :global([data-theme=night]) .festival,:global(body.dark-mode) .festival {--paper:#172a3c;--ink:#fff6e5;--edge:#87764f;}
-:global([data-theme=night]) .festival :is(.book a,.count,.kicker),:global(body.dark-mode) .festival :is(.book a,.count,.kicker) {color:#ffe3a9;}
+:global([data-theme=night]) .festival :is(.book a,.festival-videos a,.count,.kicker),:global(body.dark-mode) .festival :is(.book a,.festival-videos a,.count,.kicker) {color:#ffe3a9;}
 </style>

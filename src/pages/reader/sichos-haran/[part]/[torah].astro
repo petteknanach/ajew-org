@@ -3,6 +3,9 @@ import Layout from '../../../../layouts/Layout.astro';
 import Comments from '../../../../components/Comments.astro';
 import CommentarySidebar from '../../../../components/CommentarySidebar.astro';
 import TeachingVideo from '../../../../components/TeachingVideo.astro';
+import { sichosCommentaryEntry } from '../../../../lib/sichos-commentary.mjs';
+import chanukaVideos from '../../../../data/chanuka-videos.json';
+import siman40References from '../../../../data/sichos-siman40-references.json';
 import '../../../../styles/reader.css';
 import '../../../../styles/reader-v2.css';
 import fs from 'node:fs';
@@ -56,20 +59,10 @@ const bookHebrew = 'שיחות הר"ן';
 const itemName = 'Sicha';
 
 
-// LN commentary entry
-const commentaryEntry = torahData ? {
-  related_commentaries: [
-    {
-      book: "likutay-nanach",
-      section: torahNum === 122 ? "sichos-122-debt" : "sichos-combined",
-      label: "Likutay Nanach",
-      sectionTitle: torahNum === 122 ? `מתי יש ללוות` : `שיחות הר״ן`,
-      url: torahNum === 122
-        ? "/reader/likutay-nanach/volume-4/sichos-122.json"
-        : "/reader/likutay-nanach/volume-4/sichos.json"
-    }
-  ]
-} : null;
+// Only show Likutay Nanach commentary that belongs to this siman.
+const commentaryEntry = torahData ? sichosCommentaryEntry(torahNum) : null;
+const dreidelVideo = torahNum === 40 ? chanukaVideos.find(video => video.source === 'sichos-haran-40') : null;
+const references = torahNum === 40 ? siman40References : {};
 const pageTitle = torahData
   ? `${torahData.hebrewTitle || torahData.title} - Words of Rabbi Nachman`
   : 'Sicha Not Found';
@@ -101,7 +94,7 @@ const structuredData = torahData ? JSON.stringify({
     </div>
   ) : (
     <div
-      class="reader-container"
+      class:list={['reader-container', { 'sichos-siman-40': torahNum === 40 }]}
       data-torah-id={torahData.id}
       data-torah-title={`${torahData.title} - Words of Rabbi Nachman`}
     >
@@ -293,18 +286,29 @@ const structuredData = torahData ? JSON.stringify({
         ) : <span class="disabled">Next &rarr;</span>}
       </div>
 
-      <div class="reader-content mode-hebrew">
+      <div class={`reader-content ${torahNum === 40 ? 'mode-both' : 'mode-hebrew'}`}>
         <div class="reader-content-original">
 {torahData.segments.map((seg) => (
           <div class="reader-segment-pair" id={`seg-${seg.index}`}>
             <div class="reader-segment segment-he" data-index={String(seg.index)}>
               <span class="segment-number">{seg.index}</span>
-              <p data-nikud={seg.he}>{seg.he}</p>
+              <p data-nikud={torahNum === 40 ? seg.he_nikud || seg.he : seg.he} data-xref-done={torahNum === 40 ? 'manual' : undefined}>{seg.he}</p>
             </div>
             <div class={`reader-segment segment-en ${!seg.en ? 'empty-translation' : ''}`} data-index={String(seg.index)}>
               <span class="segment-number">{seg.index}</span>
-              <p>{seg.en || 'Translation not yet available'}</p>
+              <p data-xref-done={torahNum === 40 ? 'manual' : undefined}>{seg.en || 'Translation not yet available'}</p>
             </div>
+            {references[seg.index] && (
+              <details class="sichos-sources">
+                <summary>Sources and parallels</summary>
+                <ul>{references[seg.index].map(ref => <li><a href={ref.href}>{ref.label}</a></li>)}</ul>
+              </details>
+            )}
+            {dreidelVideo && seg.index === 15 && (
+              <aside class="sichos-companion" aria-label="Related video">
+                <a href={`https://www.youtube.com/watch?v=${dreidelVideo.id}`}>Watch on YouTube: {dreidelVideo.title}</a>
+              </aside>
+            )}
             {seg.index === 1 && [41, 43, 117, 162, 232, 234, 275].includes(torahNum) && (
               <details class="notebooklm-study-panel" style="grid-column:1/-1; margin:12px 0 4px; padding:12px 14px; border:1px solid var(--reader-border,#d8d0c4); border-radius:10px; background:var(--reader-bg-secondary,#f8f5f0); font-family:'Open Sans',sans-serif;">
                 <summary style="cursor:pointer; font-weight:700;">🌊 Depth of the Teaching: Hisbodedus in Practice</summary>
@@ -410,6 +414,86 @@ const structuredData = torahData ? JSON.stringify({
       <script src="/reader-v2.js" defer></script>
       <script src="/pwa-register.js" defer></script>
       <script src="/tts-fix.js" defer></script>
+      {torahNum === 40 && <script is:inline>
+        (() => {
+          const hash = location.hash;
+          // Search arrivals have their own destination within the paragraph.
+          if (!/^#seg-\d+$/.test(hash) || new URLSearchParams(location.search).has('q')) return;
+          const pair = document.getElementById(hash.slice(1));
+          if (!pair?.matches('.reader-content-original .reader-segment-pair')) return;
+          const controller = new AbortController();
+          const cancel = () => controller.abort();
+          for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'hashchange', 'pagehide']) {
+            window.addEventListener(event, cancel, { capture: true, passive: true, signal: controller.signal });
+          }
+          const settle = async () => {
+            // The common Reader centers the whole segment on startup. Long
+            // paired paragraphs need to open at their beginning instead.
+            await Promise.all([document.fonts?.ready, new Promise(done => setTimeout(done, 450))]);
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              if (controller.signal.aborted || location.hash !== hash) return cancel();
+              const start = Array.from(pair.querySelectorAll('.reader-segment')).find(segment => segment.getClientRects().length);
+              if (!start) return cancel();
+              const chrome = document.querySelectorAll('.mobile-header, .navbar, .reader-toolbar, .reader-progress');
+              let edge = 0;
+              for (const bar of chrome) {
+                const rect = bar.getBoundingClientRect();
+                const { position, top } = getComputedStyle(bar);
+                if (!rect.height) continue;
+                if (position === 'sticky' && Number.isFinite(parseFloat(top))) edge = Math.max(edge, parseFloat(top) + rect.height);
+                else if (position === 'fixed' && rect.top <= edge && rect.bottom > edge) edge = rect.bottom;
+              }
+              window.scrollTo({ top: scrollY + start.getBoundingClientRect().top - edge - 12, behavior: 'instant' });
+              cancel();
+            }));
+          };
+          if (document.readyState === 'complete') settle();
+          else window.addEventListener('load', settle, { once: true, signal: controller.signal });
+        })();
+      </script>}
     </div>
   )}
 </Layout>
+<style>
+  .sichos-siman-40 .reader-segment p { text-align: start; }
+  .sichos-siman-40 .reader-segment .segment-number {
+    position: static;
+    display: block;
+    margin-bottom: .2em;
+    line-height: 1.2;
+  }
+  .sichos-siman-40 .mode-both .reader-segment-pair { gap: 1rem; }
+  @media (min-width: 901px) {
+    :global(body:has(.sichos-siman-40)) { --siman-40-commentary-width: clamp(340px, 28vw, 480px); }
+    :global(body:has(.sichos-siman-40) #commentary-sidebar) { width: var(--siman-40-commentary-width); }
+    :global(body.has-commentary-sidebar-open) .sichos-siman-40.reader-container {
+      width: calc(100% - var(--siman-40-commentary-width));
+      max-width: calc(100% - var(--siman-40-commentary-width));
+      margin-right: var(--siman-40-commentary-width);
+    }
+    :global(body.has-commentary-sidebar-open:has(.sichos-siman-40) .hitbodedut-fab),
+    :global(body.has-commentary-sidebar-open:has(.sichos-siman-40) .compact-yahrzeit) {
+      right: calc(var(--siman-40-commentary-width) + 1rem) !important;
+    }
+    :global(body.has-commentary-sidebar-open:has(.sichos-siman-40) #backToTop) {
+      right: calc(var(--siman-40-commentary-width) + 16px) !important;
+    }
+  }
+  .sichos-companion {
+    grid-column: 1 / -1;
+    padding: .25rem 1rem;
+    border-inline-start: .2rem solid var(--reader-accent, #a36b23);
+    background: var(--reader-bg-secondary, #f8f5f0);
+  }
+  .sichos-companion a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--reader-text, #232b34);
+    font-weight: 650;
+  }
+  .sichos-sources { grid-column: 1 / -1; padding-inline: 1rem; font-size: .85em; line-height: 1.5; }
+  .sichos-sources summary { cursor: pointer; }
+  .sichos-sources ul { margin: .4rem 0 0; padding-inline-start: 1.35em; }
+  .sichos-sources a, .sichos-companion a { text-decoration: underline; text-underline-offset: .15em; }
+</style>

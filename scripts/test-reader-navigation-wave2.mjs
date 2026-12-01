@@ -4,8 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { sichosCommentaryEntry } from '../src/lib/sichos-commentary.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const chanukaVideos = JSON.parse(fs.readFileSync(path.join(root, 'src/data/chanuka-videos.json')));
+const siman40References = JSON.parse(fs.readFileSync(path.join(root, 'src/data/sichos-siman40-references.json')));
 const books = [
   ['azamra', 'section', 30],
   ['fires-of-israel', 'section', 59],
@@ -33,7 +36,8 @@ function initialize(book, stem, number, overrideNavigation) {
       return JSON.stringify({ ...original, navigation: overrideNavigation });
     },
   } : fs;
-  const context = vm.createContext({ fs: reader, path, process: { cwd: () => root }, Astro: { params: { part: '1', torah: String(number) } } });
+  const context = vm.createContext({ fs: reader, path, process: { cwd: () => root }, Astro: { params: { part: '1', torah: String(number) } },
+    sichosCommentaryEntry: siman => sichosCommentaryEntry(siman, path.join(root, 'public')), chanukaVideos, siman40References });
   vm.runInContext(`${pages.get(book).frontmatter}\nglobalThis.result = { torahData, error };`, context);
   assert.equal(context.result.error, null);
   const data = JSON.parse(JSON.stringify(context.result.torahData));
