@@ -38,7 +38,7 @@ function restoreShimosReader(relative, bytes) {
 function restoreSichosSiman(relative, bytes) {
   if (relative !== 'src/pages/reader/sichos-haran/[part]/[torah].astro') return bytes;
   const helper = path.join(__dirname, 'sichos-siman-reader-inverse.cjs');
-  assert.equal(sha(fs.readFileSync(helper)), '7000c5708ecbe1106550b90c03d72c0fd7e8d683db0053ec302ee1755f2f994d', 'SICHOS_READER_SUCCESSOR_HELPER_PIN');
+  assert.equal(sha(fs.readFileSync(helper)), 'ad05b9ffd59ae512980ca490dee0cf1bfd710dfb8ddd2f902700c6c559031e18', 'SICHOS_READER_SUCCESSOR_HELPER_PIN');
   return require(helper).restore(relative, bytes);
 }
 function restore(relative, bytes) {

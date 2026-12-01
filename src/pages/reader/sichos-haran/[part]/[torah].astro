@@ -94,7 +94,7 @@ const structuredData = torahData ? JSON.stringify({
     </div>
   ) : (
     <div
-      class="reader-container"
+      class:list={['reader-container', { 'sichos-siman-40': torahNum === 40 }]}
       data-torah-id={torahData.id}
       data-torah-title={`${torahData.title} - Words of Rabbi Nachman`}
     >
@@ -431,7 +431,9 @@ const structuredData = torahData ? JSON.stringify({
             // paired paragraphs need to open at their beginning instead.
             await Promise.all([document.fonts?.ready, new Promise(done => setTimeout(done, 450))]);
             requestAnimationFrame(() => requestAnimationFrame(() => {
-              if (controller.signal.aborted || location.hash !== hash || !pair.getClientRects().length) return cancel();
+              if (controller.signal.aborted || location.hash !== hash) return cancel();
+              const start = Array.from(pair.querySelectorAll('.reader-segment')).find(segment => segment.getClientRects().length);
+              if (!start) return cancel();
               const chrome = document.querySelectorAll('.mobile-header, .navbar, .reader-toolbar, .reader-progress');
               let edge = 0;
               for (const bar of chrome) {
@@ -441,7 +443,7 @@ const structuredData = torahData ? JSON.stringify({
                 if (position === 'sticky' && Number.isFinite(parseFloat(top))) edge = Math.max(edge, parseFloat(top) + rect.height);
                 else if (position === 'fixed' && rect.top <= edge && rect.bottom > edge) edge = rect.bottom;
               }
-              window.scrollTo({ top: scrollY + pair.getBoundingClientRect().top - edge - 12, behavior: 'instant' });
+              window.scrollTo({ top: scrollY + start.getBoundingClientRect().top - edge - 12, behavior: 'instant' });
               cancel();
             }));
           };
@@ -453,6 +455,30 @@ const structuredData = torahData ? JSON.stringify({
   )}
 </Layout>
 <style>
+  .sichos-siman-40 .reader-segment p { text-align: start; }
+  .sichos-siman-40 .reader-segment .segment-number {
+    position: static;
+    display: block;
+    margin-bottom: .2em;
+    line-height: 1.2;
+  }
+  .sichos-siman-40 .mode-both .reader-segment-pair { gap: 1rem; }
+  @media (min-width: 901px) {
+    :global(body:has(.sichos-siman-40)) { --siman-40-commentary-width: clamp(340px, 28vw, 480px); }
+    :global(body:has(.sichos-siman-40) #commentary-sidebar) { width: var(--siman-40-commentary-width); }
+    :global(body.has-commentary-sidebar-open) .sichos-siman-40.reader-container {
+      width: calc(100% - var(--siman-40-commentary-width));
+      max-width: calc(100% - var(--siman-40-commentary-width));
+      margin-right: var(--siman-40-commentary-width);
+    }
+    :global(body.has-commentary-sidebar-open:has(.sichos-siman-40) .hitbodedut-fab),
+    :global(body.has-commentary-sidebar-open:has(.sichos-siman-40) .compact-yahrzeit) {
+      right: calc(var(--siman-40-commentary-width) + 1rem) !important;
+    }
+    :global(body.has-commentary-sidebar-open:has(.sichos-siman-40) #backToTop) {
+      right: calc(var(--siman-40-commentary-width) + 16px) !important;
+    }
+  }
   .sichos-companion {
     grid-column: 1 / -1;
     padding: .25rem 1rem;
