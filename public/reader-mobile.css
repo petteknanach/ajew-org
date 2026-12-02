@@ -69,6 +69,15 @@ details.ai-reader-access > summary { cursor: pointer; }
   .reader-audio-disclosure > summary { padding: 12px; min-height: 44px; box-sizing: border-box; }
   details.ai-reader-access { overflow-wrap: anywhere; }
 }
+
+/* Keep the label out of the left calendar gutter. Offset the duplicate header
+   space on the strip itself so a CSS-hidden strip leaves main's clearance intact. */
+@media screen and (max-width: 768px) {
+  body > details.ai-reader-access:not([hidden]) {
+    padding-left: 56px !important;
+    margin-bottom: -56px;
+  }
+}
 @media print {
   .reader-audio-disclosure, #reader-tools-toggle { display: none !important; }
 }

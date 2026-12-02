@@ -54,3 +54,29 @@ test('highlight mark class never consumes Hebrew punctuation',()=>{
  for(const c of '־׀׃׆') assert.equal(mark.test(c),false);
  for(const c of 'ְָּ֖') assert.equal(mark.test(c),true);
 });
+
+test('search introduction does not hard-code a changing corpus size',()=>{
+ const markup=page.slice(0,page.indexOf('<script type="application/json"'));
+ assert.doesNotMatch(markup,/\b\d[\d,]*\+?\s+(?:pages of Torah|pages in Hebrew|sacred Jewish texts)\b/i);
+ assert.match(markup,/Search the library in Hebrew and English/);
+});
+
+test('actual result renderer prints only literal title duplicates once',()=>{
+ const block=page.match(/      function displayResults\([^\n]+\) \{([\s\S]*?)\n      \}\n\n      \/\/ Nikud/)?.[1];
+ assert.ok(block,'the real result rendering body is needed');
+ const resultsList={innerHTML:''};
+ const region={classList:{remove(){},add(){}}};
+ const sandbox={resultsList,resultsCount:{},resultsContainer:region,noResults:region,welcomeMessage:region,
+  resultsSection:{scrollIntoView(){}},applyJevOrder:r=>r,effectiveSearch:query=>({query}),
+  highlightQuery:s=>s,escapeAttr:s=>s,displayBookLabel:()=>'',bookLabels:{},bindShareButtons(){},
+  resultLink:(url,query)=>url.replace('#','?q='+encodeURIComponent(query)+'#')};
+ const render=vm.runInNewContext(`(function(results,query,total,hasMore=false,checked=0,candidateTotal=0){${block}})`,sandbox);
+ const link='/reader/test/1/1#seg-9';
+ const fixtures=[['קלג','קלג','קלג'],['Aitzoas Yesharoas — Sections 25–35','Aitzoas Yesharoas — Sections 25–35','Aitzoas Yesharoas — Sections 25–35'],
+  ['Prayer','תְּפִלָּה','Prayer <span class="result-he-title">תְּפִלָּה</span>'],
+  ['שלום','שָׁלוֹם','שלום <span class="result-he-title">שָׁלוֹם</span>'],['English only','','English only']];
+ render(fixtures.map(([title,hebrewTitle])=>({title,hebrewTitle,link,snippet:'Original snippet'})),'test',fixtures.length);
+ assert.deepEqual([...resultsList.innerHTML.matchAll(/<h4 class="result-title">\s*<a href="([^"]+)">([^\n]+)<\/a>/g)].map(r=>[r[1],r[2]]),
+  fixtures.map(f=>['/reader/test/1/1?q=test#seg-9',f[2]]));
+ assert.equal((resultsList.innerHTML.match(/<p class="result-snippet">Original snippet<\/p>/g)||[]).length,fixtures.length);
+});
