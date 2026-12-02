@@ -8,6 +8,7 @@ import hashlib
 import itertools
 import json
 from pathlib import Path
+from reader_navigation_qa import before_joy_reading_order
 
 ROOT = Path(__file__).resolve().parents[1]
 APPROVED = frozenset(('pettek-nanach-commentary', 'likutay-nanach'))
@@ -61,7 +62,10 @@ def historical_catalog_view(catalog, current_bytes, source_index_bytes):
     The original catalog and every original row object remain unchanged.
     """
     for relative, pin in SOURCE_PINS.items():
-        require(hashlib.sha256((ROOT / relative).read_bytes()).hexdigest() == pin, 'unrecognized order source: ' + relative)
+        raw = (ROOT / relative).read_bytes()
+        if relative == 'scripts/build-reader-plain-text.py':
+            raw = before_joy_reading_order(raw)
+        require(hashlib.sha256(raw).hexdigest() == pin, 'unrecognized order source: ' + relative)
     rank = source_part_rank(source_index_bytes)
     emitted = json.loads(current_bytes)
     require(isinstance(catalog, dict) and catalog == emitted, 'catalog differs from actual output body')

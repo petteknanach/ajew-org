@@ -38,7 +38,12 @@ if (!torahData && !error) error = 'Content not available';
 const pageTitle = torahData
   ? `${torahData.hebrewTitle || torahData.title} - Sefer Hamidos`
   : 'Topic Not Found';
-const topicTotal = torahData?.segments?.length || 0;
+const storedSegments = torahData?.segments || [];
+// A restored teaching can use a new stable index without moving stored rows.
+const readingSegments = torahData?.segmentOrder === 'source'
+  ? [...storedSegments].sort((a, b) => a.sourcePart - b.sourcePart || a.sourceNumber - b.sourceNumber)
+  : storedSegments;
+const topicTotal = readingSegments.length;
 
 const pageDesc = torahData
   ? (() => {
@@ -304,7 +309,7 @@ function mediaShareTitle(seg, img) {
         <button class="reader-toc-close">&times;</button>
         <h3>Teachings</h3>
         <ul class="reader-toc-list">
-          {torahData.segments.map((seg, i) => (
+          {readingSegments.map((seg) => (
             <li><a href={`#seg-${seg.index}`} data-index={String(seg.index)}>Teaching {seg.displayLabel || seg.sourceNumber || seg.index} · {hebrewTeachingLabel(seg)}</a></li>
           ))}
         </ul>
@@ -368,7 +373,7 @@ function mediaShareTitle(seg, img) {
 
       <div class="reader-content mode-hebrew">
         <div class="reader-content-original">
-{torahData.segments.map((seg) => (
+{readingSegments.map((seg) => (
           <div class="reader-segment-pair" id={`seg-${seg.index}`} data-share-id={seg.id || ''}>
             <div class="reader-segment segment-he" data-index={String(seg.index)}>
               <span class="segment-number segment-number-he" lang="he" dir="rtl">{hebrewTeachingLabel(seg)}</span>

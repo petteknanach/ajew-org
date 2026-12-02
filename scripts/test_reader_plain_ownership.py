@@ -27,6 +27,10 @@ ORDER_SPEC = importlib.util.spec_from_file_location('catalog_order_qa', ROOT / '
 assert ORDER_SPEC is not None and ORDER_SPEC.loader is not None
 ORDER_QA = importlib.util.module_from_spec(ORDER_SPEC)
 ORDER_SPEC.loader.exec_module(ORDER_QA)
+NAV_SPEC = importlib.util.spec_from_file_location('navigation_qa', ROOT / 'scripts/reader_navigation_qa.py')
+assert NAV_SPEC is not None and NAV_SPEC.loader is not None
+NAV_QA = importlib.util.module_from_spec(NAV_SPEC)
+NAV_SPEC.loader.exec_module(NAV_QA)
 PRIMARY = ('tanach-malachi', 'tanach-bereishit', 'tanach-chaggai', 'tanach-ovadya')
 COMMENTARY = ('tanach-malachi', 'tanach-bereishit', 'tanach-chagai', 'tanach-ovadia', 'tanach-shmuel')
 CONTROLS = ('likutay-nanach/volume-1/chapter-1.json', 'likutay-nanach/volume-4/chapter-16.json', 'likutay-moharan/part-1/torah-1.json')
@@ -46,7 +50,10 @@ def historical_control_bytes(relative, name, current, source_path, output_dir):
     assert relative == bank['sourceFile']
     assert hashlib.sha256(source_path.read_bytes()).hexdigest() == bank['sourceSHA256']
     for file, pin in [('build-reader-plain-text.py', 'producerSHA256'), ('reader_export_repairs.py', 'repairsSHA256')]:
-        assert hashlib.sha256((ROOT / 'scripts' / file).read_bytes()).hexdigest() == bank[pin]
+        producer_bytes = (ROOT / 'scripts' / file).read_bytes()
+        if pin == 'producerSHA256':
+            producer_bytes = NAV_QA.before_joy_reading_order(producer_bytes)
+        assert hashlib.sha256(producer_bytes).hexdigest() == bank[pin]
     source = json.loads(source_path.read_bytes())
     raw = json.loads((output_dir / 'index.json').read_bytes())
     assert (raw['bookId'], raw['part'], raw['torah']) == ('likutay-nanach', 'volume-4', '16')

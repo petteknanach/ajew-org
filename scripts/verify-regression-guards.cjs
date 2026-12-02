@@ -159,7 +159,27 @@ for (const file of seferHamidosTopics) {
   }
 }
 if (seferHamidosTopics.length !== 108) failures.push(`Sefer Hamidos: expected 108 topic files, found ${seferHamidosTopics.length}`);
-if (seferHamidosTeachingCount !== 2689) failures.push(`Sefer Hamidos: expected 2689 labeled teachings, found ${seferHamidosTeachingCount}`);
+const shIndex = loadJson('public/reader/sefer-hamidos/index.json');
+const joy = loadJson('public/reader/sefer-hamidos/topic-97.json');
+if (seferHamidosTeachingCount !== 2690 || seferHamidosTeachingCount !== shIndex.totalTeachings ||
+    shIndex.torahs.reduce((sum, topic) => sum + topic.paragraphs, 0) !== shIndex.totalTeachings) {
+  failures.push(`Sefer Hamidos: expected 2690 labeled and catalogued teachings, found ${seferHamidosTeachingCount}`);
+}
+const joySlots = [[8, 8], [9, 9], [10, 11], [29, 10]];
+if (joy.segmentOrder !== 'source' || joy.totalParagraphs !== 29 || joy.segments.length !== 29 ||
+    shIndex.torahs.find(topic => topic.number === 97)?.paragraphs !== 29 ||
+    !joy.segments.every((row, i) => row.index === i + 1) ||
+    !joySlots.every(([slot, printed]) => {
+      const row = joy.segments[slot - 1];
+      return row?.sourcePart === 1 && row.sourceNumber === printed && row.displayLabel === String(printed);
+    }) ||
+    joy.segments[8]?.he !== 'כְּשֶׁנּוֹפֵל לְךָ שִׂמְחָה בְּלִבְּךָ בְּפֶתַע פִּתְאוֹם, זֶהוּ מֵחֲמַת שֶׁנּוֹלַד אֵיזֶהוּ צַדִּיק.' ||
+    joy.segments[8]?.en !== '9. When joy suddenly enters your heart, this is because some Tzaddik has just been born.' ||
+    joy.segments[28]?.he !== 'עַל־יְדֵי יִרְאָה בָּא הִתְלַהֲבוּת.' ||
+    joy.segments[28]?.en !== '10. Through fear comes fervor.' ||
+    ![joy.segments[8], joy.segments[28]].every(row => row?.he === row?.he_nikud)) {
+  failures.push('Sefer Hamidos Joy: the two bilingual teachings must retain their separate printed labels and stable storage slots');
+}
 mustContain('src/pages/reader/sefer-hamidos/[part]/[torah].astro', 'function hebrewTeachingLabel(segment: any)', 'sitewide Hebrew teaching-label renderer');
 mustContain('src/pages/reader/sefer-hamidos/[part]/[torah].astro', '`חלק ב׳ · ${numeral}`', 'explicit Hebrew Part II teaching labels');
 mustContain('src/pages/reader/sefer-hamidos/[part]/[torah].astro', 'class="segment-number segment-number-he" lang="he" dir="rtl"', 'visible Hebrew teaching-number markup');

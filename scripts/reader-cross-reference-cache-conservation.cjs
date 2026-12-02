@@ -3,13 +3,30 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {createHash} = require('node:crypto');
 const sha = b => createHash('sha256').update(b).digest('hex');
+// Joy's displayed order is additive to the stable segment identity contract.
+function restoreJoyReadingOrder(relative, bytes) {
+  if (relative !== 'src/pages/reader/sefer-hamidos/[part]/[torah].astro' || !Buffer.isBuffer(bytes) || sha(bytes) !== '9cf46c1b48d506fb6ba72b5d44dbc342debc70e3cf358d43bd06fbcffac7b575') return bytes;
+  let text = bytes.toString('utf8');
+  const edits = [
+    ["const storedSegments = torahData?.segments || [];\n// A restored teaching can use a new stable index without moving stored rows.\nconst readingSegments = torahData?.segmentOrder === 'source'\n  ? [...storedSegments].sort((a, b) => a.sourcePart - b.sourcePart || a.sourceNumber - b.sourceNumber)\n  : storedSegments;\nconst topicTotal = readingSegments.length;", 'const topicTotal = torahData?.segments?.length || 0;'],
+    ['          {readingSegments.map((seg) => (', '          {torahData.segments.map((seg, i) => ('],
+    ['\n{readingSegments.map((seg) => (', '\n{torahData.segments.map((seg) => ('],
+  ];
+  for (const [after, before] of edits) {
+    assert.equal(text.split(after).length, 2, 'JOY_READING_ORDER_UNIQUE_EDIT');
+    text = text.replace(after, () => before);
+  }
+  const predecessor = Buffer.from(text);
+  assert.equal(sha(predecessor), '3c3f7cab34cfba977bfd8ddee634d5f08b5b33ae7f33679c0f31802a03d5f57a', 'JOY_READING_ORDER_WHOLE_INVERSE');
+  return predecessor;
+}
 function sourceInverse(method, relative, bytes) {
   // Historical definitions-only fixtures for disjoint owners need no new donor.
   // For either changed owner a missing/altered helper always fails closed.
   if (!['src/pages/reader/otzar-hayirah/[part]/[torah].astro', 'src/pages/reader/sefer-hamidos/[part]/[torah].astro'].includes(relative)) return bytes;
   const sourceHelper = path.join(__dirname, 'reader-source-successor-inverse.cjs');
   assert.equal(sha(fs.readFileSync(sourceHelper)), 'd8cfc5b3bce55d8341a7f0b577039d1db0c75cbdae3451c482bb1814dd0d29e6', 'SOURCE_SUCCESSOR_HELPER_PIN');
-  return require(sourceHelper)[method](relative, bytes);
+  return require(sourceHelper)[method](relative, restoreJoyReadingOrder(relative, bytes));
 }
 const guardHelper = path.join(__dirname, 'reader-optional-commentary-guard-conservation.cjs');
 assert.equal(sha(fs.readFileSync(guardHelper)), '1cedf0cbf99372fc985ffcf0d4174f7857820d1d4acff35a64d9c805763074f5', 'OPTIONAL_GUARD_HELPER_PIN');
