@@ -71,7 +71,12 @@ def canonical_text(data: dict, source: Path) -> tuple[str, str]:
         )
     he: list[str] = []
     en: list[str] = []
-    for segment in data.get("segments") or []:
+    segments = data.get("segments") or []
+    if data.get("segmentOrder") == "source":
+        # Printed order is the canonical comparison for opted-in documents.
+        # Storage order and stable #seg-N anchors need not be renumbered.
+        segments = sorted(segments, key=lambda seg: (seg["sourcePart"], seg["sourceNumber"]))
+    for segment in segments:
         if not isinstance(segment, dict):
             continue
         extract_level(segment, he, en)
