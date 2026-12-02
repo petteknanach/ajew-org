@@ -28,7 +28,18 @@ def sha(raw):
 
 
 def before_joy_reading_order(current):
-    """Remove only the exact new reading-order projection from the plain producer."""
+    """Invert only authenticated, book-local reading order edits."""
+    if sha(current) == '8a24dc86aaee2620bf5c919ac5bc45b8cde80d38bac4c6a7ce474bf872ad1882':
+        karduner = (
+            b'        if book == "yisroel-karduner":\n'
+            b'            rows = sorted(rows, key=lambda r: int(r["torah"]))\n'
+            b'            if [r["url"] for r in rows] != [f"/reader-plain/{book}/1/{n}/" for n in range(1, 26)]:\n'
+            b'                raise ValueError("Karduner full text must include the complete edition in print order")\n'
+        )
+        require(current.count(karduner) == 1, 'Karduner reading order unique producer edit')
+        current = current.replace(karduner, b'', 1)
+        require(sha(current) == '5e3b2d58661e029f09fde4bcf5cf4141d0d7c6672ea2ed1ae51c46efc7a00867',
+                'Karduner reading order complete producer inverse')
     if sha(current) != '5e3b2d58661e029f09fde4bcf5cf4141d0d7c6672ea2ed1ae51c46efc7a00867':
         return current
     edits = (
