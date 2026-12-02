@@ -19,6 +19,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from reader_search_routes import discover_routed_sources
+from reader_segment_order import in_reading_order
 
 ROOT = Path(__file__).resolve().parents[1]
 READER = ROOT / "public" / "reader"
@@ -64,6 +65,30 @@ def extract_level(level: dict, he: list[str], en: list[str]) -> None:
         add(en, commentary.get("en"))
 
 
+def canonical_segments(data: dict, source: Path) -> list:
+    segments = data.get("segments")
+    if data.get("segmentOrder") != "source":
+        return segments or []
+
+    # Printed order is a projection of the complete stable storage roster.
+    total = data.get("totalParagraphs")
+    if (not isinstance(segments, list) or type(total) is not int
+            or total < 1 or len(segments) != total):
+        raise ValueError(f"{source}: source-ordered segment count does not match totalParagraphs")
+    ids = set()
+    positions = set()
+    for segment in segments:
+        index = segment.get("index") if isinstance(segment, dict) else None
+        if type(index) is not int or not 1 <= index <= total or index in ids:
+            raise ValueError(f"{source}: missing, extra, or duplicate storage ID: {index!r}")
+        ids.add(index)
+        position = (segment.get("sourcePart"), segment.get("sourceNumber"))
+        if any(type(value) is not int or value < 1 for value in position) or position in positions:
+            raise ValueError(f"{source}: invalid or duplicate printed position: {position!r}")
+        positions.add(position)
+    return in_reading_order(segments, data)
+
+
 def canonical_text(data: dict, source: Path) -> tuple[str, str]:
     if source.parent.name == "chayey-moharan" and source.stem == "hashmata-162":
         return str(data.get("hashmata_he") or "").strip(), "\n".join(
@@ -71,7 +96,7 @@ def canonical_text(data: dict, source: Path) -> tuple[str, str]:
         )
     he: list[str] = []
     en: list[str] = []
-    for segment in data.get("segments") or []:
+    for segment in canonical_segments(data, source):
         if not isinstance(segment, dict):
             continue
         extract_level(segment, he, en)
@@ -100,7 +125,9 @@ def canonical_sources() -> list:
             data = json.loads(source.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
-        if isinstance(data, dict) and (isinstance(data.get("segments"), list) or source.name == "hashmata-162.json"):
+        if isinstance(data, dict) and (isinstance(data.get("segments"), list)
+                                      or data.get("segmentOrder") == "source"
+                                      or source.name == "hashmata-162.json"):
             files.append(source)
     return discover_routed_sources(files, READER)
 
