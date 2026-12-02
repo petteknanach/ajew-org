@@ -27,3 +27,12 @@ test('Layout versions the exact mobile stylesheet bytes for returning Readers',(
  assert.equal(layout.split('/reader-mobile.css?v='+token).length,2);
  assert(!layout.includes('/reader-mobile.css?v=3531cfb47def'));
 });
+test('desktop fitting only wraps standard ready toolbar groups and retains side rails and control visibility',()=>{
+ const rule=css.split('@media screen and (min-width: 1024px) {');
+ assert.equal(rule.length,2);
+ const desktop=rule[1].split('/* Keep the 281-290')[0];
+ assert.match(desktop,/\.reader-container\.reader-mobile-ready > \.reader-toolbar\s*\{\s*padding-block: 7px;\s*row-gap: 7px;\s*\}/);
+ assert.match(desktop,/\.reader-container\.reader-mobile-ready > \.reader-toolbar > \.reader-toolbar-group\s*\{\s*min-width: 0;\s*max-width: 100%;\s*flex-wrap: wrap;\s*\}/);
+ assert.match(desktop,/\.reader-container\.reader-mobile-ready > \.reader-header\s*\{\s*padding-block: 18px 10px;\s*\}/);
+ assert.doesNotMatch(desktop,/display\s*:|visibility\s*:|padding-inline|font-size|overflow|order\s*:/);
+});
