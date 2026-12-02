@@ -27,8 +27,26 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def before_karduner_export(current):
+    """Undo only the authenticated Karduner-only branch for historical QA."""
+    if sha(current) != '8a24dc86aaee2620bf5c919ac5bc45b8cde80d38bac4c6a7ce474bf872ad1882':
+        return current
+    block = (
+        b'        if book == "yisroel-karduner":\n'
+        b'            rows = sorted(rows, key=lambda r: int(r["torah"]))\n'
+        b'            if [r["url"] for r in rows] != [f"/reader-plain/{book}/1/{n}/" for n in range(1, 26)]:\n'
+        b'                raise ValueError("Karduner full text must include the complete edition in print order")\n'
+    )
+    require(current.count(block) == 1, 'Karduner unique producer edit')
+    restored = current.replace(block, b'')
+    require(sha(restored) == '5e3b2d58661e029f09fde4bcf5cf4141d0d7c6672ea2ed1ae51c46efc7a00867',
+            'Karduner complete producer inverse')
+    return restored
+
+
 def before_joy_reading_order(current):
-    """Remove only the exact new reading-order projection from the plain producer."""
+    """Restore the whole producer before the reviewed reading-order changes."""
+    current = before_karduner_export(current)
     if sha(current) != '5e3b2d58661e029f09fde4bcf5cf4141d0d7c6672ea2ed1ae51c46efc7a00867':
         return current
     edits = (
