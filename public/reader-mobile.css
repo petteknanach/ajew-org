@@ -82,6 +82,23 @@ details.ai-reader-access > summary { cursor: pointer; }
   .reader-audio-disclosure, #reader-tools-toggle { display: none !important; }
 }
 
+/* Keep wide groups inside the standard desktop toolbar rather than letting
+   centered rows spill under navigation. Preserve every control and rail. */
+@media screen and (min-width: 1024px) {
+  .reader-container.reader-mobile-ready > .reader-toolbar {
+    padding-block: 7px;
+    row-gap: 7px;
+  }
+  .reader-container.reader-mobile-ready > .reader-toolbar > .reader-toolbar-group {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .reader-container.reader-mobile-ready > .reader-header {
+    padding-block: 18px 10px;
+  }
+}
+
 /* Keep the 281-290 ordinary-reader action controls distinct. Text and other editions are unchanged. */
 .reader-container:is([data-torah-id="sr-281"],[data-torah-id="sr-282"],[data-torah-id="sr-283"],[data-torah-id="sr-284"],[data-torah-id="sr-285"],[data-torah-id="sr-286"],[data-torah-id="sr-287"],[data-torah-id="sr-288"],[data-torah-id="sr-289"],[data-torah-id="sr-290"]) .reader-segment-pair:has(> .ajew-segment-actions) > .ajew-segment-actions {
   grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center;
