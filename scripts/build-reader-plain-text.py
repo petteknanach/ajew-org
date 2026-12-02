@@ -675,6 +675,10 @@ def main() -> None:
             rows = sorted(rows, key=lambda r: rimzei_order[entry_sources[id(r)]])
         if book == "likutay-halachos":
             rows = _lh_publication.reading_order(rows, READER_DIR)
+        if book == "yisroel-karduner":
+            rows = sorted(rows, key=lambda r: int(r["torah"]))
+            if [r["url"] for r in rows] != [f"/reader-plain/{book}/1/{n}/" for n in range(1, 26)]:
+                raise ValueError("Karduner full text must include the complete edition in print order")
         if book == AITZOAS_BOOK:
             expected = [f"/reader-plain/{AITZOAS_BOOK}/1/{s}/" for s in range(1, 7)]
             if [r["url"] for r in rows] != expected:

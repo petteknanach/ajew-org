@@ -1,0 +1,117 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import '../../../../styles/reader.css';
+import { readFileSync } from 'node:fs';
+
+export function getStaticPaths() {
+  const base = '/reader/yisroel-karduner';
+  const edition = JSON.parse(readFileSync(`public${base}/index.json`, 'utf8'));
+  return edition.torahs.map((item, i, all) => ({
+    params: { part: '1', torah: String(item.number) },
+    props: { edition, item, previous: all[i - 1], next: all[i + 1] },
+  }));
+}
+const { edition, item, previous, next } = Astro.props;
+const base = '/reader/yisroel-karduner';
+const directory = `${base}/1/`;
+const section = JSON.parse(readFileSync(`public${base}/${item.file}`, 'utf8'));
+if (section.id !== `yisroel-karduner-1-${item.number}` || !section.segments.length) {
+  throw new Error(`Invalid Karduner source: ${item.file}`);
+}
+const pages = section.pdfPages.map(pdfPage => ({ pdfPage, segments: section.segments.filter(s => s.pdfPage === pdfPage) }));
+function noteHref(number, target) {
+  const [owner, index] = edition.noteLinks[number][target];
+  const fragment = target === 'note' ? '#seg-' + index : '#ref-' + number;
+  return (owner === item.number ? '' : directory + owner + '/') + fragment;
+}
+function bodyParts(segment) {
+  return segment.he.split(/(\[\d+\])/g).map(text => {
+    const number = Number(text.match(/^\[(\d+)\]$/)?.[1]);
+    return {
+      text,
+      number,
+      note: segment.noteRefs?.includes(number),
+      unpaired: segment.unpairedMarker === number,
+    };
+  });
+}
+const noteText = segment => segment.he.replace(/^\[\d+\]/, '');
+const cover = item.number === 1 ? 'front-cover' : item.number === edition.torahs.length ? 'back-cover' : null;
+const navigation = [
+  previous && { href: `${directory}${previous.number}`, label: '→ הקודם', rel: 'prev' },
+  { href: directory, label: 'תוכן העניינים' },
+  next && { href: `${directory}${next.number}`, label: 'הבא ←', rel: 'next' },
+].filter(Boolean);
+---
+<Layout title={item.hebrewTitle + ' — ' + edition.hebrewTitle} description={edition.description} lang="he" hreflangs={['he']}>
+  <article class="reader-container karduner-edition" lang="he" dir="rtl" data-book="yisroel-karduner" data-torah-id={section.id}>
+    <nav class="edition-nav" aria-label="מיקום בספרייה">
+      <a href="/reader/">ספרייה</a><a href={directory}>{edition.hebrewTitle}</a>
+    </nav>
+    <header class="reader-header">
+      <p class="edition-credit">{edition.source.publisher} · {edition.source.editionYear}</p>
+      <h1 class="hebrew-title">{item.hebrewTitle}</h1>
+    </header>
+    <nav class="edition-nav" aria-label="ניווט בספר">
+      {navigation.map(link => <a href={link.href} rel={link.rel}>{link.label}</a>)}
+    </nav>
+    {cover && (
+      <details class="cover-image">
+        <summary>תצלום {item.hebrewTitle}</summary>
+        <a href={edition.source.pdfUrl + '#page=' + pages[0].pdfPage}>
+          <img src={base + '/' + cover + '.jpg'} alt={cover === 'front-cover' ? 'עטיפה קדמית עם תצלום המצבה' : 'עטיפה אחורית עם תצלום הפתק'} width="851" height="1170" loading="lazy" />
+        </a>
+      </details>
+    )}
+    <div class="reader-content mode-hebrew">
+      {pages.map(({ pdfPage, segments }) => (
+        <section class="source-page" id={'pdf-page-' + pdfPage} aria-label={pdfPage >= 3 && pdfPage <= 71 ? 'עמוד ' + (pdfPage - 1) : item.hebrewTitle}>
+          <div class="folio">
+            <a href={edition.source.pdfUrl + '#page=' + pdfPage}>{pdfPage >= 3 && pdfPage <= 71 ? 'עמוד ' + (pdfPage - 1) + ' במקור' : 'העמוד במקור'}</a>
+          </div>
+          {segments.map(s => (
+            <div id={'seg-' + s.index} class:list={['reader-segment-pair', { 'edition-note': s.kind === 'note' }]}>
+              <div class="reader-segment segment-he" data-index={s.index}>
+                {s.kind === 'printed-heading' ? <h2>{s.he}</h2>
+                  : s.kind === 'note' ? (
+                    <p><a class="note-back" href={noteHref(s.noteNumber, 'ref')} aria-label={'חזרה מהערה ' + s.noteNumber}>{'[' + s.noteNumber + ']'}</a>{noteText(s)}</p>
+                  ) : (
+                    <p>{bodyParts(s).map(({ text, number, note, unpaired }) => note
+                      ? <sup><a id={'ref-' + number} href={noteHref(number, 'note')} aria-label={'הערה ' + number}>{number}</a></sup>
+                      : unpaired ? <sup title="ציון במקור ללא הערה תואמת">{number}</sup> : text)}</p>
+                  )}
+              </div>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+    <nav class="edition-nav" aria-label="המשך הקריאה">
+      {navigation.map(link => <a href={link.href} rel={link.rel}>{link.label}</a>)}
+    </nav>
+    <div class="edition-nav"><a href={base + '/complete-he.txt'} download>הורדת הטקסט המלא</a></div>
+  </article>
+</Layout>
+<style>
+  .karduner-edition { max-width: 830px; margin: 0 auto; padding: 1.1rem clamp(.85rem, 4vw, 2rem) 4rem; }
+  .edition-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1rem; margin: .7rem 0; }
+  .edition-nav a, .cover-image summary { min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; }
+  .edition-credit { margin: 0; }
+  .folio { font-size: .85rem; padding: .5rem 0; }
+  .folio a { text-decoration: underline; }
+  .source-page { border-block-start: 1px solid var(--reader-border, #c6ad7e); margin-block: 1.15rem; }
+  .source-page .reader-segment-pair { display: block; margin: 0 0 .55rem; padding: 0; scroll-margin-top: 6rem; }
+  .source-page .reader-segment { width: 100%; min-width: 0; padding: .25rem 0; }
+  .source-page p { margin: 0; line-height: 1.83; white-space: pre-line; overflow-wrap: anywhere; }
+  .source-page h2 { margin: 0; font-size: 1.35em; }
+  .edition-note p { font-size: .83em; padding-inline-start: .8rem; border-inline-start: 2px solid var(--reader-border, #a58c67); }
+  .source-page sup { margin-inline: .12em; font-size: .67em; }
+  .source-page sup a, .note-back { text-decoration: underline; scroll-margin-top: 6rem; }
+  .source-page :target { outline: 2px solid #ac6a21; outline-offset: .2rem; }
+  .cover-image { margin: .6rem 0; }
+  .cover-image img { height: auto; width: min(100%, 420px); display: block; }
+  @media print {
+    .edition-nav, .cover-image { display: none; }
+    .source-page { break-inside: auto; }
+  }
+</style>

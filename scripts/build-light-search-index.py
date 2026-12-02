@@ -33,6 +33,7 @@ def strip_nikud(text):
 HE_KEYS = ('he', 'he_nikud', 'verse', 'verseText', 'commentary_he', 'text_he', 'hebrew', 'hebrew_text')
 EN_KEYS = ('en', 'commentary_en', 'text_en', 'english', 'translation')
 BOOK_SEARCH_ALIASES = {
+    'yisroel-karduner': 'Israel Yisrael Yisroel Karduner Kardoner Karduner Letters רבי ישראל קרדונר קורדונר קארדונר מכתבי ישראל היילפרין',
     'chayey-moharan': 'Chayey Moharan Chayay Moharan Chayei Moharan The Life of Our Leader Rabbi Nachman Life of Rabbi Nachman חיי מוהרן חיי מוהר״ן',
     'yimay-shmuel': 'Yimay Shmuel Yemei Shmuel Yimei Shmuel Yimay Shmuel Volume 3 Rabbi Shmuel Horowitz רבי שמואל הורוויץ ימי שמואל חלק ג',
     'kaftor-vaferach-a': 'Kaftor VaFerach Kaftor VeFerach Knob and Flower Breslov Chachmei Lublin כפתור ופרח חכמי לובלין',
