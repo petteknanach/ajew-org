@@ -27,6 +27,22 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def before_joy_reading_order(current):
+    """Remove only the exact new reading-order projection from the plain producer."""
+    if sha(current) != '5e3b2d58661e029f09fde4bcf5cf4141d0d7c6672ea2ed1ae51c46efc7a00867':
+        return current
+    edits = (
+        (b'_segment_order = _load_sibling("reader_segment_order")\n', b''),
+        (b'for i, seg in enumerate(_segment_order.in_reading_order(segs, data), 1):',
+         b'for i, seg in enumerate(segs, 1):'),
+    )
+    for after, before in edits:
+        require(current.count(after) == 1, 'Joy reading order unique producer edit')
+        current = current.replace(after, before)
+    require(sha(current) == PRODUCER_SHA256, 'Joy reading order complete producer inverse')
+    return current
+
+
 def exact(left, right):
     """Type- AND dictionary/list-order-sensitive source equality; no sorting."""
     return json.dumps(left, ensure_ascii=False) == json.dumps(right, ensure_ascii=False)
@@ -36,7 +52,8 @@ def authority():
     raw = BANK.read_bytes()
     require(sha(raw) == BANK_SHA256, 'navigation inverse authority bytes')
     bank = json.loads(raw)
-    require(sha((ROOT / 'scripts/build-reader-plain-text.py').read_bytes()) == PRODUCER_SHA256, 'navigation actual producer bytes')
+    require(sha(before_joy_reading_order((ROOT / 'scripts/build-reader-plain-text.py').read_bytes())) == PRODUCER_SHA256,
+            'navigation actual producer bytes')
     require(sha((ROOT / 'scripts/reader_export_repairs.py').read_bytes()) == HELPER_SHA256, 'navigation actual helper bytes')
     require(bank['producer']['afterSHA256'] == PRODUCER_SHA256 and bank['helperSHA256'] == HELPER_SHA256, 'navigation authority anchors')
     return bank
@@ -59,7 +76,7 @@ def inverse(current, declaration):
 
 def historical_producer_bytes(current):
     """Whole literal current producer -> whole authentic 2e producer, not AST pruning."""
-    return inverse(current, authority()['producer'])
+    return inverse(before_joy_reading_order(current), authority()['producer'])
 
 
 def source_apparatus(label, value):

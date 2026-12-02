@@ -12,6 +12,7 @@ half only when user searches in the other language.
 import json, os, re, gzip, subprocess, sys
 from pathlib import Path
 from reader_search_routes import KABALA_BOOK_RE, discover_routed_sources
+from reader_segment_order import in_reading_order
 from reviewed_chayay_exports import is_reviewed_source, search_document
 from reviewed_alim_exports import is_reviewed_source as is_alim_source, search_document as alim_search_document
 from reviewed_wrapup_exports import is_reviewed_source as is_wrapup_source, search_document as wrapup_search_document
@@ -71,7 +72,7 @@ def extract_segments(data):
     all_en = []
     segment_map = []
     he_cursor = en_cursor = section = 0
-    for position, seg in enumerate(segments, 1):
+    for position, seg in enumerate(in_reading_order(segments, data), 1):
         if not isinstance(seg, dict):
             continue
         seg_he = []

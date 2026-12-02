@@ -38,6 +38,7 @@ _navigation = _load_sibling("reader_plain_navigation")
 _lh_publication = _load_sibling("lh_publication_exports")
 _ownership = _load_sibling("reader_plain_ownership")
 _repairs = _load_sibling("reader_export_repairs")
+_segment_order = _load_sibling("reader_segment_order")
 
 ROOT = Path(__file__).resolve().parents[1]
 READER_DIR = ROOT / "public" / "reader"
@@ -272,7 +273,7 @@ def collect_segments(data: dict[str, Any], *, include_verse: bool = False) -> li
     if not isinstance(segs, list):
         return []
     out = []
-    for i, seg in enumerate(segs, 1):
+    for i, seg in enumerate(_segment_order.in_reading_order(segs, data), 1):
         if not isinstance(seg, dict):
             continue
         idx = seg.get("index") or seg.get("n") or i

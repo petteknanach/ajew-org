@@ -17,12 +17,17 @@ test('outer domain is exactly the actual changed intersection with the frozen 25
   assert.deepEqual(changed.filter(p=>Object.hasOwn(composed.delta.paths,p)), owners);
   for (const relative of owners) {
     const current = fs.readFileSync(new URL('../'+relative,import.meta.url));
+    const historical = git(outer.bank.successorCommit,relative);
     const before = git(outer.bank.sourceCommit,relative);
-    assert.deepEqual(outer.requireCurrent(relative,current),before);
-    assert.deepEqual(outer.restore(relative,current),before);
+    assert.deepEqual(outer.requireCurrent(relative,historical),before);
+    assert.deepEqual(outer.restore(relative,historical),before);
     assert.deepEqual(composed.requireCurrent(relative,current),git(composed.delta.sourceCommit,relative));
     assert.deepEqual(composed.restore(relative,current),git(composed.delta.sourceCommit,relative));
-    assert.equal(sha(current),outer.bank.paths[relative].afterSHA256);
+    assert.equal(sha(historical),outer.bank.paths[relative].afterSHA256);
+    if (relative.includes('/sefer-hamidos/')) {
+      assert.notDeepEqual(current,historical);
+      assert.throws(()=>composed.requireCurrent(relative,Buffer.concat([current,Buffer.from(' ')])));
+    } else assert.deepEqual(current,historical);
   }
 });
 test('changed, absent, malformed, foreign owner and missing successor bodies cannot be admitted', () => {
@@ -37,7 +42,8 @@ test('changed, absent, malformed, foreign owner and missing successor bodies can
     }
     for (const unknown of ['unselected/source','__proto__','constructor',relative+'-wrong'])
       assert.equal(outer.restore(unknown,current),current);
-    assert.deepEqual(outer.requireCurrent(relative,current),git(outer.bank.sourceCommit,relative),'restored positive');
+    assert.deepEqual(outer.requireCurrent(relative,git(outer.bank.successorCommit,relative)),git(outer.bank.sourceCommit,relative),'historical restored positive');
+    assert.deepEqual(composed.requireCurrent(relative,current),git(composed.delta.sourceCommit,relative),'current restored positive');
   }
 });
 test('cold bank/helper tampering and missing bank fail before guard use', () => {

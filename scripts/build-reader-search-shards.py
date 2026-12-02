@@ -18,6 +18,7 @@ import sys
 _SCRIPT_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
+from reader_segment_order import in_reading_order
 from reviewed_chayay_exports import is_reviewed_source, search_document
 from reviewed_alim_exports import is_reviewed_source as is_alim_source, search_document as alim_search_document
 from reviewed_wrapup_exports import is_reviewed_source as is_wrapup_source, search_document as wrapup_search_document
@@ -209,7 +210,7 @@ def segment_map(raw_link):
     if not isinstance(segments, list):
         return []
     rows, he_cursor, en_cursor, section = [], 0, 0, 0
-    for position, seg in enumerate(segments, 1):
+    for position, seg in enumerate(in_reading_order(segments, data), 1):
         if not isinstance(seg, dict):
             continue
         he_seg = segment_language_text(seg, HE_KEYS, hebrew=True)
