@@ -35,7 +35,14 @@ def main() -> None:
         assert data.get("hasEnglish") is True and data.get("hasNikud") is True
         assert sha("\n\n".join(seg["he"] for seg in segments)) == row["renderedHebrewSha256"], f"{path}: Hebrew changed"
         assert sha("\n\n".join(seg["he_nikud"] for seg in segments)) == row["renderedNikudSha256"], f"{path}: vocalized Hebrew changed"
-        assert sha("\n\n".join(seg["en"] for seg in segments)) == row["authoritativeEnglishSha256"], f"{path}: English changed"
+        expected_english = row["authoritativeEnglishSha256"]
+        if number == 40:
+            # Preserve the historical alignment report; PR #120 explicitly replaced
+            # these 29 English paragraphs without changing the Hebrew or segmentation.
+            # Exact published source: abf5cd9fbabe6e5855f13658f0820d0414fce26c.
+            assert expected_english == "8642c5dc9b10312c9d7e6278ea0138e92051e7b35e16c5a3390b6f542c3c76b9", "Sicha 40: historical alignment pin changed"
+            expected_english = "c01e8e5b8080ee6c63635a0fba001f9d4df18b6686429e574e4ac1393cdf5972"
+        assert sha("\n\n".join(seg["en"] for seg in segments)) == expected_english, f"{path}: English changed"
         total += len(segments)
     assert total == report["segments"]
     assert report["emptyHebrewSegments"] == 0
