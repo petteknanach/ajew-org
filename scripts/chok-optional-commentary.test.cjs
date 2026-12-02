@@ -6,10 +6,25 @@ const {pathToFileURL} = require('node:url');
 const root = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p));
 const sha = b => createHash('sha256').update(b).digest('hex');
+const SEARCH_AUDIT_PACKAGE_SHA256 = '4193d915c045f70a387e5fb5bde22579cc47f1e2d62b2144c940d7ac86c0794c';
+const READER_REGISTRATION_PACKAGE_SHA256 = 'd501d058381ed4473b4229fb97341c7a7a08f5367382ff6da142d51f35767930';
+const SEARCH_AUDIT_REGISTRATION = ' && python3 scripts/test-reader-search-coverage.py';
+
+// #125 added one search verification command. Reverse only that exact
+// package body for historical QA; the real npm lifecycle is never modified.
+function restoreSearchAuditRegistration(relative, bytes) {
+ if(relative!=='package.json'||!Buffer.isBuffer(bytes)||sha(bytes)!==SEARCH_AUDIT_PACKAGE_SHA256)return bytes;
+ const text=bytes.toString('utf8');
+ assert.equal(text.split(SEARCH_AUDIT_REGISTRATION).length,2,'SEARCH_AUDIT_REGISTRATION_UNIQUE');
+ const before=Buffer.from(text.replace(SEARCH_AUDIT_REGISTRATION,''));
+ assert.equal(sha(before),READER_REGISTRATION_PACKAGE_SHA256,'SEARCH_AUDIT_REGISTRATION_WHOLE_INVERSE');
+ return before;
+}
+
 // Compose only the two exact Reader test registrations before the unchanged
 // historical Chok inverse. Production code, banks and old pins remain intact.
 function restoreReaderTestRegistration(relative, bytes) {
- if(relative!=='package.json'||!Buffer.isBuffer(bytes)||sha(bytes)!=='d501d058381ed4473b4229fb97341c7a7a08f5367382ff6da142d51f35767930')return bytes;
+ if(relative!=='package.json'||!Buffer.isBuffer(bytes)||sha(bytes)!==READER_REGISTRATION_PACKAGE_SHA256)return bytes;
  const marker=' scripts/test-reader-optional-commentary-guards.mjs scripts/test-reader-entry-recovery.mjs';
  const text=bytes.toString('utf8');assert.equal(text.split(marker).length,2,'READER_TEST_REGISTRATION_UNIQUE');
  const before=Buffer.from(text.replace(marker,''));
@@ -95,8 +110,15 @@ test('fresh producer observes a later file and refuses ambiguous publication inp
   fs.symlinkSync(path.join(target,name),path.join(target,'ambiguous.json'));assert.equal(commentaryAvailability(dir),null);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
-test('Reader test-registration composition is exact, owner-bound and rejects altered package bytes',()=>{
- const current=read('package.json');assert.equal(sha(current),'d501d058381ed4473b4229fb97341c7a7a08f5367382ff6da142d51f35767930');
+test('Search and Reader test-registration composition is exact, owner-bound and rejects altered package bytes',()=>{
+ const latest=read('package.json');assert.equal(sha(latest),SEARCH_AUDIT_PACKAGE_SHA256);
+ const current=restoreSearchAuditRegistration('package.json',latest);assert.equal(sha(current),READER_REGISTRATION_PACKAGE_SHA256);
+ assert.equal(restoreSearchAuditRegistration('foreign-owner',latest),latest);
+ assert.equal(restoreSearchAuditRegistration('package.json',current),current);
+ for(const bad of [Buffer.concat([latest,Buffer.from(' ')]),Buffer.from(latest.toString().replace(SEARCH_AUDIT_REGISTRATION,SEARCH_AUDIT_REGISTRATION.repeat(2))),Buffer.from(latest.toString().replace('scripts/test-reader-search-coverage.py','scripts/foreign-test.py'))]){
+  assert.notDeepEqual(bad,latest);assert.equal(restoreSearchAuditRegistration('package.json',bad),bad);
+ }
+ assert.deepEqual(restoreSearchAuditRegistration('package.json',latest),current);
  const before=restoreReaderTestRegistration('package.json',current);assert.equal(sha(before),'85c865e4086cd2ba5087f6c47a4b4579c374322a0cbb033a3a6d4056f0976dd5');
  assert.equal(restoreReaderTestRegistration('foreign-owner',current),current);
  const corrupt=Buffer.from(current);corrupt[0]^=1;
@@ -106,7 +128,7 @@ test('Reader test-registration composition is exact, owner-bound and rejects alt
  assert.deepEqual(restoreReaderTestRegistration('package.json',current),before);
 });
 test('exact new inverse preserves every current-main byte, rejects changed bodies and bank corruption',()=>{
- const historical=require('./chok-optional-commentary-inverse.cjs'),helper={restore:(relative,bytes)=>historical.restore(relative,restoreReaderTestRegistration(relative,bytes))},p=path.join(root,'scripts/chok-optional-commentary-admission.json'),raw=fs.readFileSync(p),bank=JSON.parse(raw);
+ const historical=require('./chok-optional-commentary-inverse.cjs'),helper={restore:(relative,bytes)=>historical.restore(relative,restoreReaderTestRegistration(relative,restoreSearchAuditRegistration(relative,bytes)))},p=path.join(root,'scripts/chok-optional-commentary-admission.json'),raw=fs.readFileSync(p),bank=JSON.parse(raw);
  for(const [relative,row]of Object.entries(bank.paths)){
   const bytes=read(relative),pre=helper.restore(relative,bytes);assert.equal(sha(pre),row.beforeSHA256);assert.equal(pre.length,row.beforeBytes);assert.equal(helper.restore('foreign-owner',bytes),bytes);
   for(const pos of [0,Math.floor(bytes.length/2),bytes.length-1]){const bad=Buffer.from(bytes);bad[pos]^=1;assert.equal(helper.restore(relative,bad),bad);}

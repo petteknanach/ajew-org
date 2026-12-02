@@ -1,0 +1,27 @@
+{
+  "path": "scripts/chok-optional-commentary.test.cjs",
+  "beforeSHA256": "1117a27c0eaa3f8b12bb9160ed2e4ad942312ed3c0a0848ae121821554e6776b",
+  "afterSHA256": "2478647d77a2ba3587d09f08d7fbfdad23055f9626b2cbbce778d8f5aeb486e2",
+  "edits": [
+    {
+      "offset": 437,
+      "after": "const SEARCH_AUDIT_PACKAGE_SHA256 = '4193d915c045f70a387e5fb5bde22579cc47f1e2d62b2144c940d7ac86c0794c';\nconst READER_REGISTRATION_PACKAGE_SHA256 = 'd501d058381ed4473b4229fb97341c7a7a08f5367382ff6da142d51f35767930';\nconst SEARCH_AUDIT_REGISTRATION = ' && python3 scripts/test-reader-search-coverage.py';\n\n// #125 added one search verification command. Reverse only that exact\n// package body for historical QA; the real npm lifecycle is never modified.\nfunction restoreSearchAuditRegistration(relative, bytes) {\n if(relative!=='package.json'||!Buffer.isBuffer(bytes)||sha(bytes)!==SEARCH_AUDIT_PACKAGE_SHA256)return bytes;\n const text=bytes.toString('utf8');\n assert.equal(text.split(SEARCH_AUDIT_REGISTRATION).length,2,'SEARCH_AUDIT_REGISTRATION_UNIQUE');\n const before=Buffer.from(text.replace(SEARCH_AUDIT_REGISTRATION,''));\n assert.equal(sha(before),READER_REGISTRATION_PACKAGE_SHA256,'SEARCH_AUDIT_REGISTRATION_WHOLE_INVERSE');\n return before;\n}\n\n",
+      "before": ""
+    },
+    {
+      "offset": 1602,
+      "after": " if(relative!=='package.json'||!Buffer.isBuffer(bytes)||sha(bytes)!==READER_REGISTRATION_PACKAGE_SHA256)return bytes;\n",
+      "before": " if(relative!=='package.json'||!Buffer.isBuffer(bytes)||sha(bytes)!=='d501d058381ed4473b4229fb97341c7a7a08f5367382ff6da142d51f35767930')return bytes;\n"
+    },
+    {
+      "offset": 10659,
+      "after": "test('Search and Reader test-registration composition is exact, owner-bound and rejects altered package bytes',()=>{\n const latest=read('package.json');assert.equal(sha(latest),SEARCH_AUDIT_PACKAGE_SHA256);\n const current=restoreSearchAuditRegistration('package.json',latest);assert.equal(sha(current),READER_REGISTRATION_PACKAGE_SHA256);\n assert.equal(restoreSearchAuditRegistration('foreign-owner',latest),latest);\n assert.equal(restoreSearchAuditRegistration('package.json',current),current);\n for(const bad of [Buffer.concat([latest,Buffer.from(' ')]),Buffer.from(latest.toString().replace(SEARCH_AUDIT_REGISTRATION,SEARCH_AUDIT_REGISTRATION.repeat(2))),Buffer.from(latest.toString().replace('scripts/test-reader-search-coverage.py','scripts/foreign-test.py'))]){\n  assert.notDeepEqual(bad,latest);assert.equal(restoreSearchAuditRegistration('package.json',bad),bad);\n }\n assert.deepEqual(restoreSearchAuditRegistration('package.json',latest),current);\n",
+      "before": "test('Reader test-registration composition is exact, owner-bound and rejects altered package bytes',()=>{\n const current=read('package.json');assert.equal(sha(current),'d501d058381ed4473b4229fb97341c7a7a08f5367382ff6da142d51f35767930');\n"
+    },
+    {
+      "offset": 12686,
+      "after": " const historical=require('./chok-optional-commentary-inverse.cjs'),helper={restore:(relative,bytes)=>historical.restore(relative,restoreReaderTestRegistration(relative,restoreSearchAuditRegistration(relative,bytes)))},p=path.join(root,'scripts/chok-optional-commentary-admission.json'),raw=fs.readFileSync(p),bank=JSON.parse(raw);\n",
+      "before": " const historical=require('./chok-optional-commentary-inverse.cjs'),helper={restore:(relative,bytes)=>historical.restore(relative,restoreReaderTestRegistration(relative,bytes))},p=path.join(root,'scripts/chok-optional-commentary-admission.json'),raw=fs.readFileSync(p),bank=JSON.parse(raw);\n"
+    }
+  ]
+}
