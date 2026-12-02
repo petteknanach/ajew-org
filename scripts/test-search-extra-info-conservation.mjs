@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 import vm from 'node:vm';
 import * as core from '../src/lib/search-mode-core.mjs';
 import {displayBookLabel} from '../src/lib/search-book-labels.mjs';
-import {qualifiedSearchAnchor} from '../src/lib/qualified-search-arrival.mjs';
+import {qualifiedSearchAnchor, qualifiedSearchLocation} from '../src/lib/qualified-search-arrival.mjs';
 
 // Execute actual full page init and event/continuation callers. Imports are
 // supplied unchanged; append read-only observations, never replace helpers.
@@ -65,7 +65,7 @@ function harness({count = 1, doc, transport = (_id, _attempt, doc) => response(d
   };
   const window = {location: {origin: 'https://fixture.invalid', search: '?nojev=1', href: 'https://fixture.invalid/search-enhanced?nojev=1'}, history: {replaceState: (_, __, url) => { window.location.href = String(url); }}};
   const document = {querySelectorAll: () => [], dispatchEvent: event => events.get(event.type)?.(event), addEventListener: (type, fn) => { const old = events.get(type); events.set(type, event => { old?.(event); fn(event); }); }, getElementById: id => els[id] || null, createElement: () => new Element()};
-  const ctx = vm.createContext({...core, displayBookLabel, qualifiedSearchAnchor, document, window, fetch, URL, URLSearchParams, AbortController, TextEncoder, DataView, CustomEvent: class {constructor(type, opts) {this.type = type; this.detail = opts.detail;}}, queueMicrotask, localStorage: {getItem: () => null, setItem() {}}, navigator: {}, console: {warn() {}, error: (...args) => errors.push(args)}, setTimeout: (fn, ms) => { const id = ++timerId; timers.set(id, {fn, ms}); return id; }, clearTimeout: id => timers.delete(id)});
+  const ctx = vm.createContext({...core, displayBookLabel, qualifiedSearchAnchor, qualifiedSearchLocation, document, window, fetch, URL, URLSearchParams, AbortController, TextEncoder, DataView, CustomEvent: class {constructor(type, opts) {this.type = type; this.detail = opts.detail;}}, queueMicrotask, localStorage: {getItem: () => null, setItem() {}}, navigator: {}, console: {warn() {}, error: (...args) => errors.push(args)}, setTimeout: (fn, ms) => { const id = ++timerId; timers.set(id, {fn, ms}); return id; }, clearTimeout: id => timers.delete(id)});
   vm.runInContext(code, ctx, {filename: String(sourcePath)});
   const component = readFileSync(new URL('../src/components/EnhancedSearch.astro', import.meta.url), 'utf8').match(/<script>\s*([\s\S]*?)<\/script>/)[1];
   vm.runInContext(transformSync(component, {loader: 'ts', target: 'es2022'}).code, ctx);
@@ -115,7 +115,9 @@ function inspect(h,count,label) {
     if(badge) {assert.equal(text(badge),expected,'badge literal plaintext equality'); assert.equal(all(badge).slice(1).some(n=>n.tagName),false,'badge has no element descendants');}
     assert.equal(!!cat,!!expectedCat); if(cat){assert.equal(text(cat),expectedCat,'subcategory escape exactly once');assert.equal(all(cat).slice(1).some(n=>n.tagName),false);}
     const a=nodes.find(n=>n.tagName==='h4').childNodes.find(n=>n.tagName==='a'), he=all(a).find(n=>cls(n,'result-he-title'));
-    assert.equal(kids(a).filter(n=>n!==he).map(text).join(''),(r.title || 'Unknown')+(r.hebrewTitle?' ':''));
+    const primary=r.title || 'Unknown', hasDistinctHebrew=!!r.hebrewTitle && r.hebrewTitle!==primary;
+    assert.equal(!!he,hasDistinctHebrew);
+    assert.equal(kids(a).filter(n=>n!==he).map(text).join(''),primary+(hasDistinctHebrew?' ':''));
     if(he) assert.equal(text(he),r.hebrewTitle);
     const snippet=nodes.find(n=>cls(n,'result-snippet')), share=nodes.find(n=>cls(n,'share-btn')), view=nodes.find(n=>cls(n,'view-link'));
     assert.equal(text(snippet),r.snippet || '');

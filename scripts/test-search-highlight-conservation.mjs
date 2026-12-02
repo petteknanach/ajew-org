@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import vm from 'node:vm';
 import * as core from '../src/lib/search-mode-core.mjs';
 import {displayBookLabel} from '../src/lib/search-book-labels.mjs';
-import {qualifiedSearchAnchor} from '../src/lib/qualified-search-arrival.mjs';
+import {qualifiedSearchAnchor, qualifiedSearchLocation} from '../src/lib/qualified-search-arrival.mjs';
 
 // Execute actual full page init and event/continuation callers. Imports are
 // supplied unchanged; append read-only observations, never replace helpers.
@@ -63,7 +63,7 @@ function harness({count = 1, doc, transport = (_id, _attempt, doc) => response(d
   };
   const window = {location: {origin: 'https://fixture.invalid', search: '?nojev=1', href: 'https://fixture.invalid/search-enhanced?nojev=1'}, history: {replaceState: (_, __, url) => { window.location.href = String(url); }}};
   const document = {querySelectorAll: () => [], dispatchEvent: event => events.get(event.type)?.(event), addEventListener: (type, fn) => { const old = events.get(type); events.set(type, event => { old?.(event); fn(event); }); }, getElementById: id => els[id] || null, createElement: () => new Element()};
-  const ctx = vm.createContext({...core, displayBookLabel, qualifiedSearchAnchor, document, window, fetch, URL, URLSearchParams, AbortController, TextEncoder, DataView, CustomEvent: class {constructor(type, opts) {this.type = type; this.detail = opts.detail;}}, queueMicrotask, localStorage: {getItem: () => null, setItem() {}}, navigator: {}, console: {warn() {}, error: (...args) => errors.push(args)}, setTimeout: (fn, ms) => { const id = ++timerId; timers.set(id, {fn, ms}); return id; }, clearTimeout: id => timers.delete(id)});
+  const ctx = vm.createContext({...core, displayBookLabel, qualifiedSearchAnchor, qualifiedSearchLocation, document, window, fetch, URL, URLSearchParams, AbortController, TextEncoder, DataView, CustomEvent: class {constructor(type, opts) {this.type = type; this.detail = opts.detail;}}, queueMicrotask, localStorage: {getItem: () => null, setItem() {}}, navigator: {}, console: {warn() {}, error: (...args) => errors.push(args)}, setTimeout: (fn, ms) => { const id = ++timerId; timers.set(id, {fn, ms}); return id; }, clearTimeout: id => timers.delete(id)});
   vm.runInContext(code, ctx, {filename: String(sourcePath)});
   const component = readFileSync(new URL('../src/components/EnhancedSearch.astro', import.meta.url), 'utf8').match(/<script>\s*([\s\S]*?)<\/script>/)[1];
   vm.runInContext(transformSync(component, {loader: 'ts', target: 'es2022'}).code, ctx);
@@ -110,8 +110,10 @@ function inspect(h, expectedCount, label) {
       snippet: text(snippet), rawSnippet: result.snippet,
       marks: [anchor, he, snippet].map(n => n ? all(n).filter(x => x.tagName === 'mark').map(text) : [])};
     console.log(JSON.stringify({label, index: i, ...receipt}));
-    assert.equal(title, result.title + (result.hebrewTitle ? ' ' : ''), 'main title exact text + explicit renderer separator');
-    if (result.hebrewTitle) assert.equal(text(he), result.hebrewTitle);
+    const hasDistinctHebrew = !!result.hebrewTitle && result.hebrewTitle !== result.title;
+    assert.equal(title, result.title + (hasDistinctHebrew ? ' ' : ''), 'main title exact text + explicit renderer separator');
+    assert.equal(!!he, hasDistinctHebrew);
+    if (he) assert.equal(text(he), result.hebrewTitle);
     assert.equal(text(snippet), result.snippet, 'snippet codepoints conserved');
     assert.equal(attr(share, 'data-share-title'), result.title);
     assert.equal(attr(share, 'data-share-snippet'), result.snippet);
