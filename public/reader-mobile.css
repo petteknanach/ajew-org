@@ -69,6 +69,13 @@ details.ai-reader-access > summary { cursor: pointer; }
   .reader-audio-disclosure > summary { padding: 12px; min-height: 44px; box-sizing: border-box; }
   details.ai-reader-access { overflow-wrap: anywhere; }
 }
+
+/* The download strip already clears the fixed phone header; keep its label
+   out of the existing left calendar gutter and don't reserve that header twice. */
+@media screen and (max-width: 768px) {
+  body > details.ai-reader-access { padding-left: 56px !important; }
+  body > details.ai-reader-access:not([hidden]) ~ main#main-content { padding-top: 0; }
+}
 @media print {
   .reader-audio-disclosure, #reader-tools-toggle { display: none !important; }
 }

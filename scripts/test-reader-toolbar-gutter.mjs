@@ -14,6 +14,14 @@ test('initialized mobile Reader reserves the existing calendar gutter without ch
  assert.match(declarations,/overflow-y:\s*auto;/);
  assert(!css.slice(0,mobile).includes('56px'));
 });
+test('a visible phone download strip clears the candle and owns the header offset',()=>{
+ const mobileScreen=css.split('@media screen and (max-width: 768px) {');
+ assert.equal(mobileScreen.length,2);
+ const rule=mobileScreen[1].split('@media print')[0];
+ assert.match(rule,/body > details\.ai-reader-access \{ padding-left: 56px !important; \}/);
+ assert.match(rule,/body > details\.ai-reader-access:not\(\[hidden\]\) ~ main#main-content \{ padding-top: 0; \}/);
+ assert(!mobileScreen[0].includes('details.ai-reader-access:not([hidden]) ~ main'));
+});
 test('Layout versions the exact mobile stylesheet bytes for returning Readers',()=>{
  const token=crypto.createHash('sha256').update(css).digest('hex').slice(0,12);
  assert.equal(layout.split('/reader-mobile.css?v='+token).length,2);
