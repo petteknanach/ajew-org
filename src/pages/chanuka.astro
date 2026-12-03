@@ -8,6 +8,14 @@ import letter31 from '../../public/reader/ebay-hanachal/part-1/letter-31.json';
 import letter60 from '../../public/reader/ebay-hanachal/part-1/letter-60.json';
 import letter9 from '../../public/reader/ebay-hanachal/part-2/letter-9.json';
 const chapters = teachings.map(t => ({url:`/chanuka/${t.number}/`,hebrewTitle:t.rows[0].he.replace(/[:\s]+$/u,'')}));
+const booklet = '/downloads/chanuka/chanuka-breslov-booklet-2025.pdf';
+const bookletSections = [
+  {page: 3, label: 'Teachings and letters'},
+  {page: 22, label: 'Prayers for Chanuka'},
+  {page: 25, label: 'The Guest — complete story in this edition'},
+  {page: 30, label: 'Abridged laws of Chanuka'},
+  {page: 38, label: 'Candle-lighting order and songs'},
+];
 const letterSources = [letter31, letter60, letter9];
 const letters = letterSelections.map(selection => {
   const {part, letter, segment} = selection;
@@ -30,12 +38,23 @@ const letters = letterSelections.map(selection => {
       <p class="holiday-he" lang="he" dir="rtl">חנוכה בברסלב</p>
       <h1>Chanuka in Breslov</h1>
       <p>Study Rabbi Nosson’s six Chanuka teachings, then follow the festival through the prayers, letters and books of Breslov.</p>
-      <nav aria-label="Chanuka study sections"><a href="#halachos">Likutay Halachos</a><a href="#letters">Letters from Saba</a><a href="#library">Across the library</a><a href="#videos">Videos</a></nav>
+      <nav aria-label="Chanuka study sections"><a href="#halachos">Likutay Halachos</a><a href="#booklet">2025 booklet</a><a href="#letters">Letters from Saba</a><a href="#library">Across the library</a><a href="#videos">Videos</a></nav>
     </header>
     <section id="halachos" aria-labelledby="halachos-title">
       <p class="kicker">Orach Chaim <span aria-hidden="true">·</span> <span lang="he" dir="rtl">הלכות חנוכה</span></p>
       <h2 id="halachos-title">Likutay Halachos</h2>
       <ol class="chapters" role="list">{chapters.map((row,i) => <li><a href={row.url}><span>Halacha {i+1}</span><span lang="he" dir="rtl">{row.hebrewTitle}</span></a></li>)}</ol>
+    </section>
+    <section id="booklet" aria-labelledby="booklet-title">
+      <p class="kicker">English booklet · 2025 edition</p>
+      <h2 id="booklet-title">Chanuka: A Compilation from Breslov Literature</h2>
+      <p>The original 44-page booklet brings together Breslov teachings, letters and prayers, the story of the Guest, abridged laws, and the order of lighting the Chanuka lamps.</p>
+      <div class="book">
+        <p><a href={booklet}>Read the complete booklet (PDF)</a></p>
+        <ul aria-label="Jump to a section in the booklet">
+          {bookletSections.map(({page, label}) => <li><a href={`${booklet}#page=${page}`}>{label}</a></li>)}
+        </ul>
+      </div>
     </section>
     <section id="letters" aria-labelledby="letters-title">
       <p class="kicker" lang="he" dir="rtl">אִבֵּי הַנַּחַל</p>
