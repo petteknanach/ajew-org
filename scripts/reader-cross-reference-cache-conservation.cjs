@@ -3,6 +3,25 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {createHash} = require('node:crypto');
 const sha = b => createHash('sha256').update(b).digest('hex');
+// Remove only the three teaching-clip edits before the historical Reader inverses.
+function restoreSeferHaMidosClips(relative, bytes) {
+  if (relative !== "src/pages/reader/sefer-hamidos/[part]/[torah].astro" || !Buffer.isBuffer(bytes) || sha(bytes) !== "e4c6f6b941bbde446025bf37ad8f1c5daa254e8610ed0fcc9bc666e54901a426") return bytes;
+  assert.equal(bytes.length, 72027, 'SH_CLIPS_AFTER_BYTES');
+  let source = bytes.toString('utf8');
+  const inserts = [
+    ["import path from 'node:path';\nimport shortClips from '../../../../data/sefer-hamidos-clips.json';\nimport SeferHaMidosClip from '../../../../components/SeferHaMidosClip.astro';\n", "import path from 'node:path';\n"],
+    ["const partNum = parseInt(part);\nconst clipsBySegment = (shortClips as Record<string, Record<string, any>>)[torah];\n", "const partNum = parseInt(part);\n"],
+    ["            {clipsBySegment?.[String(seg.index)] && (\n                <SeferHaMidosClip clip={clipsBySegment[String(seg.index)]} />\n              )}\n              {mediaBySegment.has(Number(seg.index)) && (\n", "            {mediaBySegment.has(Number(seg.index)) && (\n"],
+  ];
+  for (const [after, before] of inserts) {
+    assert.equal(source.split(after).length, 2, 'SH_CLIPS_UNIQUE_INSERTION');
+    source = source.replace(after, () => before);
+  }
+  const predecessor = Buffer.from(source);
+  assert.equal(predecessor.length, 71647, 'SH_CLIPS_BEFORE_BYTES');
+  assert.equal(sha(predecessor), "9cf46c1b48d506fb6ba72b5d44dbc342debc70e3cf358d43bd06fbcffac7b575", 'SH_CLIPS_WHOLE_INVERSE');
+  return predecessor;
+}
 // Joy's displayed order is additive to the stable segment identity contract.
 function restoreJoyReadingOrder(relative, bytes) {
   if (relative !== 'src/pages/reader/sefer-hamidos/[part]/[torah].astro' || !Buffer.isBuffer(bytes) || sha(bytes) !== '9cf46c1b48d506fb6ba72b5d44dbc342debc70e3cf358d43bd06fbcffac7b575') return bytes;
@@ -26,7 +45,7 @@ function sourceInverse(method, relative, bytes) {
   if (!['src/pages/reader/otzar-hayirah/[part]/[torah].astro', 'src/pages/reader/sefer-hamidos/[part]/[torah].astro'].includes(relative)) return bytes;
   const sourceHelper = path.join(__dirname, 'reader-source-successor-inverse.cjs');
   assert.equal(sha(fs.readFileSync(sourceHelper)), 'd8cfc5b3bce55d8341a7f0b577039d1db0c75cbdae3451c482bb1814dd0d29e6', 'SOURCE_SUCCESSOR_HELPER_PIN');
-  return require(sourceHelper)[method](relative, restoreJoyReadingOrder(relative, bytes));
+  return require(sourceHelper)[method](relative, restoreJoyReadingOrder(relative, restoreSeferHaMidosClips(relative, bytes)));
 }
 const guardHelper = path.join(__dirname, 'reader-optional-commentary-guard-conservation.cjs');
 assert.equal(sha(fs.readFileSync(guardHelper)), '1cedf0cbf99372fc985ffcf0d4174f7857820d1d4acff35a64d9c805763074f5', 'OPTIONAL_GUARD_HELPER_PIN');

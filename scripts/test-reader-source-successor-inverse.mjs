@@ -63,3 +63,22 @@ const admitted=require(process.argv[3]);if(process.argv[3].endsWith('reader-cros
   });
   execFileSync(process.execPath,['-e',`const fs=require('node:fs');require('./scripts/reader-cross-reference-cache-conservation.cjs').requireCurrent(${JSON.stringify(owners[0])},fs.readFileSync(${JSON.stringify(owners[0])}));`],{cwd:root,stdio:'pipe'});
 });
+
+test('exact Sefer HaMidos clip successor preserves the established inverse chain', () => {
+  const relative = "src/pages/reader/sefer-hamidos/[part]/[torah].astro";
+  const current = fs.readFileSync(new URL('../' + relative, import.meta.url));
+  const predecessor = git("494cdbaf6411292ea95bab249ba8bef08af6a8e1", relative);
+  assert.equal(sha(current), "e4c6f6b941bbde446025bf37ad8f1c5daa254e8610ed0fcc9bc666e54901a426");
+  assert.equal(sha(predecessor), "9cf46c1b48d506fb6ba72b5d44dbc342debc70e3cf358d43bd06fbcffac7b575");
+  for (const [newText, oldText] of [["import path from 'node:path';\nimport shortClips from '../../../../data/sefer-hamidos-clips.json';\nimport SeferHaMidosClip from '../../../../components/SeferHaMidosClip.astro';\n", "import path from 'node:path';\n"], ["const partNum = parseInt(part);\nconst clipsBySegment = (shortClips as Record<string, Record<string, any>>)[torah];\n", "const partNum = parseInt(part);\n"], ["            {clipsBySegment?.[String(seg.index)] && (\n                <SeferHaMidosClip clip={clipsBySegment[String(seg.index)]} />\n              )}\n              {mediaBySegment.has(Number(seg.index)) && (\n", "            {mediaBySegment.has(Number(seg.index)) && (\n"]]) {
+    const s = current.toString();
+    assert.equal(s.split(newText).length, 2);
+    for (const bad of [Buffer.from(s.replace(newText, oldText)), Buffer.from(s.replace(newText, newText + newText))]) {
+      assert.equal(composed.restore(relative, bad), bad);
+      assert.throws(() => composed.requireCurrent(relative, bad), assert.AssertionError);
+    }
+  }
+  const old = composed.requireCurrent(relative, predecessor);
+  assert.deepEqual(composed.requireCurrent(relative, current), old);
+  assert.deepEqual(old, git(composed.delta.sourceCommit, relative));
+});
