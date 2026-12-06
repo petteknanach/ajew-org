@@ -1,0 +1,22 @@
+---
+const { clip } = Astro.props;
+const roman = clip.part === 2 ? 'II' : 'I';
+const label = `${clip.topic} ${roman}:${clip.number}`;
+---
+
+<details class="sh-teaching-clip" data-sh-clip={label}>
+  <summary>Watch bilingual short · {label}</summary>
+  <video width="1280" height="720" controls playsinline preload="none" poster={clip.poster} aria-label={`Sefer HaMidos: ${label}`}>
+    <source src={clip.video} type="video/mp4" />
+    <a href={clip.video}>Open the video</a>
+  </video>
+  <p>Grok animation, edited to preserve the exact Hebrew and English.</p>
+  <a href={clip.video}>Open video</a>
+</details>
+
+<style>
+  .sh-teaching-clip { margin-block: .75rem; }
+  .sh-teaching-clip summary { cursor: pointer; min-height: 44px; padding-block: .65rem; font-weight: 700; }
+  .sh-teaching-clip video { display: block; width: 100%; max-width: 800px; height: auto; border-radius: .5rem; background: #171717; }
+  .sh-teaching-clip p { margin-block: .4rem; }
+</style>
