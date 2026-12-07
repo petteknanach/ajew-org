@@ -535,10 +535,11 @@ def main() -> None:
     rimzei_order = rimzei_source_order()
     lh18 = None
     lh18_bindings = {}
+    lh18_app_aliases = set()
     lh_part3 = READER_DIR / 'likutay-halachos/part-3'
     if lh_part3.exists() or lh_part3.is_symlink():
         lh18 = _load_sibling('lh18_plain_exports')
-        lh18_bindings = lh18.preflight(ROOT, READER_DIR, infer_ids, collect_segments, SKIP_DIRS)
+        lh18_bindings, lh18_app_aliases = lh18.preflight(ROOT, READER_DIR, infer_ids, collect_segments, SKIP_DIRS)
     if OUT_DIR.exists():
         shutil.rmtree(OUT_DIR)
     OUT_DIR.mkdir(parents=True)
@@ -549,6 +550,8 @@ def main() -> None:
     aitzoas_edition = None
     for path in sorted(READER_DIR.rglob("*.json")):
         rel = path.relative_to(READER_DIR)
+        if rel in lh18_app_aliases:
+            continue  # App JSON stays public; only the authenticated owner writes plain output.
         if lh18 is not None and rel in lh18_bindings:
             binding = lh18_bindings[rel]
             source = register_output_owner(path, lh18.BOOK, lh18.PART, binding[1]['torah'], output_owners)
