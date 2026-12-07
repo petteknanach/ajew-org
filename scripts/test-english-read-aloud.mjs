@@ -34,7 +34,7 @@ function setup({html=fixture(),code=source,voices=[voice()],unsupported=false,th
       pause:()=>{el.pauses=(el.pauses||0)+1;}
     };wrappers.set(node,el);return el;
   }
-  const document={getElementById:id=>wrap($('#'+id).get(0)),querySelectorAll:s=>$(s).toArray().map(wrap),
+  const document={getElementById:id=>wrap($('#'+id).get(0)),querySelector:s=>wrap($(s).get(0)),querySelectorAll:s=>$(s).toArray().map(wrap),
     createElement:tag=>wrap($(`<${tag}></${tag}>`).get(0)),createTextNode:text=>({text}),
     addEventListener:(k,cb)=>(events[k]||=[]).push(cb)};
   const synth={getVoices:()=>voices,speak:u=>{if(throwSpeak)throw Error('blocked');spoken.push(u);if(syncError)u.onerror?.({error:syncError});},

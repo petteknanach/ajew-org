@@ -1,11 +1,12 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict'),{test}=require('node:test');
+const {createCitationContext}=require('./reader-lh18-citation-qa.cjs');
 const root=path.resolve(__dirname,'..'),f=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/reader-whole-citation-recognition.json')));
 // Optional operand permits the identical final oracle to run against pinned predecessors.
 const runtime=process.env.READER_CITATION_RUNTIME || path.join(root,'public/reader-script.js');
 const source=fs.readFileSync(runtime,'utf8');new vm.Script(source,{filename:runtime});
 const start=source.indexOf('  const _hebrewNums ='),end=source.indexOf('  // --- Add permalink buttons',start);assert(start>0&&end>start);
-function load(){const c=vm.createContext({});vm.runInContext(source.slice(start,end)+';globalThis.api={linkifyEnglish,linkifyHebrew,addCrossReferenceLinks};',c);return c;}
+function load(){const c=createCitationContext(source);vm.runInContext(source.slice(start,end)+';globalThis.api={linkifyEnglish,linkifyHebrew,addCrossReferenceLinks};',c);return c;}
 const env=load(),render=(language,s)=>env.api['linkify'+language](s)||s;
 const hrefs=s=>[...s.matchAll(/<a href="([^"]+)" class="cross-ref"/g)].map(m=>m[1]);
 const inverse=s=>s.replace(/<a href="[^"]+" class="cross-ref" target="_blank" title="[^"]*">([\s\S]*?)<\/a>/g,'$1');

@@ -2,6 +2,7 @@
 // Successor oracle: retains the complete original 213 tests/4925 positive forms.
 require('./reader-whole-citation-recognition-regressions.cjs');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto'),cp=require('node:child_process'),{test}=require('node:test'),parse5=require('parse5');
+const {createCitationContext,beforeLh18Reader}=require('./reader-lh18-citation-qa.cjs');
 const root=path.resolve(__dirname,'..'),fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/reader-citation-markup-token.json'))),runtime=process.env.READER_CITATION_RUNTIME||path.join(root,'public/reader-script.js'),source=fs.readFileSync(runtime,'utf8');
 // Frozen public witnesses travel with the test; private Git history is not a build prerequisite.
 const witnessPack=fs.readFileSync(path.join(__dirname,'fixtures/reader-citation-historical-witnesses.json.gz'));
@@ -17,7 +18,7 @@ assert.deepEqual(Object.keys(historical.files).sort(),expectedWitnesses,'HISTORI
 const historicalBytes=Object.fromEntries(expectedWitnesses.map(relative=>{const row=historical.files[relative];assert.equal(typeof row.utf8,'string');const bytes=Buffer.from(row.utf8,'utf8');assert.equal(bytes.length,row.bytes);assert.equal(digest(bytes),row.sha256,'HISTORICAL_WITNESS_MEMBER_PIN:'+relative);return [relative,bytes];}));
 function readWitness(relative,options={}){assert(Object.hasOwn(historicalBytes,relative),'UNADMITTED_HISTORICAL_WITNESS:'+relative);const bytes=historicalBytes[relative];return options.encoding?bytes.toString(options.encoding):bytes;}
 const chunk=source.slice(source.indexOf('  const _hebrewNums ='),source.indexOf('  // --- Add permalink buttons'));
-function load(){const c=vm.createContext({});vm.runInContext(chunk+';globalThis.api={linkifyEnglish,linkifyHebrew,addCrossReferenceLinks};',c);return c;}
+function load(){const c=createCitationContext(source);vm.runInContext(chunk+';globalThis.api={linkifyEnglish,linkifyHebrew,addCrossReferenceLinks};',c);return c;}
 const c=load(),render=(language,s)=>c.api['linkify'+language](s)||s;
 const inverse=s=>s.replace(/<a href="[^"]+" class="cross-ref" target="_blank" title="[^"]*">([\s\S]*?)<\/a>/g,'$1');
 function inspect(s){const tree=parse5.parseFragment(s),hrefs=[];function walk(n,inside=false){if(n.tagName==='a'){assert(!inside,'nested HTML5 anchor');inside=true;hrefs.push(n.attrs.find(a=>a.name==='href')?.value);}return (n.nodeName==='#text'?n.value:'')+(n.childNodes||[]).map(ch=>walk(ch,inside)).join('');}return {text:walk(tree),hrefs};}
@@ -37,7 +38,8 @@ for(const row of fixture.sourceControls)test('source-bound complete output oracl
 test('16 unrelated complete matcher/callback blocks and outside runtime fixed',()=>{
  const acorn=require('acorn'),base=readWitness('public/reader-script.js',{encoding:'utf8'});assert.equal(crypto.createHash('sha256').update(base).digest('hex'),fixture.baseRuntimeSHA256);
  function walk(n,fn){if(!n||typeof n!=='object')return;fn(n);for(const v of Object.values(n))if(Array.isArray(v))v.forEach(x=>walk(x,fn));else if(v&&typeof v==='object')walk(v,fn);}
- const sources=[base,source],trees=sources.map(s=>acorn.parse(s,{ecmaVersion:'latest'}));function fn(i,name){let out;walk(trees[i],n=>{if(n.type==='FunctionDeclaration'&&n.id.name===name)out=n;});assert(out);return out;}function body(i,name){const n=fn(i,name);return sources[i].slice(n.start,n.end);}
+ const historicalView=beforeLh18Reader('public/reader-script.js',Buffer.from(source)).toString('utf8');
+ const sources=[base,historicalView],trees=sources.map(s=>acorn.parse(s,{ecmaVersion:'latest'}));function fn(i,name){let out;walk(trees[i],n=>{if(n.type==='FunctionDeclaration'&&n.id.name===name)out=n;});assert(out);return out;}function body(i,name){const n=fn(i,name);return sources[i].slice(n.start,n.end);}
  for(const name of ['_parseHebrewNum','_lmUrl','addCrossReferenceLinks','stripNikud','applyNikud','isPrayerReader'])assert.equal(body(0,name),body(1,name),name);
  let fixed=0;for(const name of ['linkifyEnglish','linkifyHebrew']){const calls=sources.map((s,i)=>{const out=[];walk(fn(i,name),n=>{if(n.type==='CallExpression'&&n.callee.type==='MemberExpression'&&n.callee.object.name==='html'&&n.callee.property.name==='replace'&&n.arguments[0]?.regex)out.push(n);});return out;});assert.equal(calls[0].length,calls[1].length);for(let j=0;j<calls[0].length;j++){const slice=i=>sources[i].slice(calls[i][j].start,calls[i][j].end);if(slice(0)===slice(1))fixed++;if(!(name==='linkifyEnglish'?[0,1,2,3,4,6,12]:[0,1,2,4,10]).includes(j))assert.equal(slice(0),slice(1),'unrelated complete matcher '+name+' '+j);if(name==='linkifyHebrew'){const callback=i=>sources[i].slice(calls[i][j].arguments[1].start,calls[i][j].arguments[1].end);assert.equal(callback(0),callback(1));}}}assert(fixed>=16);for(const marker of ['  const _hebrewNums =','  // --- Add permalink buttons'])assert.equal(...sources.map(s=>marker.includes('_hebrewNums')?s.slice(0,s.indexOf(marker)):s.slice(s.indexOf(marker))));
 });

@@ -77,7 +77,13 @@ function restoreSichosSiman(relative, bytes) {
   assert.equal(sha(fs.readFileSync(helper)), 'ad05b9ffd59ae512980ca490dee0cf1bfd710dfb8ddd2f902700c6c559031e18', 'SICHOS_READER_SUCCESSOR_HELPER_PIN');
   return require(helper).restore(relative, bytes);
 }
+function beforeLh18Template(relative, bytes) {
+  // Callers for unrelated owners need no Volume 18 fixture.
+  if (relative !== 'src/pages/reader/likutay-halachos/[part]/[torah].astro') return bytes;
+  return require('./reader-lh18-citation-qa.cjs').beforeLh18Reader(relative, bytes);
+}
 function restore(relative, bytes) {
+  bytes = beforeLh18Template(relative, bytes);
   bytes = restoreSichosSiman(relative, bytes);
   bytes = restoreShimosReader(relative, bytes);
   bytes = restoreLostPrincessFilm(relative, bytes);
@@ -94,6 +100,7 @@ function restore(relative, bytes) {
   return before;
 }
 function requireCurrent(relative, bytes) {
+  bytes = beforeLh18Template(relative, bytes);
   bytes = restoreSichosSiman(relative, bytes);
   bytes = restoreShimosReader(relative, bytes);
   bytes = restoreLostPrincessFilm(relative, bytes);
@@ -108,6 +115,7 @@ function requireCurrent(relative, bytes) {
 module.exports = {restore, requireCurrent, delta};
 if (require.main === module) (async () => {
   const root = path.resolve(__dirname, '..'), {execFileSync} = require('node:child_process');
+  const {beforeLh18Reader} = require('./reader-lh18-citation-qa.cjs');
   const paths = Object.keys(delta.paths);
   const predecessorCommit = '6a25210908f78164e4b570a9a80db46d49fd1d69', predecessorURL = '/reader-script.js?v=xref-membership-7630cd78fcb4';
   const actual = execFileSync('git', ['grep', '-l', '-z', '-F', 'reader-script.js?v=', 'HEAD', '--', 'src'], {cwd:root})
@@ -133,7 +141,9 @@ if (require.main === module) (async () => {
   const shoorook = require('./genesis-32-18-shoorook-inverse.cjs');
   let negativeControls = 0;
   for (const relative of paths) {
-    let b = fs.readFileSync(path.join(root, relative));
+    const currentBody = fs.readFileSync(path.join(root, relative));
+    let b = beforeLh18Template(relative, currentBody);
+    const lh18 = b !== currentBody;
     if (pointingPins[relative]) {
       const current = restoreShimosReader(relative, b);
       assert.equal(sha(current), shoorook.paths[relative].after, 'SHOOROOK_REQUIRED_CURRENT:' + relative);
@@ -167,8 +177,15 @@ if (require.main === module) (async () => {
     }
     assert.equal(restore('unselected/source',b), b); negativeControls++;
     assert.deepEqual(requireCurrent(relative,b), old, 'FRESH_QUERY_POSITIVE');
+    if (lh18) {
+      assert.deepEqual(requireCurrent(relative, currentBody), old, 'LH18_CURRENT_TEMPLATE_POSITIVE');
+      const extra = Buffer.concat([currentBody, Buffer.from(' ')]);
+      assert.equal(restore(relative, extra), extra, 'LH18_UNKNOWN_TEMPLATE_UNCHANGED');
+      assert.throws(() => requireCurrent(relative, extra), assert.AssertionError);
+      negativeControls++;
+    }
   }
-  const candidate = fs.readFileSync(path.join(root,'public/reader-script.js'));
+  const candidate = beforeLh18Reader('public/reader-script.js', fs.readFileSync(path.join(root,'public/reader-script.js')));
   assert.equal(sha(candidate), delta.runtimeSHA256, 'XREF_RUNTIME_BYTE_BOUND_URL');
   // Actual frozen cache-first workers, warmed with every historical query key.
   // No installed worker, browser, cache policy or global cache name is changed.

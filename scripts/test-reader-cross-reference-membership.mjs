@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { load } from 'cheerio';
+import citationQA from './reader-lh18-citation-qa.cjs';
 
 const root = new URL('../', import.meta.url);
 const read = path => fs.readFileSync(new URL(path, root), 'utf8');
@@ -11,8 +12,8 @@ new vm.Script(source); // Parse the whole real runtime without inventing a boot.
 const start = source.indexOf('  const _hebrewNums =');
 const end = source.indexOf('  // --- Add permalink buttons', start);
 assert.ok(start > 0 && end > start, 'exact existing linkifier/DOM-entry boundaries');
-function boot() {
-  const context = vm.createContext({});
+function boot(edition) {
+  const context = citationQA.createCitationContext(source, edition);
   vm.runInContext(source.slice(start, end) + '\n;globalThis.api = {linkifyEnglish,linkifyHebrew,addCrossReferenceLinks,_lmUrl};', context);
   return { context, api: context.api };
 }
@@ -126,4 +127,20 @@ test('strict numerals stay local and unrelated reference outputs remain byte-exa
     assert.equal(output, row.baselineOutput, 'unchanged original callback output: ' + row.input);
     assert.equal(text(output), text(row.input));
   }
+});
+
+test('Volume 18 keeps edition paragraphs untouched while nearby ordinary citations still link', () => {
+  const en = {innerHTML: 'LM 157; <a href="/reader/likutay-halachos/volume-18/">edition link</a>', dataset: {}};
+  const he = {innerHTML: 'סימן קנז', dataset: {}};
+  const ordinary = {innerHTML: 'LM 157', dataset: {}};
+  const { context, api: entry } = boot({contains: p => p === en || p === he});
+  context.document = {querySelectorAll(selector) {
+    assert.ok(['.segment-en p', '.segment-he p'].includes(selector));
+    return selector === '.segment-en p' ? [en, ordinary] : [he];
+  }};
+  const before = JSON.stringify([en, he]);
+  entry.addCrossReferenceLinks();
+  assert.equal(JSON.stringify([en, he]), before);
+  assert.deepEqual(hrefs(ordinary.innerHTML), ['/reader/likutay-moharan/1/157/']);
+  assert.equal(ordinary.dataset.xrefDone, '1');
 });
