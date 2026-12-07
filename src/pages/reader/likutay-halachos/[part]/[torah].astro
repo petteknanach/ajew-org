@@ -3,6 +3,7 @@ import Layout from '../../../../layouts/Layout.astro';
 import Comments from '../../../../components/Comments.astro';
 import TeachingVideo from '../../../../components/TeachingVideo.astro';
 import LhPublication from '../../../../components/LhPublication.astro';
+import { bindLh18Teaching, isLh18Teaching } from '../../../../lib/lh18-edition.js';
 import '../../../../styles/reader.css';
 import '../../../../styles/reader-v2.css';
 import fs from 'node:fs';
@@ -44,12 +45,18 @@ const torahNum = parseInt(torah);
 let torahData = null;
 let error = null;
 let summaryEntries = [];
+let volume18 = null;
 
 try {
   const filePath = path.join(process.cwd(), `public/reader/likutay-halachos/part-${partNum}/halacha-${torahNum}.json`);
-  const raw = fs.readFileSync(filePath, 'utf8');
+  const raw = fs.readFileSync(filePath);
   torahData = JSON.parse(raw);
+  volume18 = bindLh18Teaching(part, torah, Astro.url.pathname, raw, torahData);
+  if (volume18) torahData = { ...torahData, sourcePublication: volume18.sourcePublication,
+    readerTransportVersion: volume18.readerTransportVersion, segments: volume18.segments,
+    legacyAnnotationContext: volume18.legacyAnnotationContext };
 } catch (e) {
+  if (isLh18Teaching(part, torah)) throw e;
   error = `Halacha ${torahNum} not found`;
 }
 
@@ -99,7 +106,7 @@ const structuredData = torahData ? JSON.stringify({
 }) : '';
 ---
 
-<Layout title={pageTitle} description={pageDesc}>
+<Layout title={pageTitle} description={pageDesc} sourceEditionWithoutPlainExports={Boolean(volume18)}>
   {torahData && structuredData && (
     <script type="application/ld+json" set:html={structuredData} slot="head" />
   )}
@@ -243,7 +250,7 @@ const structuredData = torahData ? JSON.stringify({
         ) : <span class="disabled">Next &rarr;</span>}
       </div>
 
-      {torahData.sourcePublication?.schema === 'lh-authenticated-publication-v1' ? <LhPublication data={torahData} /> : (
+      {torahData.sourcePublication?.schema === 'lh-authenticated-publication-v1' ? <LhPublication data={torahData} volume18={volume18 ?? undefined} /> : (
       <div class="reader-content mode-hebrew">
         <div class="reader-content-original">
 {torahData.segments.map((seg) => (
@@ -327,7 +334,7 @@ const structuredData = torahData ? JSON.stringify({
 
 
       <script src="/reader-script.js?v=xref-recognition-98deb332e54c" defer></script>
-      <script src="/reader-v2.js" defer></script>
+      {!volume18 && <script src="/reader-v2.js" defer></script>}
       <script src="/pwa-register.js" defer></script>
       <script src="/tts-fix.js" defer></script>
     </div>

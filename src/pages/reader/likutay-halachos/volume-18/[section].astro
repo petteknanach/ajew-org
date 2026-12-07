@@ -1,0 +1,56 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import Lh18SourceRows from '../../../../components/Lh18SourceRows.astro';
+import { lh18Home, loadLh18 } from '../../../../lib/lh18-edition.js';
+import '../../../../styles/lh18-reader.css';
+
+export function getStaticPaths() {
+  const { supplements, ancillary } = loadLh18();
+  return [...Object.keys(supplements), ...Object.keys(ancillary)].map(section => ({ params: { section } }));
+}
+
+const { supplements, ancillary } = loadLh18();
+const slug = Astro.params.section;
+const supplement = supplements[slug];
+const apparatus = ancillary[slug];
+const item = supplement ?? apparatus;
+const labelFor = {
+  editorial_supplement_intro: 'Editorial introduction to the Chanuka supplement',
+  supplemental_prayer_excerpt: 'Chanuka supplement — excerpt from Likutay Tefilos',
+  supplemental_sichos_excerpt: 'Chanuka supplement — excerpt from Sichos HaRan',
+  supplemental_letter_excerpt: 'Chanuka supplement — letter excerpt from Ebay HaNachal',
+  devotional_hebrew_transliteration_translation: 'Devotional appendix — Hebrew, transliteration, and English',
+  devotional_prayer_with_editorial_intro: 'Devotional appendix — prayer with editorial introduction',
+  authored_devotional_supplement: 'Closing authored supplement',
+  authored_supplement_with_facsimile: 'Closing authored supplement with facsimile',
+  back_index: 'Published Volume 18 index',
+};
+const verseStarts = new Map();
+const verseContinuations = new Set();
+const html = new Map(item.blocks.map(block => [block.block, block.html]));
+for (const psalm of supplement?.psalms ?? []) for (const verse of psalm.verses) {
+  verseStarts.set(verse.he, { ...verse, psalm: psalm.psalm });
+  verseContinuations.add(verse.transliteration);
+  verseContinuations.add(verse.en);
+}
+---
+<Layout title={`${item.title} — Likutay Halachos Volume 18`} description="A separately identified section of the published Likutay Halachos Volume 18 edition.">
+  <main class="lh18-apparatus" data-lh18-apparatus={slug}>
+    <nav aria-label="Volume 18"><a href={`${lh18Home}/`}>Volume 18 contents</a></nav>
+    <h1>{item.title}</h1>
+    {supplement && <p>{labelFor[supplement.role]} · Likutay Halachos, Volume 18</p>}
+    {apparatus && <span class="lh18-anchor" id={apparatus.member.anchor}></span>}
+    {supplement?.segments.length > 0 ? <Lh18SourceRows edition={supplement} /> : <>
+      {supplement && Object.values(supplement.members).map((member: any) => <span class="lh18-anchor" id={member.anchor}></span>)}
+      {item.blocks.map(block => {
+        if (verseContinuations.has(block.block)) return null;
+        const verse = verseStarts.get(block.block);
+        return verse ? <div data-lh18-verse={`${verse.psalm}:${verse.verse}`}>
+          <Fragment set:html={block.html} />
+          <Fragment set:html={html.get(verse.transliteration)} />
+          <Fragment set:html={html.get(verse.en)} />
+        </div> : <Fragment set:html={block.html} />;
+      })}
+    </>}
+  </main>
+</Layout>

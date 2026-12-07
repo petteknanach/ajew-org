@@ -1,0 +1,24 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import { loadLh18 } from '../../../../lib/lh18-edition.js';
+import '../../../../styles/lh18-reader.css';
+const { catalogue, ancillary } = loadLh18();
+---
+<Layout title="Likutay Halachos — Volume 18" description="The Volume 18 teachings, editorial study aids, and published edition apparatus.">
+  <main class="lh18-apparatus">
+    <p><a href="/reader/likutay-halachos/3/">Likutay Halachos — Part 3</a></p>
+    <h1>Likutay Halachos — Volume 18</h1>
+    <p>Corrected Hebrew and aligned English from the published edition. Editorial aids, supplemental readings, prayers, and indexes are identified separately from the original Likutay Halachos teachings.</p>
+    <nav aria-label="Volume 18 front matter and notes">
+      <h2>Front matter, original contents, and notes</h2>
+      <ul>{Object.values(ancillary).map(item => <li><a href={item.url}>{item.title}</a></li>)}</ul>
+    </nav>
+    <nav aria-label="Volume 18 sections">
+      <h2>Volume 18 in published order</h2>
+      <ol>{catalogue.map(item => <li>
+        <a href={item.url}>{item.title}{item.hebrewTitle && <>{' · '}<bdi lang="he" dir="rtl">{item.hebrewTitle}</bdi></>}</a>
+        {item.aidUrl && <>{' — '}<a href={item.aidUrl}>Summary &amp; study aids</a></>}
+      </li>)}</ol>
+    </nav>
+  </main>
+</Layout>

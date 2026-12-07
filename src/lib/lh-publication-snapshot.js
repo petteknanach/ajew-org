@@ -40,11 +40,31 @@ export function editionAwareSnapshot(data, index, pathname) {
         new Set(notes.map(note => note.id)).size !== notes.length || (fragment && !row.sourceQualifications?.length)) {
       throw new Error('Invalid source qualification membership');
     }
+    const footnotes = publication.volume === 18 ? row.sourceFootnotes : [];
+    const callTargets = publication.volume === 18 && ['he', 'en'].flatMap(language =>
+      (row.sourceLinks?.[language] ?? []).filter(link => link.kind === 'note').map(link => link.readerHref));
+    if (!Array.isArray(footnotes) || footnotes.some(note => !note ||
+        !['en', 'he'].includes(note.language) || !Number.isSafeInteger(note.number) ||
+        typeof note.text !== 'string' || !note.id?.startsWith(`lh18-${note.language}-notes-note-`) ||
+        !note.href?.endsWith(`#${note.id}`) || !note.callHref?.startsWith(`${pathname.replace(/\/$/, '')}#lh18-`)) ||
+        new Set(footnotes.map(note => note.id)).size !== footnotes.length ||
+        (callTargets && (callTargets.length !== footnotes.length || callTargets.some((href, i) => href !== footnotes[i].href)))) {
+      throw new Error('Invalid source footnote membership');
+    }
+    const sourceText = (language, value) => {
+      if (publication.volume !== 18 || row.sourceReference === null) return value;
+      const marker = row.sourceCoordinates?.[language]?.markerLiteral;
+      if (typeof marker !== 'string' || !marker.includes(`[${row.sourceReference}]`)) throw new Error('Invalid published marker');
+      return marker + value;
+    };
     labels.push(label);
     occurrences.push({ index: row.index, sourceEdition: publication.edition, sourceUnit: row.sourceUnit,
-      orderedQualificationIds: notes.map(note => note.id), qualifications: notes });
-    return [label, row.he_nikud, row.en,
-      ...(notes.length ? ['Source qualifications — separate from the original teaching', ...notes.map(note => note.text)] : [])]
+      orderedQualificationIds: notes.map(note => note.id), qualifications: notes,
+      ...(publication.volume === 18 ? { orderedFootnoteIds: footnotes.map(note => note.id) } : {}) });
+    return [label, sourceText('he', row.he_nikud), sourceText('en', row.en),
+      ...(notes.length ? ['Source qualifications — separate from the original teaching', ...notes.map(note => note.text)] : []),
+      ...(footnotes.length ? ['Published footnotes — separate from the original teaching', ...footnotes.map(note =>
+        `[${note.language === 'he' ? 'Hebrew' : 'English'} ${note.number}]${note.text}\n${note.href}`)] : [])]
       .filter(value => value.length).join('\n\n');
   }).join('\n\n────────\n\n');
   const selected = [...active.values()];
@@ -61,7 +81,9 @@ export function editionAwareSnapshot(data, index, pathname) {
     sourceReference: index == null ? null : rows[0].sourceReference ?? null,
     sourceEnglishSHA256: selected.length === 1 ? selected[0].enSHA256 : '',
     sourceHebrewSHA256: selected.length === 1 ? selected[0].heSHA256 : '',
-    sourceQualification: 'Full source bodies, ordered qualifications and nonexclusive English reference spans retained separately.',
+    sourceQualification: selected.every(publication => publication.volume === 18)
+      ? 'Full source bodies, published markers and ordered footnotes retained separately.'
+      : 'Full source bodies, ordered qualifications and nonexclusive English reference spans retained separately.',
     qualifiedFullBody: clone({ schema: 'lh-publication-selected-source-v1',
       publications: selected.map(publication => ({ ...publication, units: publication.units.map(unit => ({ unit: unit.unit, title: unit.title })) })),
       records: rows, qualificationOccurrences: occurrences }),

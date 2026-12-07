@@ -11,6 +11,7 @@ interface Props {
   lang?: 'en' | 'he';
   dir?: 'ltr' | 'rtl';
   hreflangs?: Array<'en' | 'he'>;
+  sourceEditionWithoutPlainExports?: boolean;
 }
 
 import Navigation from '../components/Navigation.astro';
@@ -34,6 +35,7 @@ const {
   lang = 'en',
   dir = lang === 'he' ? 'rtl' : 'ltr',
   hreflangs,
+  sourceEditionWithoutPlainExports = false,
 } = Astro.props;
 
 // Determine which hreflang alternates to emit. If hreflangs is explicitly passed, use it.
@@ -45,7 +47,10 @@ const ogImage = new URL(image, Astro.site);
 const siteName = "ajew.org — A Jew Breslov Torah Library";
 const isReaderPage = Astro.url.pathname.startsWith('/reader/');
 const readerPlainMatch = Astro.url.pathname.match(/^\/reader\/([^\/]+)\/(\d+)\/([^\/]+)\/?$/);
-const readerPlainAccess = getReaderPlainAvailability(Astro.url.pathname, Astro.site);
+// Do not present the older raw-corpus exports as this corrected edition.
+const readerPlainAccess = sourceEditionWithoutPlainExports
+  ? { state: 'unavailable', source: canonicalURL.href, section: null, work: null }
+  : getReaderPlainAvailability(Astro.url.pathname, Astro.site);
 const readerPlainSection = readerPlainAccess?.section;
 const readerPlainWork = readerPlainAccess?.work;
 // Video admission is independent of whether a static text export exists.

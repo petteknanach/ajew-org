@@ -307,6 +307,23 @@ function initialisePublication() {
   contentsObserver.observe(container, { childList: true, subtree: true });
 
   const legacyRoot = document.querySelector('.lh-legacy-contexts');
+  const earlierSelections = legacyRoot?.querySelector('[data-lh18-earlier-selections]');
+  if (earlierSelections) {
+    try {
+      // V2 legacy text highlights were pathname/plain-text records, with no safe
+      // new-edition occurrence join. Show them here; never run their painter.
+      const highlights = JSON.parse(localStorage.getItem('ajew-highlights') || '[]');
+      const currentPath = location.pathname.replace(/\/$/, '');
+      if (Array.isArray(highlights)) for (const entry of highlights) {
+        if (typeof entry?.url !== 'string' || entry.url.replace(/\/$/, '') !== currentPath || typeof entry.text !== 'string') continue;
+        const item = document.createElement('li');
+        item.dir = 'auto';
+        item.textContent = entry.text + (typeof entry.note === 'string' && entry.note ? ` — ${entry.note}` : '');
+        earlierSelections.querySelector('ul').append(item);
+        earlierSelections.hidden = false;
+      }
+    } catch (error) { report('Earlier text selections could not be read.'); }
+  }
   function readNotes() {
     const raw = localStorage.getItem('ajew-reader-notes');
     const notes = raw == null ? {} : JSON.parse(raw);
@@ -350,7 +367,8 @@ function initialisePublication() {
       if (parent instanceof HTMLDetailsElement) parent.open = true;
       parent = parent.parentElement;
     }
-    if (node.closest('.lh-legacy-contexts,.lh-editorial')) node.scrollIntoView({ block: 'start' });
+    const volume18Side = root.classList.contains('lh18-reader') && node.closest('.lh18-side');
+    if (volume18Side || node.closest('.lh-legacy-contexts,.lh-editorial')) node.scrollIntoView({ block: 'start' });
   }
   revealHash();
   addEventListener('hashchange', revealHash);
