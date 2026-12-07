@@ -1,0 +1,372 @@
+{
+  "before": "7c674d0bde30667b91fd4cd03544fcb6e8a7c5b6",
+  "approvedChange": "4527877ce9ee7e6ad65ec18e112d7d7a8cc846f9",
+  "paths": {
+    "public/reader-script.js": {
+      "afterSHA256": "a19eb55ebcbb1770f00bd9c9659560cba8250fbcc3e4426bd1ab4fa77478d6cf",
+      "beforeSHA256": "98deb332e54c8d7b2bd6fc41a21038a99269cfcd1d0b3b05980edec6e4fad908",
+      "edits": [
+        [
+          7,
+          [
+            "",
+            "  const lh18 = document.querySelector('.lh18-reader[data-lh-publication]');"
+          ],
+          []
+        ],
+        [
+          298,
+          [
+            "        // On mobile, Find is itself the open tool, not a second stacked panel.",
+            "        lh18?.closest('.reader-container')?.querySelector('#reader-tools-toggle[aria-expanded=\"true\"]:not([hidden])')?.click();"
+          ],
+          []
+        ],
+        [
+          302,
+          [
+            "        if (lh18 && input?.value) performSearch(input.value);"
+          ],
+          []
+        ],
+        [
+          305,
+          [
+            "        if (lh18) updateSearchInfo('');"
+          ],
+          []
+        ],
+        [
+          351,
+          [
+            "    const pattern = readerSearchPattern(query);",
+            "    const regex = new RegExp(pattern, 'giu');",
+            "    if (lh18) {",
+            "      findLh18(regex);",
+            "      return;",
+            "    }"
+          ],
+          []
+        ],
+        [
+          359,
+          [],
+          [
+            "    const pattern = readerSearchPattern(query);",
+            "    const regex = new RegExp(pattern, 'giu');"
+          ]
+        ],
+        [
+          406,
+          [
+            "  function findLh18(regex) {",
+            "    let count = 0;",
+            "    const lang = state.mode === 'hebrew' ? 'he' : state.mode === 'english' ? 'en' : null;",
+            "    const blocks = lh18.querySelectorAll('.lh18-numbered > .lh18-side > [data-lh18-block][data-lh18-role=\"numbered_source_paragraph\"]');",
+            "    for (const block of blocks) {",
+            "      if (lang && block.parentElement.lang !== lang) continue;",
+            "      const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, node => {",
+            "        if (node.nodeType === 3) return NodeFilter.FILTER_ACCEPT;",
+            "        if (node.matches('a.mark, a.call, button, script, style')) return NodeFilter.FILTER_REJECT;",
+            "        return node.matches('br') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;",
+            "      });",
+            "      let text = '', node;",
+            "      const pieces = [];",
+            "      while ((node = walker.nextNode())) {",
+            "        if (node.nodeType === 3) pieces.push({ node, start: text.length, end: text.length + node.length });",
+            "        text += node.nodeType === 3 ? node.data : '\\n';",
+            "      }",
+            "      const matches = Array.from(text.matchAll(regex));",
+            "      count += matches.length;",
+            "      for (const piece of pieces) {",
+            "        const ranges = matches.filter(m => m.index < piece.end && m.index + m[0].length > piece.start);",
+            "        if (!ranges.length) continue;",
+            "        const frag = document.createDocumentFragment();",
+            "        let last = 0;",
+            "        for (const match of ranges) {",
+            "          const start = Math.max(0, match.index - piece.start);",
+            "          const end = Math.min(piece.node.length, match.index + match[0].length - piece.start);",
+            "          frag.append(piece.node.data.slice(last, start));",
+            "          const mark = document.createElement('span');",
+            "          mark.className = 'search-highlight';",
+            "          mark.textContent = piece.node.data.slice(start, end);",
+            "          frag.append(mark);",
+            "          last = end;",
+            "        }",
+            "        frag.append(piece.node.data.slice(last));",
+            "        piece.node.replaceWith(frag);",
+            "      }",
+            "    }",
+            "    updateSearchInfo(count ? `${count} found` : 'No results');",
+            "    const addressed = document.getElementById(location.hash.slice(1))?.closest('.lh18-row');",
+            "    const first = addressed?.querySelector('.search-highlight') || lh18.querySelector('.search-highlight');",
+            "    if (first) {",
+            "      first.scrollIntoView({ behavior: 'instant', block: 'center' });",
+            "      const box = first.getBoundingClientRect();",
+            "      let edge = 0;",
+            "      for (const chrome of document.querySelectorAll('.mobile-header,.navbar,.reader-toolbar,.reader-search-bar')) {",
+            "        const rect = chrome.getBoundingClientRect();",
+            "        const { position } = getComputedStyle(chrome);",
+            "        if ((position === 'sticky' || position === 'fixed') && rect.height &&",
+            "            rect.left < box.right && rect.right > box.left && rect.top <= box.bottom) edge = Math.max(edge, rect.bottom);",
+            "      }",
+            "      if (box.top < edge + 12) window.scrollBy({ top: box.top - edge - 12, behavior: 'instant' });",
+            "    }",
+            "  }",
+            ""
+          ],
+          []
+        ],
+        [
+          488,
+          [
+            "    if (lh18 && location.hash) return;"
+          ],
+          []
+        ],
+        [
+          647,
+          [
+            "    if (window.AjewReaderEdition || (lh18 && document.querySelector('.reader-search-bar.open'))) {",
+            "      performSearch(state.searchOpen ? document.querySelector('.reader-search-bar input')?.value : '');",
+            "    }"
+          ],
+          [
+            "    if (window.AjewReaderEdition) performSearch(state.searchOpen ? document.querySelector('.reader-search-bar input')?.value : '');"
+          ]
+        ],
+        [
+          807,
+          [
+            "    if (lh18) state.searchOpen = false; // A new document has a closed Find bar."
+          ],
+          []
+        ],
+        [
+          841,
+          [
+            "    if (!lh18 && window.location.hash) {"
+          ],
+          [
+            "    if (window.location.hash) {"
+          ]
+        ],
+        [
+          1037,
+          [
+            "      shareBtn.textContent = lh18 ? 'Share link' : 'Share';"
+          ],
+          [
+            "      shareBtn.textContent = 'Share';"
+          ]
+        ],
+        [
+          1056,
+          [
+            "        timeout = setTimeout(() => {",
+            "          if (!lh18 || state.searchOpen) performSearch(searchInput.value);",
+            "        }, 300);"
+          ],
+          [
+            "        timeout = setTimeout(() => performSearch(searchInput.value), 300);"
+          ]
+        ],
+        [
+          1420,
+          [
+            "      const textFor = side => lh18?.contains(pair)",
+            "        ? window.lh18SpeechText?.(pair.querySelector(`${side} > [data-lh18-role=\"numbered_source_paragraph\"]`))",
+            "        : pair.querySelector(`${side} p`)?.textContent?.trim();",
+            "      const he = textFor('.segment-he');",
+            "      const en = textFor('.segment-en');"
+          ],
+          [
+            "      const he = pair.querySelector('.segment-he p')?.textContent?.trim();",
+            "      const en = pair.querySelector('.segment-en p')?.textContent?.trim();"
+          ]
+        ],
+        [
+          1670,
+          [
+            "      if (lh18?.contains(pair)) return;"
+          ],
+          []
+        ],
+        [
+          1867,
+          [
+            "      if (!seg.id || lh18?.contains(seg) || seg.querySelector(':scope > .ajew-segment-actions')) return;"
+          ],
+          [
+            "      if (!seg.id || seg.querySelector(':scope > .ajew-segment-actions')) return;"
+          ]
+        ],
+        [
+          1999,
+          [
+            "      if (lh18?.contains(p)) return; // Preserve this edition's own exact links."
+          ],
+          []
+        ],
+        [
+          2506,
+          [
+            "      if (lh18?.contains(p)) return;"
+          ],
+          []
+        ],
+        [
+          2518,
+          [
+            "      if (lh18?.contains(p)) return;"
+          ],
+          []
+        ],
+        [
+          2593,
+          [
+            "    if (!container || lh18) return;"
+          ],
+          [
+            "    if (!container) return;"
+          ]
+        ],
+        [
+          3684,
+          [
+            "    if (!lh18 && window.location.hash) {"
+          ],
+          [
+            "    if (window.location.hash) {"
+          ]
+        ],
+        [
+          3732,
+          [
+            "    if (lh18 && document.getElementById(location.hash.slice(1))?.closest('.lh-legacy-contexts')) return;"
+          ],
+          []
+        ],
+        [
+          3745,
+          [
+            "      if (lh18 || segments.length > 0) {"
+          ],
+          [
+            "      if (segments.length > 0) {"
+          ]
+        ]
+      ]
+    },
+    "src/pages/reader/likutay-halachos/[part]/[torah].astro": {
+      "afterSHA256": "dff318f521c8987444955f5387b57a16e44cb27ef0845350ce041fc3f4d4ed2e",
+      "beforeSHA256": "995cff1cec89e6585802c26e7795edc581c734b73e62b763b09fea87b0a425cd",
+      "edits": [
+        [
+          5,
+          [
+            "import { bindLh18Teaching, isLh18Teaching, lh18PlainEdition } from '../../../../lib/lh18-edition.js';"
+          ],
+          []
+        ],
+        [
+          47,
+          [
+            "let volume18 = null;"
+          ],
+          []
+        ],
+        [
+          51,
+          [
+            "  const raw = fs.readFileSync(filePath);"
+          ],
+          [
+            "  const raw = fs.readFileSync(filePath, 'utf8');"
+          ]
+        ],
+        [
+          53,
+          [
+            "  volume18 = bindLh18Teaching(part, torah, Astro.url.pathname, raw, torahData);",
+            "  if (volume18) torahData = { ...torahData, sourcePublication: volume18.sourcePublication,",
+            "    readerTransportVersion: volume18.readerTransportVersion, segments: volume18.segments,",
+            "    legacyAnnotationContext: volume18.legacyAnnotationContext };"
+          ],
+          []
+        ],
+        [
+          58,
+          [
+            "  if (isLh18Teaching(part, torah)) throw e;"
+          ],
+          []
+        ],
+        [
+          108,
+          [
+            "<Layout title={pageTitle} description={pageDesc} readerPlainEdition={volume18 ? lh18PlainEdition(volume18) : undefined}>"
+          ],
+          [
+            "<Layout title={pageTitle} description={pageDesc}>"
+          ]
+        ],
+        [
+          186,
+          [
+            "{volume18 ? <script is:inline src=\"/unified-audio.js?v=lh18-structured-speech-1\" defer></script> : <script src=\"/unified-audio.js?v=english-device-20261105-r1\" defer></script>}"
+          ],
+          [
+            "<script src=\"/unified-audio.js?v=english-device-20261105-r1\" defer></script>"
+          ]
+        ],
+        [
+          208,
+          [
+            "          <button class=\"reader-btn reader-btn-icon\" id=\"btn-search\">{volume18 ? 'Find' : 'Search'}</button>"
+          ],
+          [
+            "          <button class=\"reader-btn reader-btn-icon\" id=\"btn-search\">Search</button>"
+          ]
+        ],
+        [
+          211,
+          [
+            "          {volume18 && <button class=\"reader-btn reader-btn-icon\" type=\"button\" data-lh-save=\"\">Save teaching with notes</button>}"
+          ],
+          []
+        ],
+        [
+          241,
+          [
+            "      {part === '3' && torah === '81' && <aside class=\"reader-breadcrumb\" aria-label=\"Historical Reader edition\">",
+            "        Historical Reader text — Part 3, section 81. <a href=\"/reader/likutay-halachos/3/80\">Read the corrected Volume 18 section (Part 3, section 80)</a>.",
+            "      </aside>}",
+            ""
+          ],
+          []
+        ],
+        [
+          257,
+          [
+            "      {torahData.sourcePublication?.schema === 'lh-authenticated-publication-v1' ? <LhPublication data={torahData} volume18={volume18 ?? undefined} /> : ("
+          ],
+          [
+            "      {torahData.sourcePublication?.schema === 'lh-authenticated-publication-v1' ? <LhPublication data={torahData} /> : ("
+          ]
+        ],
+        [
+          340,
+          [
+            "      {volume18 ? <script is:inline src=\"/reader-script.js?v=lh18-browser-1\" defer></script> : <script src=\"/reader-script.js?v=xref-recognition-98deb332e54c\" defer></script>}",
+            "      {!volume18 && <script src=\"/reader-v2.js\" defer></script>}"
+          ],
+          [
+            "      <script src=\"/reader-script.js?v=xref-recognition-98deb332e54c\" defer></script>",
+            "      <script src=\"/reader-v2.js\" defer></script>"
+          ]
+        ]
+      ]
+    }
+  }
+}
