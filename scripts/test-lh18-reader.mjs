@@ -140,7 +140,10 @@ if (process.argv[2]) {
       }
     }
     if (route) {
-      assert.equal($('meta[name="ajew-reader-plain-access"]').attr('data-state'), 'unavailable');
+      const plain = $('meta[name="ajew-reader-plain-access"]');
+      const expectsPlain = process.env.LH18_INTEGRATED_PLAIN === '1';
+      assert.equal(plain.attr('data-state'), expectsPlain ? 'available' : 'unavailable');
+      if (expectsPlain) assert.equal(new URL(plain.attr('data-section')).pathname, url.replace('/reader/', '/reader-plain/') + '/');
       assert.equal($('script[src="/reader-v2.js"]').length, 0, 'earlier edition unscoped painter must not execute');
       for (const old of route.legacyAnnotationContext) {
         const id = $(`[id="seg-${old.index}"]`);

@@ -248,7 +248,9 @@ def render_section(number, route, earlier, edition):
     files = {'index.txt': '\n'.join(txt).rstrip('\n') + '\n', 'index.md': '\n'.join(md).rstrip('\n') + '\n',
              'index.html': page, 'index.json': json.dumps(raw, ensure_ascii=False, indent=2) + '\n'}
     entry = dict(bookId=BOOK, part=PART, torah=number, title=' '.join(title.split()), hebrewTitle=' '.join(hebrew.split()),
-                 url=plain, sourceUrl=native, segments=len(route['segments']))
+                 url=plain, sourceUrl=native, segments=len(route['segments']),
+                 editionProjectionSHA256=PROJECTION_SHA,
+                 sectionSHA256={name: sha256(value.encode('utf-8')).hexdigest() for name, value in files.items()})
     return files, entry
 
 

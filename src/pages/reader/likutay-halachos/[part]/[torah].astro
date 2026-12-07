@@ -3,7 +3,7 @@ import Layout from '../../../../layouts/Layout.astro';
 import Comments from '../../../../components/Comments.astro';
 import TeachingVideo from '../../../../components/TeachingVideo.astro';
 import LhPublication from '../../../../components/LhPublication.astro';
-import { bindLh18Teaching, isLh18Teaching } from '../../../../lib/lh18-edition.js';
+import { bindLh18Teaching, isLh18Teaching, lh18PlainEdition } from '../../../../lib/lh18-edition.js';
 import '../../../../styles/reader.css';
 import '../../../../styles/reader-v2.css';
 import fs from 'node:fs';
@@ -106,7 +106,7 @@ const structuredData = torahData ? JSON.stringify({
 }) : '';
 ---
 
-<Layout title={pageTitle} description={pageDesc} sourceEditionWithoutPlainExports={Boolean(volume18)}>
+<Layout title={pageTitle} description={pageDesc} readerPlainEdition={volume18 ? lh18PlainEdition(volume18) : undefined}>
   {torahData && structuredData && (
     <script type="application/ld+json" set:html={structuredData} slot="head" />
   )}
@@ -184,7 +184,7 @@ const structuredData = torahData ? JSON.stringify({
     </div>
   </div>
 </div>
-<script src="/unified-audio.js?v=english-device-20261105-r1" defer></script>
+{volume18 ? <script is:inline src="/unified-audio.js?v=lh18-structured-speech-1" defer></script> : <script src="/unified-audio.js?v=english-device-20261105-r1" defer></script>}
 
       <div class="reader-toolbar">
         <div class="reader-toolbar-group">
@@ -206,9 +206,10 @@ const structuredData = torahData ? JSON.stringify({
         </div>
         <div class="reader-toolbar-group">
           <button class="reader-btn reader-btn-icon" id="btn-listen" onclick="toggleSpeaking()">Listen</button>
-          <button class="reader-btn reader-btn-icon" id="btn-search">Search</button>
+          <button class="reader-btn reader-btn-icon" id="btn-search">{volume18 ? 'Find' : 'Search'}</button>
           <button class="reader-btn reader-btn-icon" id="btn-bookmark">Bookmark</button>
           <button class="reader-btn reader-btn-icon" id="btn-align" title="Sentence-by-sentence aligned view">Align</button>
+          {volume18 && <button class="reader-btn reader-btn-icon" type="button" data-lh-save="">Save teaching with notes</button>}
           <button class="reader-btn reader-btn-icon" id="btn-fullscreen">Fullscreen</button>
         </div>
       </div>
@@ -237,6 +238,10 @@ const structuredData = torahData ? JSON.stringify({
           ליקוטי הלכות - Likutay Halachos
         </p>
       </div>
+
+      {part === '3' && torah === '81' && <aside class="reader-breadcrumb" aria-label="Historical Reader edition">
+        Historical Reader text — Part 3, section 81. <a href="/reader/likutay-halachos/3/80">Read the corrected Volume 18 section (Part 3, section 80)</a>.
+      </aside>}
 
       <div class="reader-nav">
         {torahData.navigation.prevUrl ? (
@@ -333,7 +338,7 @@ const structuredData = torahData ? JSON.stringify({
       )}
 
 
-      <script src="/reader-script.js?v=xref-recognition-98deb332e54c" defer></script>
+      {volume18 ? <script is:inline src="/reader-script.js?v=lh18-browser-1" defer></script> : <script src="/reader-script.js?v=xref-recognition-98deb332e54c" defer></script>}
       {!volume18 && <script src="/reader-v2.js" defer></script>}
       <script src="/pwa-register.js" defer></script>
       <script src="/tts-fix.js" defer></script>

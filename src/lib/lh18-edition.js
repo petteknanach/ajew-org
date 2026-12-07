@@ -24,6 +24,11 @@ export function isLh18Teaching(part, torah) {
   return part === '3' && /^(6[6-9]|7[0-9]|80)$/.test(torah ?? '');
 }
 
+export function lh18PlainEdition(volume) {
+  return { projectionSHA256: candidatePin, segments: volume.segments.length,
+    sectionPath: volume.url.replace(/^\/reader\//, '/reader-plain/') + '/' };
+}
+
 export function bindLh18Teaching(part, torah, pathname, oldRaw, old) {
   if (!isLh18Teaching(part, torah)) return null;
   const volume = loadLh18().routes[torah];

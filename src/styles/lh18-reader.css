@@ -28,4 +28,15 @@
 .reader-container:has(.lh18-reader) #btn-nikud,.reader-container:has(.lh18-reader) #btn-align {display:none}
 .reader-container:has(.lh18-reader) .lh-legacy-context.user-highlighted > summary {text-decoration:underline}
 @media(max-width:640px){.lh18-row{grid-template-columns:minmax(0,1fr)}}
-@media print{.lh18-actions,.lh18-reader .lh18-auxiliary{display:none!important}}
+@media screen and (max-width:1023px){
+  details.ai-reader-access[data-lh18-plain-access][open] {
+    display:block;height:auto;max-height:none;overflow:visible;white-space:normal;
+  }
+  details.ai-reader-access[data-lh18-plain-access] > summary {min-height:44px;align-content:center}
+  details.ai-reader-access[data-lh18-plain-access] > a {white-space:nowrap}
+}
+@media print{
+  .reader-container:has(.lh18-reader) :is(.reader-audio-disclosure,#audio-controls),
+  body:has(.lh18-reader) :is(.ai-reader-access,.selection-popup,#highlight-context-menu),
+  .lh18-reader :is(.lh18-actions,.lh18-auxiliary,.ajew-segment-actions,button) {display:none!important}
+}

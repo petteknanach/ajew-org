@@ -332,6 +332,10 @@ def verify_aggregate(new, old):
     for row in old_catalog['entries']:
         if row['url'] not in current_urls:
             assert rows[row['url']] == row
+    for n in NUMBERS:
+        url = f'{PLAIN}/3/{n}/'
+        assert rows[url]['editionProjectionSHA256'] == digest((ROOT / CANDIDATE).read_bytes())
+        assert rows[url]['sectionSHA256'] == {name: actual[f'{BOOK}/3/{n}/{name}'] for name in FORMATS}
     book = new / BOOK
     expected = [f'{PLAIN}/1/{n}/' for n in (28, 57, 29, 43)]
     expected += [f'{PLAIN}/3/{n}/' for n in (64, 65, 7, 9)] + current_urls + [f'{PLAIN}/4/1/']
