@@ -349,24 +349,27 @@ function linkClass(bookId, totalPages) {
   if (bookId === 'sefer-hamidos') return 'topic-card';
   return shouldUseEntryCards(bookId, totalPages) ? 'entry-card' : '';
 }
+const directoryTitle = `Jewish Torah Library — ${directoryDisplayedBookCount} Books`;
+const directoryDescription = 'Browse Tanach, Talmud, Zohar and Breslov classics including Likutay Moharan and Likutay Halachos. Read Hebrew texts with English translations where available.';
+const directoryUrl = new URL(Astro.url.pathname, Astro.site).href;
+const directorySchema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: directoryTitle,
+  description: directoryDescription,
+  url: directoryUrl,
+  isPartOf: { '@type': 'WebSite', name: 'ajew.org', url: 'https://ajew.org' },
+  about: [
+    { '@type': 'Thing', name: 'Torah study' },
+    { '@type': 'Thing', name: 'Breslov Hasidism' },
+    { '@type': 'Thing', name: 'Jewish texts' },
+  ],
+  mainEntity: { '@type': 'ItemList', numberOfItems: directoryDisplayedBookCount },
+  publisher: { '@type': 'Organization', name: 'ajew.org', url: 'https://ajew.org' },
+};
 ---
 
-<Layout title="Jewish Torah Library - 249 Books in Hebrew & English" description="Read 249 sacred Jewish texts free online — Likutay Moharan, Likutay Halachos, Zohar, Talmud Bavli, Mishna, Rambam, Breslov classics. Fully vocalized Tanach with shva-na/nach and kamatz katan/gadol demarcations, Shnayim Mikra v’Echad Targum (Onkelos and Yonasan), and Rashi in Hebrew and English. 38,000+ pages." breadcrumbs={[{name: "Home", url: "https://ajew.org"}, {name: "Library", url: "https://ajew.org/reader"}]}>
-  <script type="application/ld+json" set:html={JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    "name": "Jewish Torah Library - 213 Sacred Texts Online",
-    "description": "The largest free online Breslov Torah library. Read Likutay Moharan, Zohar, Talmud Bavli, Mishna, Rambam, Tanach and more in Hebrew with English translations.",
-    "url": "https://ajew.org/reader",
-    "isPartOf": { "@type": "WebSite", "name": "ajew.org", "url": "https://ajew.org" },
-    "about": [
-      { "@type": "Thing", "name": "Torah study" },
-      { "@type": "Thing", "name": "Breslov Hasidism" },
-      { "@type": "Thing", "name": "Jewish texts" }
-    ],
-    "numberOfItems": masterCatalog.books.length,
-    "publisher": { "@type": "Organization", "name": "ajew.org", "url": "https://ajew.org" }
-  })} slot="head" />
+<Layout title={directoryTitle} description={directoryDescription} jsonLd={directorySchema} breadcrumbs={[{name: "Home", url: "https://ajew.org"}, {name: "Library", url: directoryUrl}]}>
 
   <div class="lm-index">
     <div class="lm-header compact-reader-header">
