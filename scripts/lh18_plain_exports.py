@@ -20,6 +20,22 @@ PROJECTION = 'src/data/lh18-reader.json'
 PROJECTION_SHA = '68f44714b4c76cfc6992a2a1fa266a6a671b77fc98c20a2356fbbfa8f19aa554'
 EDITION_SHA = '7509a25f56ab0450fc3f71e5d5f37dfac2d9cc2729b1d01e28f28a08dc206d32'
 HISTORICAL_SHA = '607c4a903b0ddde35067cf17dd9126bac133c79ac5d134eb02f862a1cdc107f2'
+# Exact older app copies already served before Volume 18. These are never
+# plain-text owners. Fresh copies must match the authenticated source instead.
+LEGACY_APP_ALIAS_SHA = {
+    '66': '77692d76fa1f56f3f2d1f092d53949c818b66875f682e34ed7e880d80c248b78',
+    '67': 'f71a02f5ed2f267878a433719b37bcf622cb931cb707ec3a089ef81e3e1413f8',
+    '68': 'c35e903901bae6d4d2909a8345c002937f117caf36cb7dcd843e185aaf4b834b',
+    '69': '66035a666ae91d616d56dcab6a63185fb10fa6cdcfc7f783facf184ca614f773',
+    '70': 'c0be079f732a571adc7fcd26166d2971d64b0ca8bf6c8f11b8ab60eee4b23597',
+    '71': '90ca89abb757b8999e51e63dd54956754f408a4a01015d244636aaf01ff5c6a6',
+    '73': 'ce6033443a0d0f9938aa26934c26db83980cf66d22f11d89ee592ece954a28ce',
+    '75': 'd16f37a5dff85f90d2618d6b9893311b2658f8ed884be9b5cfa644af52384ad2',
+    '77': '7b1cc626a4335df1b49a550dc5c22e849a6262bb963f1f3da57e5b4544cb1e2b',
+    '78': 'ec2b69ef9571a9c09ffc6b273fca877fadb873f0b7ce6c38abca933e075c8701',
+    '79': '790ed751e3df179e58c08115ba38bbf6a5a420afdbb2722ae7431655ee12fda1',
+    '80': 'ce7267eb4e288d53a57fb40e18aa0bee7b16b8f4f0056d6b5744d102d2026e4e',
+}
 CREDIT = 'Matched Volume 18 edition. Source notes, study aids and publication signoff are separate from the teaching. Supplementary works are not part of this teaching.'
 ROLES = {'unit_heading': 'Teaching heading', 'item_marker': 'Item marker',
          'embedded_subheading': 'Source subheading or rubric'}
@@ -64,13 +80,22 @@ def preflight(root, reader, infer_ids, collect_segments, skip_dirs):
     routes = edition['routes']
     old_segments = {}
     protected = {source_path(n) for n in number_set}
+    app_aliases = set()
     for row in directory_rows:
         n = str(row['number'])
         path = reader / source_path(n)
         route = routes.get(n)
-        old = json.loads(pinned(path, route['legacySHA256'] if route is not None else HISTORICAL_SHA))
+        source_sha = route['legacySHA256'] if route is not None else HISTORICAL_SHA
+        old = json.loads(pinned(path, source_sha))
         require(infer_ids(path, old) == (BOOK, PART, n) and old['id'] == f'lh-3-{n}'
                 and row['url'] == f'{HUMAN}/{n}' and row['hebrewTitle'] == old['hebrewTitle'], f'physical/index owner {n}')
+        alias = PART_DIR / f'torah-{n}.json'
+        alias_path = reader / alias
+        if alias_path.exists() or alias_path.is_symlink():
+            alias_raw = regular(alias_path)
+            require(sha256(alias_raw).hexdigest() in (source_sha, LEGACY_APP_ALIAS_SHA.get(n)),
+                    f'unrecognized app alias {alias}')
+            app_aliases.add(alias)
         old_segments[n] = collect_segments(old)
         require(old_segments[n], f'empty earlier output {n}')
         if route is not None:
@@ -87,7 +112,7 @@ def preflight(root, reader, infer_ids, collect_segments, skip_dirs):
     reserved = {f'{BOOK}/{PART}/{n}' for n in number_set}
     for path in reader.rglob('*.json'):
         rel = path.relative_to(reader)
-        if rel in protected or rel.parts[0] in skip_dirs or path.name in ('catalog.json', 'index.json'):
+        if rel in protected or rel in app_aliases or rel.parts[0] in skip_dirs or path.name in ('catalog.json', 'index.json'):
             continue
         try:
             data = json.loads(path.read_bytes())
@@ -113,7 +138,7 @@ def preflight(root, reader, infer_ids, collect_segments, skip_dirs):
     for url in sorted(verified):
         asset = media[url]
         pinned(root / 'public' / url.lstrip('/'), asset['sha256'])
-    return files
+    return files, app_aliases
 
 
 def render_section(number, route, earlier, edition):

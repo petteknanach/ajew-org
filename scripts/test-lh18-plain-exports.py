@@ -95,7 +95,7 @@ def run(producer, directory, out):
 
 def run_cli(directory):
     scripts = directory / 'scripts'
-    scripts.mkdir()
+    scripts.mkdir(exist_ok=True)
     actual = (ROOT / PRODUCER).read_bytes()
     siblings = set(re.findall(rb'''_load_sibling\(["'](\w+)["']\)''', actual))
     names = {name.decode() + '.py' for name in siblings} | {'reader-legacy-bookless-paths.json'}
@@ -426,6 +426,17 @@ def verify_refusals(actual, directory, out):
             refused(f'foreign claimant with part {part_value}', 'foreign output claimant')
         finally:
             foreign.unlink()
+    generated = part / 'torah-66.json'
+    try:
+        generated.write_bytes(file66.read_bytes() + b'\n')
+        refused('app alias with unrecognized bytes', 'unrecognized app alias')
+        generated.write_bytes(file81.read_bytes())
+        refused('app alias with another section’s exact bytes', 'unrecognized app alias')
+        generated.unlink()
+        generated.symlink_to(file66)
+        refused('symlinked app alias with matching bytes', 'symlink input')
+    finally:
+        generated.unlink(missing_ok=True)
     prior_writer = actual._lh_publication
     assert digest((HERE / 'lh_publication_exports.py').read_bytes()) == 'defe32bbaf26fffd3ef839dc6e1bca9dab6da32d37341f3a937f024c3e671bda'
     try:
@@ -438,10 +449,50 @@ def verify_refusals(actual, directory, out):
     print('Original Part 1 writer still rejects arbitrary Part 3 without writing')
 
 
+def verify_app_aliases(directory, out, served_aliases):
+    part = directory / 'public/reader' / BOOK / 'part-3'
+    numbers = [*NUMBERS, 81]
+    aliases = [part / f'torah-{n}.json' for n in numbers]
+    baseline = sha_tree(out)
+    scripts = directory / 'scripts'
+    shutil.copyfile(HERE / 'create-app-aliases.cjs', scripts / 'create-app-aliases.cjs')
+    reader = directory / 'public/reader'
+    before_creation = set(reader.rglob('torah-*.json'))
+    subprocess.run(['node', str(scripts / 'create-app-aliases.cjs')], cwd=directory,
+                   check=True, timeout=30, capture_output=True)
+    created = set(reader.rglob('torah-*.json')) - before_creation
+    assert set(aliases) <= created
+    assert all(p.read_bytes() == (part / f'halacha-{n}.json').read_bytes()
+               for n, p in zip(numbers, aliases))
+    # Keep the test restricted to the reserved ownership domain.
+    for path in created - set(aliases):
+        path.unlink()
+
+    def replay(label):
+        before = {p: digest(p.read_bytes()) for p in aliases}
+        run_cli(directory)
+        assert sha_tree(out) == baseline
+        assert {p: digest(p.read_bytes()) for p in aliases} == before
+        print(f'Identical four-format exports and whole books with {len(aliases)} {label} app aliases')
+    try:
+        replay('freshly generated')
+        if served_aliases is not None:
+            assert {p.name for p in served_aliases.glob('torah-*.json')} == {p.name for p in aliases}
+            for alias in aliases:
+                src = served_aliases / alias.name
+                assert src.is_file() and not src.is_symlink()
+                alias.write_bytes(src.read_bytes())
+            replay('actual predecessor release')
+    finally:
+        for path in aliases:
+            path.unlink()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline-only', action='store_true')
     parser.add_argument('--crosswalk', type=Path, help='exact private crosswalk.json (optional additional independent witness)')
+    parser.add_argument('--served-aliases', type=Path, help='optional exact app JSONs from the preceding live release')
     args = parser.parse_args()
     actual, old = load()
     with tempfile.TemporaryDirectory(prefix='lh18-export-', dir=os.environ.get('TMPDIR')) as temp:
@@ -456,6 +507,7 @@ def main():
             print('NEW CLI:', run_cli(directory))
             verify_sections(candidate, original, edition)
             verify_aggregate(candidate, original)
+            verify_app_aliases(directory, candidate, args.served_aliases)
             verify_refusals(actual, directory, original)
             after = sha_tree(directory / 'public')
             assert {p: d for p, d in after.items() if not p.startswith('reader-plain/')} == inputs
