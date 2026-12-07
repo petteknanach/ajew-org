@@ -64,6 +64,7 @@
   ];
 
   var R = window.TikkunRenderer;
+  var selectedReading = window.AjewMarkedHebrew, fixedReadings;
   var D = window.TikkunColumnDisplay;
   var B = window.TikkunBoundaries, boundaries = B.unavailableBoundaries(), boundaryPayload, boundaryPointing;
   function refreshBoundaries() {
@@ -105,8 +106,53 @@
   }
 
   function overlay() { return presentation && presentation.books[state.slug]; }
+  function selectReading(verse, chapter, v) {
+    if (state.slug !== 'tanach-bereishit') return verse;
+    return selectedReading.readingVerse(verse, {book:state.slug, chapter:chapter, verse:v});
+  }
   function mikraHTML(verse, v) {
-    return R.readingVerse(R.repaired(verse, overlay(), state.chapter + ':' + v), {mode:state.mode, marked:state.medooyuk});
+    return R.readingVerse(R.repaired(selectReading(verse, state.chapter, v), overlay(), state.chapter + ':' + v), {mode:state.mode, marked:state.medooyuk});
+  }
+  function continuousHTML(ch) {
+    var chapter = state.chapter, selected = {};
+    Object.keys(ch).forEach(function (v) { selected[v] = selectReading(ch[v], chapter, v); });
+    var chapters = {}; chapters[chapter] = selected;
+    return R.continuous(chapters, chapter, overlay(), {mode:state.mode, marked:state.medooyuk});
+  }
+  function prepareFixedReadings() {
+    if (fixedReadings || state.slug !== 'tanach-bereishit' || !state.data || !studyMarksReady || boundaries.status !== 'ready') return;
+    // Exact fixed-source associations; only the display copies receive selected vowels.
+    var slots = [[21,33,1,22,5,7], [30,20,5,33,38,3], [30,37,7,34,23,3], [32,18,8,37,27,4]];
+    var columns = Object.assign({}, boundaryPointing.columns), marks = Object.assign({}, window.TikkunColumnMarks.rows);
+    var ok = slots.every(function (s) {
+      var c=s[0], v=s[1], ti=s[2], col=s[3], row=s[4], wi=s[5], loc=row+':0:0', key=col+'/'+loc+'/'+wi;
+      var raw = state.data.ch[c][v], after = selectReading(raw,c,v), ref = state.slug+'/'+c+'/'+v;
+      var tuples = boundaryPointing.columns[col][loc], tuple = tuples[wi], annotation = marks[key];
+      var owner = boundaries.records[col+'/'+row+'/0/'+wi];
+      if (!owner || owner.pointingStatus !== 'exact' || owner.chapter !== c || owner.verse !== v || owner.book !== state.slug ||
+          !tuple || tuple.length !== 3 || boundaryPointing.refs[tuple[1]] !== ref || tuple[2] !== raw.t[ti] ||
+          after === raw || (annotation && (annotation[0] !== tuple[2] || annotation[2] !== ref))) return false;
+      var next = tuples.slice(); next[wi] = [tuple[0], tuple[1], after.t[ti]];
+      columns[col] = Object.assign({}, columns[col]); columns[col][loc] = next;
+      if (annotation) marks[key] = [after.t[ti], annotation[1], ref];
+      return true;
+    });
+    if (!ok) return;
+    fixedReadings = {columns:columns, marks:marks};
+  }
+  function renderStudyColumn(n) {
+    var pointing = window.TikkunColumnPointing, marks = window.TikkunColumnMarks;
+    var rawColumns = pointing.columns, rawRows = marks.rows;
+    try {
+      if (fixedReadings && boundaries.status === 'ready') {
+        pointing.columns = fixedReadings.columns;
+        marks.rows = fixedReadings.marks;
+      }
+      return D.renderStudyColumn(n, fixed.pages[n], studyGeometry[n], state.columnNikud, state.columnTaamim, [], true, state.medooyuk);
+    } finally {
+      pointing.columns = rawColumns;
+      marks.rows = rawRows;
+    }
   }
   function scrollHTML(verse, v) {
     var o = overlay();
@@ -153,6 +199,7 @@
     $('tk-layout').disabled = !state.shnayim;
     $('tk-column-controls').hidden = !isFixed;
     if (isFixed) {
+      prepareFixedReadings();
       if (!fixed || !navigation) { box.innerHTML = '<p class="tk-error">' + esc(presentationError || 'Loading column layout…') + '</p>'; return; }
       var pages = chapterPages(state.slug, state.chapter);
       $('tk-column').disabled = !pages.length;
@@ -174,7 +221,7 @@
       if (study && (!pointingReady || !studyMarksReady || !studyGeometry || !studyFontsReady)) { box.innerHTML = '<p class="pointing-unavailable tk-error">Study font or pointing data unavailable / still loading. Switch to Original ink; its source column is unchanged.</p>'; return; }
       box.innerHTML = (study ? '<p class="tk-sefer-note" dir="ltr">Pointable Shlomo Stam study · NOT original ink. Source rows and special letters retained; differing words stay bare. Copy retains associated Unicode. Meteg follows Taamim.</p>' : '') + '<p class="tk-sefer-note" dir="ltr">Fixed written edition · all 42 source rows and their groups stay intact. Fit scales the entire column, including song spacing; zoom allows local panning. Reading Size is separate. A typeset reconstruction, not a photographed scroll.</p>' +
         '<div class="tk-scroll-viewport" tabindex="0" role="region" aria-label="Torah column; fits screen at 100%, local panning when enlarged"><div class="tk-fixed-strip">' +
-        (study ? B.decorateBoundaries(D.renderStudyColumn(n, fixed.pages[n], studyGeometry[n], state.columnNikud, state.columnTaamim, [], true, state.medooyuk), boundaries, state.columnVerseLabels, state.columnNikud || state.columnTaamim) : B.decorateSourceBoundaries(R.fixedColumn(fixed.pages[n], n), fixed.pages[n], n, boundaries)) + '</div></div>' +
+        (study ? B.decorateBoundaries(renderStudyColumn(n), boundaries, state.columnVerseLabels, state.columnNikud || state.columnTaamim) : B.decorateSourceBoundaries(R.fixedColumn(fixed.pages[n], n), fixed.pages[n], n, boundaries)) + '</div></div>' +
         ((state.columnNikud || state.columnTaamim) ? pointingReady ? D.renderColumnPointingAdvice(n, state.columnNikud, state.columnTaamim, study) : '<p class="tk-error pointing-unavailable">Column pointing data unavailable. Fixed ink remains unchanged. Reload to retry.</p>' : '') +
         (readingError ? '<p class="tk-sefer-note">Fixed column remains available; the independent reading book could not load.</p>' : '');
       var boundaryNotice = document.createElement('p'); boundaryNotice.className = 'boundary-status tk-sefer-note'; boundaryNotice.textContent = boundaries.reason + (study ? ' · Verse ends follow terminal words with pointing; labels independent.' : ' · Original ink has no verse punctuation or labels.'); box.prepend(boundaryNotice);
@@ -186,7 +233,7 @@
     if (!ch) { box.innerHTML = '<p class="tk-error">Chapter not found.</p>'; return; }
     if (state.view === 'study') {
       box.innerHTML = '<p class="tk-sefer-note" dir="ltr">Continuous reading study · the lines adapt to your screen. This is not the fixed scroll layout.</p>' +
-        '<div class="tk-study-flow">' + R.continuous(state.data.ch, state.chapter, overlay(), {mode:state.mode, marked:state.medooyuk}) + '</div>';
+        '<div class="tk-study-flow">' + continuousHTML(ch) + '</div>';
       return;
     }
 
@@ -316,7 +363,7 @@
     render();
     (slug === 'tanach-tehillim' ? window.AjewPsalmsData.load() : fetchJSON('/reader/medooyuk/' + slug + '.json' + (slug === 'tanach-bereishit' ? '?v=a2633f304364c9592f2f9637aeee4730a28c52303bc80a508c4af26faa7fba9b' : ''))).then(function (d) {
       if (id !== requestId) return;
-      state.data = window.TikkunQatanOccurrences.applyBook(d, slug);
+      state.data = slug === 'tanach-bereishit' ? selectedReading.applyBook(d, slug) : window.TikkunQatanOccurrences.applyBook(d, slug);
       // A pending reading fetch must not rewind a later physical-column move.
       if (state.fixedPage === null) state.chapter = Math.max(1, Math.min(state.chapter || 1, Math.max.apply(null, Object.keys(d.ch).map(Number))));
       fillChapters(); fillTargumSelect(); $('tk-parsha').value = parshaFor(state.slug, state.chapter); save(); render();
