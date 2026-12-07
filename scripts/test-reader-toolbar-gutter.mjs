@@ -14,6 +14,16 @@ test('initialized mobile Reader reserves the existing calendar gutter without ch
  assert.match(declarations,/overflow-y:\s*auto;/);
  assert(!css.slice(0,mobile).includes('56px'));
 });
+test('phone Share escapes the scrollable toolbar’s blur only while the menu is open',()=>{
+ const start=css.indexOf('@media (max-width: 768px) {');
+ const end=css.indexOf('/* Keep the label out',start);
+ assert(start>=0&&end>start);
+ const mobile=css.slice(start,end);
+ assert.match(mobile,/\.reader-mobile-ready \.reader-toolbar:has\(\.share-dropdown\)\s*\{\s*backdrop-filter: none;\s*\}/);
+ assert.match(mobile,/\.reader-mobile-ready \.reader-toolbar \.share-dropdown\s*\{[^}]*position: fixed;[^}]*inset: auto 12px calc\(76px \+ env\(safe-area-inset-bottom\)\) 56px;[^}]*overflow: auto;/);
+ assert.match(mobile,/\.reader-mobile-ready \.reader-toolbar \.share-option\s*\{[^}]*min-height: 44px;/);
+ assert.doesNotMatch(css.slice(0,start)+css.slice(end),/\.share-dropdown/);
+});
 test('phone download-strip spacing participates in layout only when the strip does',()=>{
  const mobileScreen=css.split('@media screen and (max-width: 768px) {');
  assert.equal(mobileScreen.length,2);
