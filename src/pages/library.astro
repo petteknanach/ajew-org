@@ -210,8 +210,9 @@ const resolvedGroups = authorGroups.map(group => {
                 const ext = file.ext;
                 const extClass = ext === 'PDF' ? 'badge-pdf' : ext === 'DOCX' || ext === 'DOC' ? 'badge-doc' : 'badge-txt';
                 const condensed = file.condensed === true;
+                const blossomsPDF = file.url === '/downloads/blossoms-of-the-stream.pdf';
                 return (
-                  <a href={file.url} class="file-card" target="_blank" rel="noopener" data-name={cleanName.toLowerCase() + ' ' + file.name.toLowerCase()}>
+                  <a href={file.url} class="file-card" target={blossomsPDF ? undefined : '_blank'} rel={blossomsPDF ? undefined : 'noopener'} download={blossomsPDF ? 'blossoms-of-the-stream.pdf' : undefined} data-name={cleanName.toLowerCase() + ' ' + file.name.toLowerCase() + (blossomsPDF ? ' blossoms of the stream' : '')}>
                     <div class="file-card-top">
                       <div class="file-icon-wrap">
                         <svg class="file-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -221,7 +222,7 @@ const resolvedGroups = authorGroups.map(group => {
                       </div>
                       <span class="file-size">{file.sizeMB < 1 ? '<1' : file.sizeMB} MB</span>
                     </div>
-                    <div class="file-name">{cleanName}</div>
+                    <div class="file-name">{blossomsPDF ? 'Blossoms of the Stream — אבי הנחל' : cleanName}</div>
                     {condensed && (
                       <div class="file-condensed-note" title="הקובץ המקורי גדול יותר - זו גרסה מכווצת / The original scan was larger; this is a condensed copy">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="condensed-icon">
