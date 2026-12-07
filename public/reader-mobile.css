@@ -38,6 +38,24 @@ details.ai-reader-access > summary { cursor: pointer; }
   .reader-mobile-ready .reader-toolbar #btn-notes,
   .reader-mobile-ready .reader-toolbar #btn-print,
   .reader-mobile-ready .reader-toolbar #btn-share { display: inline-flex; align-items: center; }
+  /* A viewport-fixed menu must escape the scrollable toolbar's blur containing block. */
+  .reader-mobile-ready .reader-toolbar:has(.share-dropdown) { backdrop-filter: none; }
+  .reader-mobile-ready .reader-toolbar .share-dropdown {
+    position: fixed;
+    inset: auto 12px calc(76px + env(safe-area-inset-bottom)) 56px;
+    min-width: 0;
+    max-height: calc(100dvh - 152px);
+    overflow: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reader-mobile-ready .reader-toolbar .share-option {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+  .reader-mobile-ready .reader-toolbar .share-option:nth-child(2) { border-top: 0; }
   .reader-mobile-ready .reader-toolbar input[type='range'] { min-height: 44px; }
   .reader-mobile-ready .reader-toolbar select { max-width: 100%; margin-left: 0 !important; }
   .reader-mobile-ready .reader-toolbar :focus-visible,
