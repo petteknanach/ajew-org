@@ -11,6 +11,7 @@ interface Props {
   lang?: 'en' | 'he';
   dir?: 'ltr' | 'rtl';
   hreflangs?: Array<'en' | 'he'>;
+  readerPlainEdition?: { projectionSHA256: string; segments: number; sectionPath: string };
 }
 
 import Navigation from '../components/Navigation.astro';
@@ -34,6 +35,7 @@ const {
   lang = 'en',
   dir = lang === 'he' ? 'rtl' : 'ltr',
   hreflangs,
+  readerPlainEdition,
 } = Astro.props;
 
 // Determine which hreflang alternates to emit. If hreflangs is explicitly passed, use it.
@@ -45,7 +47,10 @@ const ogImage = new URL(image, Astro.site);
 const siteName = "ajew.org — A Jew Breslov Torah Library";
 const isReaderPage = Astro.url.pathname.startsWith('/reader/');
 const readerPlainMatch = Astro.url.pathname.match(/^\/reader\/([^\/]+)\/(\d+)\/([^\/]+)\/?$/);
-const readerPlainAccess = getReaderPlainAvailability(Astro.url.pathname, Astro.site);
+// Do not present the older raw-corpus exports as this corrected edition.
+const readerPlainAccess = readerPlainEdition
+  ? getReaderPlainAvailability(Astro.url.pathname, import.meta.env.DEV ? Astro.url.origin : Astro.site, readerPlainEdition)
+  : getReaderPlainAvailability(Astro.url.pathname, Astro.site);
 const readerPlainSection = readerPlainAccess?.section;
 const readerPlainWork = readerPlainAccess?.work;
 // Video admission is independent of whether a static text export exists.
@@ -225,8 +230,8 @@ const hasYouTubeReader = Boolean(readerPlainMatch) || /^\/reader\/chayey-moharan
   <body>
     <a href="#main-content" class="skip-link">Skip to content</a>
     {readerPlainSection && (
-      <details class="ai-reader-access" style="padding:12px 16px;background:#fff8dc;border-bottom:1px solid #d6b85a;text-align:center;font-size:15px;line-height:1.5;">
-        <summary>Text downloads &amp; AI access</summary>
+      <details class="ai-reader-access" data-lh18-plain-access={readerPlainEdition ? '' : undefined} style="padding:12px 16px;background:#fff8dc;border-bottom:1px solid #d6b85a;text-align:center;font-size:15px;line-height:1.5;">
+        <summary>{readerPlainEdition ? 'Volume 18 text downloads & AI access' : 'Text downloads & AI access'}</summary>
         <strong>AI / raw text access:</strong>{' '}
         <a href={readerPlainSection.html}>plain section HTML</a>{' · '}
         <a href={readerPlainSection.txt}>section TXT</a>{' · '}
@@ -241,7 +246,7 @@ const hasYouTubeReader = Boolean(readerPlainMatch) || /^\/reader\/chayey-moharan
           <summary><strong>Use this for exact quotes / later sections / non-JS tools</strong></summary>
           <p>
             Use the section links above for static crawlable text of this page.
-            Complete-work downloads are listed when available.
+            {!readerPlainEdition && 'Complete-work downloads are listed when available.'}
           </p>
         </details>
       </details>

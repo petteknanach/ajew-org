@@ -1,0 +1,27 @@
+---
+import '../styles/lh18-reader.css';
+const { volume } = Astro.props;
+const { aid } = volume;
+const diagramTitles = new Map(aid.diagrams.map(diagram => [diagram.title, diagram]));
+const diagramContinuations = new Set(aid.diagrams.flatMap(diagram => [diagram.image, diagram.caption]));
+const blockHtml = new Map(aid.blocks.map(block => [block.block, block.html]));
+---
+{volume.signoff.map(block => <Fragment set:html={block.html} />)}
+{volume.printSignoff && <aside class="lh18-print-signoff">
+  <h3>Chanuka 2 signoff — print edition</h3>
+  <p>{volume.printSignoff.lines.map(line => <>{line}<br /></>)}</p>
+  <img src={volume.printSignoff.asset.url} width={volume.printSignoff.asset.width} height={volume.printSignoff.asset.height} alt="Print signoff ornament component" loading="lazy" decoding="async" />
+</aside>}
+<details class="lh-editorial lh18-aid" id={aid.anchor} lang="en" dir="ltr">
+  <summary>Summary &amp; study aids — {volume.title}</summary>
+  <p>Editorial material from the Volume 18 edition, separate from the original teaching.</p>
+  {aid.blocks.map(block => {
+    if (diagramContinuations.has(block.block)) return null;
+    const diagram: any = diagramTitles.get(block.block);
+    return diagram ? <figure class="lh18-diagram">
+      <Fragment set:html={block.html} />
+      <a href={diagram.asset.url} aria-label={`Open original image: ${block.text}`}><Fragment set:html={blockHtml.get(diagram.image)} /></a>
+      <figcaption><Fragment set:html={blockHtml.get(diagram.caption)} /></figcaption>
+    </figure> : <Fragment set:html={block.html} />;
+  })}
+</details>

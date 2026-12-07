@@ -27,8 +27,21 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def before_lh18_export(current):
+    """Undo only the authenticated four Volume 18 main-generator insertions."""
+    if sha(current) != '64894dd226b390e15ce0564377cfb00366a91c7c71b96cd7447f09012618d04e':
+        return current
+    # Byte intervals of the new-only hunks, in exact successor coordinates.
+    for start, length in reversed(((29204, 292), (29804, 360), (37660, 92), (42213, 123))):
+        current = current[:start] + current[start + length:]
+    require(sha(current) == '8a24dc86aaee2620bf5c919ac5bc45b8cde80d38bac4c6a7ce474bf872ad1882',
+            'Volume 18 complete producer inverse')
+    return current
+
+
 def before_karduner_export(current):
     """Undo only the authenticated Karduner-only branch for historical QA."""
+    current = before_lh18_export(current)
     if sha(current) != '8a24dc86aaee2620bf5c919ac5bc45b8cde80d38bac4c6a7ce474bf872ad1882':
         return current
     block = (

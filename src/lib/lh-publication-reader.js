@@ -102,7 +102,7 @@ function initialisePublication() {
   root.dataset.lhReady = 'true';
   const status = document.querySelector('.lh-action-status');
   const report = text => { if (status) status.textContent = text; };
-  const wholeIndex = button => button.hasAttribute('data-lh-save') ? button.getAttribute('data-lh-save') : null;
+  const wholeIndex = button => button.getAttribute('data-lh-save') || null;
 
   async function saveSnapshot(snapshot) {
     const commit = () => persistSnapshot(localStorage, globalThis.AjewSeferStorage, snapshot, location.origin);
@@ -307,6 +307,23 @@ function initialisePublication() {
   contentsObserver.observe(container, { childList: true, subtree: true });
 
   const legacyRoot = document.querySelector('.lh-legacy-contexts');
+  const earlierSelections = legacyRoot?.querySelector('[data-lh18-earlier-selections]');
+  if (earlierSelections) {
+    try {
+      // V2 legacy text highlights were pathname/plain-text records, with no safe
+      // new-edition occurrence join. Show them here; never run their painter.
+      const highlights = JSON.parse(localStorage.getItem('ajew-highlights') || '[]');
+      const currentPath = location.pathname.replace(/\/$/, '');
+      if (Array.isArray(highlights)) for (const entry of highlights) {
+        if (typeof entry?.url !== 'string' || entry.url.replace(/\/$/, '') !== currentPath || typeof entry.text !== 'string') continue;
+        const item = document.createElement('li');
+        item.dir = 'auto';
+        item.textContent = entry.text + (typeof entry.note === 'string' && entry.note ? ` — ${entry.note}` : '');
+        earlierSelections.querySelector('ul').append(item);
+        earlierSelections.hidden = false;
+      }
+    } catch (error) { report('Earlier text selections could not be read.'); }
+  }
   function readNotes() {
     const raw = localStorage.getItem('ajew-reader-notes');
     const notes = raw == null ? {} : JSON.parse(raw);
@@ -340,17 +357,61 @@ function initialisePublication() {
     } catch (error) { report(`Not saved: ${error.message}`); }
   });
 
+  const volume18 = root.classList.contains('lh18-reader');
+  let arrival;
   function revealHash() {
+    arrival?.abort();
+    const hash = location.hash;
     let id;
-    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
     const node = id && document.getElementById(id);
     if (!node) return;
+    if (volume18 && (!(root.contains(node) || legacyRoot?.contains(node)) ||
+        document.querySelectorAll('#' + CSS.escape(id)).length !== 1)) return;
     let parent = node;
     while (parent) {
       if (parent instanceof HTMLDetailsElement) parent.open = true;
       parent = parent.parentElement;
     }
-    if (node.closest('.lh-legacy-contexts,.lh-editorial')) node.scrollIntoView({ block: 'start' });
+    if (!volume18) {
+      if (node.closest('.lh-legacy-contexts,.lh-editorial')) node.scrollIntoView({ block: 'start' });
+      return;
+    }
+    // Only this adapter owns a Volume 18 arrival. CSS reveals just the addressed
+    // language; neither navigation nor this scroll changes Reader preferences.
+    const attempt = arrival = new AbortController();
+    const { signal } = attempt;
+    for (const type of ['pointerdown', 'wheel', 'touchstart', 'keydown', 'pagehide']) {
+      window.addEventListener(type, () => attempt.abort(), { capture: true, passive: true, signal });
+    }
+    const landing = node.matches('details') ? node.querySelector(':scope > summary') || node : node;
+    const place = () => {
+      if (signal.aborted || hash !== location.hash || !landing.isConnected || !landing.getClientRects().length) return;
+      const rect = landing.getBoundingClientRect();
+      let edge = 0;
+      for (const chrome of document.querySelectorAll('.mobile-header,.navbar,.reader-toolbar,.reader-search-bar,.reader-progress')) {
+        const box = chrome.getBoundingClientRect();
+        const style = getComputedStyle(chrome);
+        if (!box.height || style.visibility === 'hidden' || box.right < rect.left || box.left > rect.right) continue;
+        if (style.position === 'fixed' && box.top <= edge) edge = Math.max(edge, box.bottom);
+        const top = parseFloat(style.top);
+        if (style.position === 'sticky' && Number.isFinite(top)) edge = Math.max(edge, top + box.height);
+      }
+      window.scrollTo({ top: window.scrollY + rect.top - edge - 16, behavior: 'instant' });
+    };
+    requestAnimationFrame(() => {
+      place();
+      const settle = () => {
+        Promise.race([document.fonts?.ready, new Promise(resolve => setTimeout(resolve, 1200))])
+          .then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+            // A qualifying search has already made its exact hit visible.
+            if (!new URLSearchParams(location.search).has('q') || !root.querySelector('.search-highlight')) place();
+            attempt.abort();
+          })));
+      };
+      if (document.readyState === 'complete') settle();
+      else window.addEventListener('load', settle, { once: true, signal });
+    });
   }
   revealHash();
   addEventListener('hashchange', revealHash);

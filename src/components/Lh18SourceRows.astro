@@ -1,0 +1,29 @@
+---
+import '../styles/lh18-reader.css';
+const { edition, teaching = false } = Astro.props;
+const languages = ['he', 'en'];
+const structureRoles = ['unit_heading', 'item_marker', 'embedded_subheading'];
+---
+{Object.values(edition.members).map((member: any) => <span class="lh18-anchor" id={member.anchor}></span>)}
+{edition.segments.map((row) => {
+  const numbered = row.sourceReference !== null;
+  const structure = structureRoles.includes(row.sourceRole);
+  const view = edition.views[row.sourceOwner];
+  return <div class:list={['lh18-row', numbered && 'lh18-numbered', teaching && numbered && 'reader-segment-pair', structure && 'lh18-structure']}
+    id={`seg-${row.index}`} data-lh-index={row.index} data-source-owner={row.sourceOwner} data-source-role={row.sourceRole}
+    data-lh18-unpaired={languages.some(lang => view[lang] === null) ? '' : undefined}>
+    <span class="lh18-anchor" id={row.canonicalAnchor}></span>
+    {teaching && numbered && <div class="lh18-actions lh-passage-actions">
+      <button type="button" data-lh-copy={row.index}>Copy passage with notes</button>
+      <button type="button" data-lh-save={row.index}>Save passage with notes</button>
+    </div>}
+    {languages.filter(lang => view[lang] !== null).map(lang => (
+      <div class:list={['lh18-side', teaching && 'reader-segment', lang === 'he' ? 'segment-he' : 'segment-en']}
+        lang={lang} dir={lang === 'he' ? 'rtl' : 'ltr'} data-index={row.index}>
+        {edition.layout?.before[row.index]?.[lang]?.map(block => <Fragment set:html={block.html} />)}
+        <Fragment set:html={view[lang]} />
+      </div>
+    ))}
+  </div>;
+})}
+{languages.map(lang => edition.layout?.after[lang]?.map(block => <Fragment set:html={block.html} />))}

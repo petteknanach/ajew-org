@@ -1,0 +1,42 @@
+.lh18-row,.lh18-anchor,[data-lh18-block],.lh18-aid,.lh18-reader [data-source-href] {scroll-margin-top:9rem}
+.reader-content.lh18-reader.mode-both {display:block}
+.lh18-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;margin:1.25rem 0;position:relative}
+.lh18-row .lh18-side {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;min-width:0}
+.lh18-row .lh18-anchor {position:absolute;inset-block-start:0}
+.lh18-row .lh18-side p,.lh18-row .lh18-side h1,.lh18-row .lh18-side h2,.lh18-row .lh18-side h3 {margin:0}
+.lh18-row .lh18-side h1 {font-size:1.3em}
+.lh18-row .lh18-side .call {font-size:.76em;vertical-align:super;margin-inline-start:.15em}
+.lh18-row .lh18-actions {grid-column:1/-1;display:flex;gap:.5rem;flex-wrap:wrap}
+.lh18-actions button {font:inherit;min-height:44px;border:1px solid currentColor;border-radius:.4rem;background:transparent;color:inherit;padding:.4rem .7rem}
+.mode-hebrew .lh18-row > .segment-en,.mode-english .lh18-row > .segment-he {display:none!important}
+/* A reciprocal marker or note backlink can address the other language.
+   Reveal just that destination without writing a different Reader preference. */
+.reader-content.lh18-reader .lh18-row > .lh18-side:has(:target) {display:block!important}
+.mode-hebrew .lh18-row,.mode-english .lh18-row {grid-template-columns:minmax(0,1fr)}
+.lh18-row[data-lh18-unpaired] {grid-template-columns:minmax(0,1fr)}
+.lh18-aid {border:1px solid currentColor;border-radius:.5rem;margin:2rem 0;padding:1rem;white-space:pre-wrap}
+.lh18-aid summary {cursor:pointer;font-weight:700}
+.lh18-diagram {margin:1.4rem 0}
+.lh18-diagram img,.lh18-apparatus img,[data-lh18-role=print_and_kindle_ornament] img,.lh18-print-signoff img {display:block;max-width:100%;height:auto}
+.lh18-apparatus {max-width:1050px;margin:1.5rem auto;padding:0 1rem 4rem;line-height:1.75}
+.lh18-apparatus :is(p,h1,h2,h3,aside) {overflow-wrap:anywhere;white-space:pre-wrap}
+.lh18-apparatus [role=doc-footnote] {border-block-start:1px solid currentColor;padding-block:.4rem}
+.lh18-apparatus :target {outline:2px solid currentColor;outline-offset:.15rem}
+.lh18-apparatus nav li {margin-block:.4rem}
+.lh18-print-signoff {margin:1.4rem 0;border-inline-start:3px solid currentColor;padding-inline:1rem}
+[data-lh18-block].empty {min-block-size:.7em}
+.reader-container:has(.lh18-reader) #btn-nikud,.reader-container:has(.lh18-reader) #btn-align {display:none}
+.reader-container:has(.lh18-reader) .lh-legacy-context.user-highlighted > summary {text-decoration:underline}
+@media(max-width:640px){.lh18-row{grid-template-columns:minmax(0,1fr)}}
+@media screen and (max-width:1023px){
+  details.ai-reader-access[data-lh18-plain-access][open] {
+    display:block;height:auto;max-height:none;overflow:visible;white-space:normal;
+  }
+  details.ai-reader-access[data-lh18-plain-access] > summary {min-height:44px;align-content:center}
+  details.ai-reader-access[data-lh18-plain-access] > a {white-space:nowrap}
+}
+@media print{
+  .reader-container:has(.lh18-reader) :is(.reader-audio-disclosure,#audio-controls),
+  body:has(.lh18-reader) :is(.ai-reader-access,.selection-popup,#highlight-context-menu),
+  .lh18-reader :is(.lh18-actions,.lh18-auxiliary,.ajew-segment-actions,button) {display:none!important}
+}

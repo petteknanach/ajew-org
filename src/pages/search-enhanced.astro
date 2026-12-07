@@ -279,6 +279,54 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
         return path + (version ? '?v=' + encodeURIComponent(version) : '');
       }
 
+      // Only these numeric Reader routes changed search identity. A cached
+      // predecessor or a recycled document ID must not render as a current hit.
+      const lh18Projection = '68f44714b4c76cfc6992a2a1fa266a6a671b77fc98c20a2356fbbfa8f19aa554';
+      // Published unit slug, inclusive numbered-reference interval, structural row count.
+      const lh18Units = [
+        ['hoshana-rabbah-1', 1, 10, 2], ['hoshana-rabbah-2', 11, 47, 7],
+        ['chanuka-1', 48, 53, 5], ['chanuka-2', 54, 81, 8], ['chanuka-3', 82, 114, 11],
+        ['chanuka-4', 115, 134, 8], ['chanuka-5', 135, 147, 3], ['chanuka-6', 148, 160, 12],
+        ['four-parsheyoas', 182, 185, 5], ['purim-1', 186, 218, 9], ['purim-2', 219, 233, 3],
+        ['purim-3', 234, 259, 14], ['purim-4', 260, 288, 9], ['purim-5', 289, 314, 25],
+        ['purim-6', 315, 337, 21],
+      ] as const;
+
+      function lh18RouteNumber(path) {
+        return Number(String(path || '').match(/^\/reader\/likutay-halachos\/3\/(6[6-9]|7[0-9]|8[01])\/?$/)?.[1] || 0);
+      }
+
+      function admissibleSearchDoc(id, doc) {
+        const item = readerMeta?.items?.[id];
+        const number = lh18RouteNumber(item?.p);
+        if (!number) return !lh18RouteNumber(doc.p) && !doc.v18;
+        if (item.v18 !== lh18Projection || doc.v18 !== lh18Projection || id !== doc.id
+          || item.p !== doc.p || item.t !== doc.t || item.h !== doc.h || item.c !== doc.c
+          || typeof doc.a !== 'string' || item.a !== doc.a
+          || doc.c !== 'likutay-halachos' || !Array.isArray(doc.m)
+          || typeof doc.he !== 'string' || typeof doc.en !== 'string') return false;
+
+        const expected = new Map();
+        if (number === 81) {
+          if (!doc.t.endsWith(' — Earlier Reader text')) return false;
+          for (const n of [3, 4, 6]) expected.set(n, n);
+        } else {
+          const [unit, first, last, structures] = lh18Units[number - 66];
+          for (let n = first; n <= last; n++) expected.set(`v18-ref-${n}`, n);
+          for (let n = 1; n <= structures; n++) expected.set(`v18-${unit}-structure-${n}`, null);
+        }
+        let he = 0, en = 0;
+        for (const row of doc.m) {
+          if (!Array.isArray(row) || row.length !== 6 || !expected.has(row[0]) || row[1] !== expected.get(row[0])
+            || row[2] !== he || row[4] !== en || !Number.isInteger(row[3]) || !Number.isInteger(row[5])
+            || row[3] <= he || row[5] <= en || row[3] > doc.he.length || row[5] > doc.en.length) return false;
+          expected.delete(row[0]);
+          he = row[3] + 1;
+          en = row[5] + 1;
+        }
+        return !expected.size && he === doc.he.length + 1 && en === doc.en.length + 1;
+      }
+
       async function loadShard(key, kind = 'shards') {
         const cacheKey = kind === 'shards' ? key : kind + '/' + key;
         if (readerShardCache.has(cacheKey)) return readerShardCache.get(cacheKey);
@@ -639,6 +687,12 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
       }
 
       function matchContext(doc, query) {
+        const lh18 = lh18RouteNumber(doc.p);
+        // A whole historical chapter label is a title lookup. Partial words
+        // found in the new body must not invent a paragraph arrival for it.
+        if (lh18 && lh18 !== 81 && doc.a && normalizeForSearch(doc.a) === normalizeForSearch(query)) {
+          return { snippet: doc.a, anchor: '', location: 'Volume 18 · Chapter title' };
+        }
         const useHebrew = /[\u0590-\u05FF]/.test(query);
         const raw = useHebrew ? (doc.he || doc.en || '') : (doc.en || doc.he || '');
         let range = normalizedRange(raw, query);
@@ -692,7 +746,10 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
         const map = Array.isArray(doc.m) ? doc.m : [];
         const startColumn = useHebrew ? 2 : 4;
         const endColumn = useHebrew ? 3 : 5;
-        const row = map.find(entry => entry[startColumn] <= range.start && entry[endColumn] >= range.end) || null;
+        const lh18 = lh18RouteNumber(doc.p);
+        const row = (!lh18 || range.start < range.end)
+          ? map.find(entry => entry[startColumn] <= range.start && entry[endColumn] >= range.end) || null
+          : null;
         const segmentStart = row ? row[startColumn] : 0;
         const segmentEnd = row ? row[endColumn] : raw.length;
         const matchStart = range.start;
@@ -703,7 +760,9 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
         return {
           snippet,
           anchor: qualifiedSearchAnchor(doc.p, row),
-          location: qualifiedSearchLocation(doc.p,row) || readerReference(doc.p, row?.[1] || row?.[0] || null)
+          location: lh18 === 81 ? (row ? `Earlier Reader text · Segment ${row[0]}` : 'Earlier Reader text')
+            : lh18 ? (row?.[1] ? `Volume 18 · [${row[1]}]` : 'Volume 18')
+            : qualifiedSearchLocation(doc.p,row) || readerReference(doc.p, row?.[1] || row?.[0] || null)
         };
       }
 
@@ -764,8 +823,8 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
           // Cancellation must not consume candidates or publish another
           // query's continuation when an in-flight document batch completes.
           if (state.requestId !== activeSearchRequest) return null;
-          for (const doc of docs) {
-            if (!doc) continue;
+          for (const [i, doc] of docs.entries()) {
+            if (!doc || !admissibleSearchDoc(batch[i], doc)) continue;
             const result = state.verify(doc);
             if (result) state.results.push(result);
           }

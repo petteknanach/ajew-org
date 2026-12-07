@@ -20,6 +20,7 @@ from pathlib import Path
 
 from reader_search_routes import discover_routed_sources
 from reader_segment_order import in_reading_order
+from lh18_search import PROJECTION as LH18_PROJECTION, load_documents as load_lh18_documents, wanted as lh18_wanted
 
 ROOT = Path(__file__).resolve().parents[1]
 READER = ROOT / "public" / "reader"
@@ -155,8 +156,18 @@ def load_gzip(name: str) -> list[dict]:
 def audit(output: Path) -> dict:
     canonical = {}
     source_for_route = {}
-    for routed in canonical_sources():
-        data = json.loads(routed.source.read_text(encoding="utf-8"))
+    routed_sources = canonical_sources()
+    lh18 = load_lh18_documents(ROOT) if lh18_wanted(ROOT, (r.route for r in routed_sources)) else {}
+    for routed in routed_sources:
+        source = routed.source.relative_to(ROOT)
+        if routed.route in lh18:
+            # Check text independently against semantic fields on the exact
+            # Reader projection, not against the builders' flattened buffers.
+            data = {"segments": lh18[routed.route].segments}
+            if not routed.route.endswith('/81'):
+                source = LH18_PROJECTION
+        else:
+            data = json.loads(routed.source.read_text(encoding="utf-8"))
         he, en = canonical_text(data, routed.source)
         if not he and not en:
             continue
@@ -165,7 +176,7 @@ def audit(output: Path) -> dict:
             "he": normalize(he),
             "en": normalize(en),
         }
-        source_for_route[routed.route] = str(routed.source.relative_to(ROOT))
+        source_for_route[routed.route] = str(source)
 
     light_he = {doc.get("l"): doc for doc in load_gzip("light-search-index-he.json.gz") if doc.get("l")}
     light_en = {doc.get("l"): doc for doc in load_gzip("light-search-index-en.json.gz") if doc.get("l")}

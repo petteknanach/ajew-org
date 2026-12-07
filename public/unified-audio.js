@@ -96,6 +96,18 @@
   };
   stop.addEventListener('click', function() { window.enStop(); });
 
+  function speechText(segment, structured) {
+    var body = segment.cloneNode(true);
+    body.querySelectorAll(structured ? '.segment-number, button, script, style, a.mark, a.call' : '.segment-number, button, script, style').forEach(function(n) { n.remove(); });
+    body.querySelectorAll('p, div, li, br, h2, h3, h4, blockquote').forEach(function(n) {
+      if (n.tagName === 'BR' && structured) n.replaceWith(document.createTextNode('\n'));
+      else n.appendChild(document.createTextNode('\n'));
+    });
+    return body.textContent.trim();
+  }
+  if (document.querySelector('.lh18-reader[data-lh-publication]')) {
+    window.lh18SpeechText = function(segment) { return segment ? speechText(segment, true) : ''; };
+  }
   window.enGetTexts = function() {
     // Select complete English segment bodies, including non-paragraph markup,
     // independently of the Hebrew/English display mode. Never read source IDs.
@@ -106,12 +118,9 @@
       var representation = segments[i].closest('.reader-content-original, .reader-content-aligned');
       if (representation && representation.style.display === 'none') continue;
       if (segments[i].classList.contains('empty-translation')) continue;
-      var body = segments[i].cloneNode(true);
-      body.querySelectorAll('.segment-number, button, script, style').forEach(function(n) { n.remove(); });
-      body.querySelectorAll('p, div, li, br, h2, h3, h4, blockquote').forEach(function(n) {
-        n.appendChild(document.createTextNode('\n'));
-      });
-      var text = body.textContent.trim();
+      var structured = segments[i].classList.contains('lh18-side');
+      if (structured && segments[i].parentElement.dataset.sourceRole === 'item_marker') continue;
+      var text = speechText(segments[i], structured);
       if (text && !/^Translation not yet available[.!]?$/i.test(text)) texts.push(text);
     }
     return texts;
