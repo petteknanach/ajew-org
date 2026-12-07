@@ -54,6 +54,12 @@ const displayEntries = catalog
       .sort((a, b) => a.name.localeCompare(b.name, 'he'))
   : [];
 
+const blossomsPDF = libEntries.find(e => e.name === 'אבי הנחל.pdf' && e.url === '/downloads/blossoms-of-the-stream.pdf');
+if (blossomsPDF && !displayEntries.some(e => e.dl === blossomsPDF.url)) {
+  displayEntries.push({ name: 'Blossoms of the Stream — אבי הנחל', category: 'ebay-hanachal',
+    dl: blossomsPDF.url, dlSize: humanMB(blossomsPDF.sizeMB), condensed: false });
+}
+
 // Group by category
 const byCategory = {};
 for (const e of displayEntries) {
@@ -238,7 +244,7 @@ const pageJsonLd = {
           {cat.books.map(book => (
             <li class="book-item">
               {book.dl ? (
-                <a class="book-dl" href={book.dl} target="_blank" rel="noopener">
+                <a class="book-dl" href={book.dl} target={book.dl === blossomsPDF?.url ? undefined : '_blank'} rel={book.dl === blossomsPDF?.url ? undefined : 'noopener'} download={book.dl === blossomsPDF?.url ? 'blossoms-of-the-stream.pdf' : undefined}>
                   <span class="book-name">{book.name.replace('.pdf', '')}</span>
                   <span class="book-size">⬇ {book.dlSize}</span>
                   {book.condensed && <span class="book-note">Condensed scan</span>}
