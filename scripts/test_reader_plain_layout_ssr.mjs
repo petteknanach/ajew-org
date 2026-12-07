@@ -27,9 +27,15 @@ try {
   transformed = await compiler.transform(layoutSource, { filename: 'src/layouts/Layout.astro', internalURL: 'astro/runtime/server/index.js', astroGlobalArgs: JSON.stringify(origin), resultScopedSlot: true });
 } finally { compiler.teardown(); }
 assert.equal(transformed.diagnostics.filter(d => d.severity === 1).length, 0);
-const js = ts.transpileModule(transformed.code, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+// Unlike a normal Astro render, this CommonJS harness does not run Vite's
+// import.meta.env transform. Bind just the one compiled DEV operand here.
+const devExpression = 'import.meta.env.DEV';
+const fixtureDev = '__readerPlainFixtureDev';
+assert.equal(transformed.code.split(devExpression).length, 2);
+assert.ok(!transformed.code.includes(fixtureDev));
+const js = ts.transpileModule(transformed.code.replace(devExpression, fixtureDev), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
 const inertComponent = runtime.createComponent(() => runtime.render``);
-function compileLayout(get) {
+function compileLayout(get, dev = false) {
   const mod = { exports: {} };
   const imports = specifier => {
     if (specifier === 'astro/runtime/server/index.js') {
@@ -43,7 +49,7 @@ function compileLayout(get) {
     if (specifier.endsWith('.css')) return {};
     throw new Error('Unexpected Layout import: ' + specifier);
   };
-  new Function('require', 'module', 'exports', js)(imports, mod, mod.exports);
+  new Function('require', 'module', 'exports', fixtureDev, js)(imports, mod, mod.exports, dev);
   const Layout = mod.exports.default;
   // Container has no site option; supply only the declared production site in
   // a per-render context adapter. Do not modify the actual template or globals.
@@ -56,6 +62,15 @@ function compileLayout(get) {
     };
     return Layout(context, props, slots);
   });
+}
+
+// Layout calls the build wrapper with a site followed by an optional edition;
+// a resolver for a fixture directory is already site-bound.
+function bindFixtureCatalog(get) {
+  return (pathname, site, edition) => {
+    assert.equal(new URL(site).origin, origin);
+    return get(pathname, edition);
+  };
 }
 
 test('genuine Layout SSR template: catalog destinations, unavailable AI/head omission, unchanged slot holds and YouTube', { timeout: 15000 }, async t => {
@@ -74,7 +89,7 @@ test('genuine Layout SSR template: catalog destinations, unavailable AI/head omi
   // Individually absent full Markdown must not suppress a genuine section/TXT.
   rmSync(join(root, 'reader-plain/likutay-nanach/full.md'));
   const get = createReaderPlainAvailability({ publicDir: root });
-  const Layout = compileLayout(get);
+  const Layout = compileLayout(bindFixtureCatalog(get));
   const container = await Container.create();
   const slot = '<p id="exact-source">אין שינוי — EXACT SOURCE</p><p id="true-status">Source unavailable</p><button id="hold" disabled>Locked</button><script src="/reader-v2.js?v=UNCHANGED" defer></script>';
   for (const path of [normal, volume, locked, ...missing, '/reader/chayey-moharan/siman/14', '/reader/sichos-haran/reviewed/271-280/']) {
@@ -104,7 +119,7 @@ test('genuine Layout SSR template: catalog destinations, unavailable AI/head omi
 });
 
 test('optional noindexFollow emits noindex/follow only when selected; legacy noindex defaults remain exact', async () => {
-  const Layout = compileLayout(createReaderPlainAvailability());
+  const Layout = compileLayout(bindFixtureCatalog(createReaderPlainAvailability()));
   const container = await Container.create();
   for (const [flags, expected] of [
     [{}, 'index, follow'],
@@ -120,11 +135,31 @@ test('optional noindexFollow emits noindex/follow only when selected; legacy noi
   }
 });
 
+// The isolated harness must exercise both sides of the actual edition branch.
+test('real Layout passes the edition intact and selects the site or request origin', async () => {
+  const path = '/reader/likutay-halachos/3/66/';
+  const requestOrigin = 'http://localhost:4321';
+  const edition = Object.freeze({ projectionSHA256: 'a'.repeat(64), segments: 1,
+    sectionPath: '/reader-plain/likutay-halachos/3/66/' });
+  const container = await Container.create();
+  for (const [dev, expectedOrigin] of [[false, origin], [true, requestOrigin]]) {
+    const calls = [];
+    const Layout = compileLayout((...args) => { calls.push(args); }, dev);
+    const render = props => container.renderToString(Layout, { request: new Request(requestOrigin + path), props });
+    await render({ title: 'Edition fixture', readerPlainEdition: edition });
+    await render({ title: 'Ordinary fixture' });
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0][2], edition);
+    assert.deepEqual(calls.map(args => [args.length, args[0], String(args[1]).replace(/\/$/, '')]),
+      [[3, path, expectedOrigin], [2, path, origin]]);
+  }
+});
+
 // The missing generated catalog remains a hard SSR prerequisite failure.
 test('real Layout numeric SSR propagates catalog prerequisite error instead of advertising guessed paths', async t => {
   const root = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'plain-layout-missing-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const Layout = compileLayout(createReaderPlainAvailability({ publicDir: root }));
+  const Layout = compileLayout(bindFixtureCatalog(createReaderPlainAvailability({ publicDir: root })));
   const container = await Container.create();
   await assert.rejects(() => container.renderToString(Layout, { request: new Request(origin + normal), props: { title: 'No catalog fixture' } }), /Plain reader prerequisite/);
 });

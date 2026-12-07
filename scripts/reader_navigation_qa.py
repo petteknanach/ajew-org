@@ -27,8 +27,28 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def before_lh18_app_aliases(current):
+    """Undo the reviewed app-alias exclusion in the whole producer (PR #136)."""
+    if sha(current) != '0348ed2bee711937d899568a9a221d7aa2ba2a7261a95ea9f6cf544581531e43':
+        return current
+    edits = (
+        (b'    lh18_app_aliases = set()\n', b''),
+        (b'        lh18_bindings, lh18_app_aliases = lh18.preflight(',
+         b'        lh18_bindings = lh18.preflight('),
+        (b'        if rel in lh18_app_aliases:\n'
+         b'            continue  # App JSON stays public; only the authenticated owner writes plain output.\n', b''),
+    )
+    for after, before in edits:
+        require(current.count(after) == 1, 'Volume 18 app-alias unique producer edit')
+        current = current.replace(after, before, 1)
+    require(sha(current) == '64894dd226b390e15ce0564377cfb00366a91c7c71b96cd7447f09012618d04e',
+            'Volume 18 app-alias complete producer inverse')
+    return current
+
+
 def before_lh18_export(current):
     """Undo only the authenticated four Volume 18 main-generator insertions."""
+    current = before_lh18_app_aliases(current)
     if sha(current) != '64894dd226b390e15ce0564377cfb00366a91c7c71b96cd7447f09012618d04e':
         return current
     # Byte intervals of the new-only hunks, in exact successor coordinates.
