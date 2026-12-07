@@ -22,6 +22,7 @@ from qualified_yimai_hatlaos_exports import is_source as is_yimai_source, search
 from qualified_yereach_haeitanim_exports import is_source as is_yereach_source, search_document as yereach_search_document
 
 from qualified_aitzoas362_exports import (is_archive as is_aitzoas_archive, is_source as is_aitzoas_source, load_edition as load_aitzoas_edition, checked_section as aitzoas_checked_section, search_text as aitzoas_search_text)
+from lh18_search import ROUTES as LH18_ROUTES, load_documents as load_lh18_documents, source_path as lh18_source_path, wanted as lh18_wanted
 
 READER_DIR = Path('public/reader')
 OUT_DIR = Path('public/data')
@@ -183,12 +184,27 @@ skipped = 0
 aitzoas_edition = None
 # Filter before route discovery can open a collision operand.
 json_files = [p for p in json_files if not is_aitzoas_archive(p, READER_DIR)]
-for routed in discover_routed_sources(json_files, READER_DIR):
+routed_sources = discover_routed_sources(json_files, READER_DIR)
+lh18_docs = {}
+if lh18_wanted(Path('.'), (r.route for r in routed_sources)):
+    discovered = {r.route: r.source for r in routed_sources if r.route in LH18_ROUTES}
+    if discovered != {route: lh18_source_path(Path('.'), n) for route, n in LH18_ROUTES.items()}:
+        raise ValueError('Volume 18 search route inventory or canonical storage path mismatch')
+    lh18_docs = load_lh18_documents(Path('.'))
+for routed in routed_sources:
     fpath = routed.source
     url = routed.route
     rel = fpath.relative_to(READER_DIR)
     parts = rel.parts
     book = parts[0] if parts else fpath.parent.name
+
+    if url in lh18_docs:
+        doc = lh18_docs[url]
+        he_index.append(doc.light_document('he'))
+        en_index.append(doc.light_document('en'))
+        total_he_bytes += len(doc.he)
+        total_en_bytes += len(doc.en)
+        continue
 
     try:
         with open(fpath, 'r', encoding='utf-8') as f:

@@ -1,7 +1,9 @@
 ---
 import fs from 'node:fs';
 import path from 'node:path';
-interface Props { data: any }
+import Lh18SourceRows from './Lh18SourceRows.astro';
+import Lh18Aid from './Lh18Aid.astro';
+interface Props { data: any; volume18?: any }
 const imageSizes = new Map<string, {width: number; height: number}>();
 function imageSize(url: string) {
   if (imageSizes.has(url)) return imageSizes.get(url)!;
@@ -17,7 +19,7 @@ function imageSize(url: string) {
   imageSizes.set(url, size);
   return size;
 }
-const { data } = Astro.props;
+const { data, volume18 } = Astro.props;
 const edition = data.sourcePublication;
 const multiEdition = data.readerTransportVersion === 2;
 const publications = multiEdition ? [edition, ...(data.sourcePublications || [])] : [edition];
@@ -29,14 +31,18 @@ const isStructure = (segment: any) => segment.sourceEdition && ['unit_heading', 
 const body = JSON.stringify(data).replace(/</g, '\\u003c');
 ---
 
-<div class="reader-content mode-hebrew lh-publication" data-lh-publication={edition.edition}>
+<div class:list={['reader-content mode-hebrew lh-publication', volume18 && 'lh18-reader']} data-lh-publication={edition.edition}>
   <p class="lh-edition-credit">{multiEdition ? `Matched source ${publications.length === 1 ? 'edition' : 'editions'} · ${publications.length === 1 ? 'Volume' : 'Volumes'} ${publications.map((publication: any) => publication.volume).join(', ')} · Bracketed references are separate from the traditional items.` : 'Matched source edition · Volume 5 · Bracketed references are separate from the traditional items.'}</p>
+  {volume18 && <nav aria-label="Volume 18 apparatus">
+    <a href="/reader/likutay-halachos/volume-18/">Volume 18 contents and supplements</a>{' · '}
+    <a href={volume18.aidUrl}>Summary &amp; study aids</a>
+  </nav>}
   {multiEdition && publications.map((publication: any) => publication.sourceQualifications?.length > 0 && <aside class="lh-translator-notes" aria-label={`Source edition qualifications, Volume ${publication.volume}`}>
     <strong>Source edition qualifications · Volume {publication.volume}</strong>
     {publication.sourceQualifications.map((note: any) => <p id={`edition-${publication.edition}-${note.id}`} dir="auto">{note.text}</p>)}
   </aside>)}
   <div class="reader-content-original">
-    {data.segments.map((segment: any, position: number) => (
+    {volume18 ? <><Lh18SourceRows edition={volume18} teaching /><Lh18Aid volume={volume18} /></> : data.segments.map((segment: any, position: number) => (
       <>
         {multiEdition && publications.length > 1 && (position === 0 || data.segments[position - 1].sourceEdition !== segment.sourceEdition) && <h2 class="lh-edition-boundary" data-source-edition={segment.sourceEdition}>Source edition · Likutay Halachos, Volume {publications.find((publication: any) => publication.edition === segment.sourceEdition)!.volume}</h2>}
         {isStructure(segment) ? (
@@ -110,6 +116,8 @@ const body = JSON.stringify(data).replace(/</g, '\\u003c');
     <label>Earlier personal note<textarea data-lh-legacy-note={context.noteKey} dir="auto"></textarea></label>
     <button type="button" data-lh-save-legacy-note={context.noteKey}>Save earlier note</button>
   </details>)}
+  {volume18 && <div data-lh18-earlier-selections hidden><h3>Earlier saved text selections on this route</h3>
+    <p>These selections remain under their earlier identity. They are not reapplied to the corrected text.</p><ul></ul></div>}
 </details>
 <p class="lh-action-status" role="status" aria-live="polite"></p>
 <script type="application/json" id="lh-publication-data" set:html={body} />

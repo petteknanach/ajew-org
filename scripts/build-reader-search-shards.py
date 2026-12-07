@@ -28,6 +28,7 @@ from qualified_yimai_hatlaos_exports import is_source as is_yimai_source, search
 from qualified_yereach_haeitanim_exports import is_source as is_yereach_source, search_document as yereach_search_document, checked_catalog_artifacts as yereach_checked_catalog_artifacts, ROUTE as YEREACH_ROUTE
 
 from qualified_aitzoas362_exports import (load_edition as load_aitzoas_edition, search_text as aitzoas_search_text, route_section as aitzoas_route_section, checked_search_artifacts as aitzoas_checked_search_artifacts)
+from lh18_search import ROUTES as LH18_ROUTES, checked_light_catalogs as lh18_checked_light_catalogs, load_documents as load_lh18_documents
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'public' / 'data'
@@ -177,6 +178,8 @@ def hebrew_section_number(text):
 
 def segment_map(raw_link):
     """Return compact [DOM index, logical section, HE start/end, EN start/end]."""
+    if raw_link in LH18_ROUTES:
+        return load_lh18_documents(ROOT)[raw_link].locations
     if raw_link.startswith('/reader/aitzoas-yeshuroas/'):
         section = aitzoas_route_section(raw_link)
         edition = load_aitzoas_edition(ROOT)
@@ -250,6 +253,7 @@ def main():
     he = load_gz('light-search-index-he.json.gz')
     en = load_gz('light-search-index-en.json.gz')
     require_aitzoas_catalog_inventory(he, en)
+    lh18_docs = lh18_checked_light_catalogs(ROOT, he, en)
     # Light artifacts already contain canonical public links from the shared
     # source resolver.  Never run a second, lossy path rewrite here.
     by_link = {}
@@ -301,7 +305,10 @@ def main():
         book = (hd.get('b') or ed.get('b') or '').strip()
         aliases = (hd.get('a') or ed.get('a') or '').strip()
         qualified_locations = None
-        if link.startswith('/reader/aitzoas-yeshuroas/'):
+        if link in lh18_docs:
+            current = lh18_docs[link]
+            he_text, en_text, qualified_locations = current.he, current.en, current.locations
+        elif link.startswith('/reader/aitzoas-yeshuroas/'):
             he_text, en_text, qualified_locations = aitzoas_checked_search_artifacts(aitzoas_edition, link, hd, ed)
         elif link == SICHOS291300_ROUTE:
             he_text, en_text, qualified_locations = sichos291300_artifacts
@@ -320,11 +327,15 @@ def main():
         # titles via t/h/c and letter binaries, the Android app reconstructs
         # titles from t/h/c, and the audit uses p/c. Dropping it removes the
         # largest meta.json field (~1.5 MB decoded for 27,282 docs).
-        items.append({'t': title, 'h': hebrew, 'c': book, 'p': link})
+        item = {'t': title, 'h': hebrew, 'c': book, 'p': link}
+        if link in lh18_docs:
+            item['v18'] = hd['v18']
+            item['a'] = aliases
+        items.append(item)
         normalized = normalize(text)
         location_map = qualified_locations if qualified_locations is not None else (hd.get('m') if isinstance(hd.get('m'), list) else segment_map(raw_link))
         with open(DOCS / f'{item_id}.json', 'w', encoding='utf-8') as f:
-            json.dump({'id': item_id, 't': title, 'h': hebrew, 'c': book, 'p': link, 'he': he_text, 'en': en_text, 'n': normalized, 'm': location_map}, f, ensure_ascii=False, separators=(',', ':'))
+            json.dump({'id': item_id, **item, 'he': he_text, 'en': en_text, 'n': normalized, 'm': location_map}, f, ensure_ascii=False, separators=(',', ':'))
         for term in set(words(text)):
             add(shard_terms, term, item_id)
             add(shard_terms, 'e:' + ''.join(reversed(term)), item_id)

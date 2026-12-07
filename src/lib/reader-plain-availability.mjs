@@ -1,4 +1,5 @@
 import { lstatSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -46,8 +47,8 @@ export function createReaderPlainAvailability({ publicDir = defaultPublicDir, si
     if (memoize) files.set(path, valid);
     return valid;
   }
-  function loadCatalog() {
-    if (catalog) return catalog;
+  function loadCatalog(memoize = true) {
+    if (memoize && catalog) return catalog;
     const path = join(root, 'reader-plain/index.json');
     if (!regularFile('/reader-plain/index.json', false)) {
       throw new Error(`Plain reader prerequisite: missing, empty, nonregular or symlinked generated catalog: ${path}. Run the plain export producer before rendering numeric reader pages.`);
@@ -68,33 +69,61 @@ export function createReaderPlainAvailability({ publicDir = defaultPublicDir, si
       const value = target && target.endsWith('/') && target.split('/').length >= 5 ? target : null;
       // A conflicting or unsafe choice poisons only this exact source route.
       // Identical sourceUrl/url rows are legitimate and deduplicate.
-      if (!next.has(key)) next.set(key, value);
-      else if (next.get(key) !== value) next.set(key, null);
+      if (!next.has(key)) next.set(key, { target: value, row });
+      else {
+        const prior = next.get(key);
+        if (prior?.target !== value) next.set(key, null);
+        else if (prior) prior.multiple = true;
+      }
     }
-    catalog = next; // Publish only after a complete successful parse.
-    return catalog;
+    if (memoize) catalog = next; // Publish only after a complete successful parse.
+    return next;
   }
-  return function availability(pathname) {
+  return function availability(pathname, edition) {
     if (!numericReader.test(pathname)) return null;
     const source = admittedPath(pathname, origin, '/reader/');
     const unavailable = { state: 'unavailable', source: source ? origin + source.replace(/\/$/, '') : null, section: null, work: null };
     if (!source) return unavailable;
-    const target = loadCatalog().get(source.replace(/\/$/, ''));
-    if (!target || !['index.html', 'index.txt', 'index.md', 'index.json'].every(name => regularFile(target + name))) return unavailable;
+    let entry;
+    // Recheck the scoped edition's manifest and files together. A long-lived
+    // preview renderer must not reuse a successful check after regeneration.
+    try { entry = loadCatalog(!edition).get(source.replace(/\/$/, '')); }
+    catch (error) {
+      // The corrected teaching itself is available without an admitted export.
+      if (edition) return unavailable;
+      throw error;
+    }
+    const target = entry?.target;
+    const formats = ['index.html', 'index.txt', 'index.md', 'index.json'];
+    if (!target || !formats.every(name => regularFile(target + name, !edition))) return unavailable;
+    if (edition) {
+      const { row, multiple } = entry;
+      if (multiple || row.editionProjectionSHA256 !== edition.projectionSHA256 || row.segments !== edition.segments ||
+          target !== edition.sectionPath) return unavailable;
+      try {
+        if (!formats.every(name => {
+          const hash = row.sectionSHA256?.[name];
+          return typeof hash === 'string' && /^[a-f0-9]{64}$/.test(hash) &&
+            createHash('sha256').update(readFileSync(join(root, target, name))).digest('hex') === hash;
+        })) return unavailable;
+      } catch { return unavailable; }
+    }
     const book = '/reader-plain/' + target.split('/')[2] + '/';
     const checked = path => regularFile(path) ? origin + path : null;
     return {
       state: 'available', source: unavailable.source,
       section: { html: origin + target, txt: origin + target + 'index.txt', markdown: origin + target + 'index.md', json: origin + target + 'index.json' },
-      work: { html: checked(book + 'index.html') ? origin + book : null, txt: checked(book + 'full.txt'), markdown: checked(book + 'full.md') },
+      // The section manifest does not authenticate whole-book artifacts.
+      work: edition ? { html: null, txt: null, markdown: null }
+        : { html: checked(book + 'index.html') ? origin + book : null, txt: checked(book + 'full.txt'), markdown: checked(book + 'full.md') },
     };
   };
 }
 
-export function getReaderPlainAvailability(pathname, site = 'https://ajew.org') {
+export function getReaderPlainAvailability(pathname, site = 'https://ajew.org', edition) {
   const origin = new URL(site).origin;
   if (!buildResolvers.has(origin)) buildResolvers.set(origin, createReaderPlainAvailability({ site: origin }));
-  return buildResolvers.get(origin)(pathname);
+  return buildResolvers.get(origin)(pathname, edition);
 }
 
 export function readerPlainAlternates(access) {

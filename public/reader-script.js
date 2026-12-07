@@ -6,6 +6,8 @@
 (function() {
   'use strict';
 
+  const lh18 = document.querySelector('.lh18-reader[data-lh-publication]');
+
   // --- Accessibility: ensure Hebrew elements have lang attribute ---
   document.querySelectorAll('.segment-he:not([lang]), .hebrew-title:not([lang])').forEach(function(el) {
     el.setAttribute('lang', 'he');
@@ -294,10 +296,14 @@
     if (bar) {
       bar.classList.toggle('open', state.searchOpen);
       if (state.searchOpen) {
+        // On mobile, Find is itself the open tool, not a second stacked panel.
+        lh18?.closest('.reader-container')?.querySelector('#reader-tools-toggle[aria-expanded="true"]:not([hidden])')?.click();
         const input = bar.querySelector('input');
         if (input) input.focus();
+        if (lh18 && input?.value) performSearch(input.value);
       } else {
         clearSearchHighlights();
+        if (lh18) updateSearchInfo('');
         if (window.AjewReaderEdition) window.AjewReaderEdition.paint(state, '');
       }
     }
@@ -343,10 +349,14 @@
       return;
     }
 
-    let count = 0;
-    const segments = document.querySelectorAll('.reader-segment p, .lh-publication .lh-translator-notes p');
     const pattern = readerSearchPattern(query);
     const regex = new RegExp(pattern, 'giu');
+    if (lh18) {
+      findLh18(regex);
+      return;
+    }
+    let count = 0;
+    const segments = document.querySelectorAll('.reader-segment p, .lh-publication .lh-translator-notes p');
 
     segments.forEach(p => {
       const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
@@ -394,6 +404,61 @@
     if (info) info.textContent = text;
   }
 
+  function findLh18(regex) {
+    let count = 0;
+    const lang = state.mode === 'hebrew' ? 'he' : state.mode === 'english' ? 'en' : null;
+    const blocks = lh18.querySelectorAll('.lh18-numbered > .lh18-side > [data-lh18-block][data-lh18-role="numbered_source_paragraph"]');
+    for (const block of blocks) {
+      if (lang && block.parentElement.lang !== lang) continue;
+      const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, node => {
+        if (node.nodeType === 3) return NodeFilter.FILTER_ACCEPT;
+        if (node.matches('a.mark, a.call, button, script, style')) return NodeFilter.FILTER_REJECT;
+        return node.matches('br') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      });
+      let text = '', node;
+      const pieces = [];
+      while ((node = walker.nextNode())) {
+        if (node.nodeType === 3) pieces.push({ node, start: text.length, end: text.length + node.length });
+        text += node.nodeType === 3 ? node.data : '\n';
+      }
+      const matches = Array.from(text.matchAll(regex));
+      count += matches.length;
+      for (const piece of pieces) {
+        const ranges = matches.filter(m => m.index < piece.end && m.index + m[0].length > piece.start);
+        if (!ranges.length) continue;
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        for (const match of ranges) {
+          const start = Math.max(0, match.index - piece.start);
+          const end = Math.min(piece.node.length, match.index + match[0].length - piece.start);
+          frag.append(piece.node.data.slice(last, start));
+          const mark = document.createElement('span');
+          mark.className = 'search-highlight';
+          mark.textContent = piece.node.data.slice(start, end);
+          frag.append(mark);
+          last = end;
+        }
+        frag.append(piece.node.data.slice(last));
+        piece.node.replaceWith(frag);
+      }
+    }
+    updateSearchInfo(count ? `${count} found` : 'No results');
+    const addressed = document.getElementById(location.hash.slice(1))?.closest('.lh18-row');
+    const first = addressed?.querySelector('.search-highlight') || lh18.querySelector('.search-highlight');
+    if (first) {
+      first.scrollIntoView({ behavior: 'instant', block: 'center' });
+      const box = first.getBoundingClientRect();
+      let edge = 0;
+      for (const chrome of document.querySelectorAll('.mobile-header,.navbar,.reader-toolbar,.reader-search-bar')) {
+        const rect = chrome.getBoundingClientRect();
+        const { position } = getComputedStyle(chrome);
+        if ((position === 'sticky' || position === 'fixed') && rect.height &&
+            rect.left < box.right && rect.right > box.left && rect.top <= box.bottom) edge = Math.max(edge, rect.bottom);
+      }
+      if (box.top < edge + 12) window.scrollBy({ top: box.top - edge - 12, behavior: 'instant' });
+    }
+  }
+
 
   // --- Bookmark ---
   function saveBookmark() {
@@ -421,6 +486,7 @@
   }
 
   function restoreBookmark() {
+    if (lh18 && location.hash) return;
     const torahId = document.querySelector('.reader-container')?.dataset.torahId;
     if (!torahId || !state.bookmarks[torahId]) return;
     window.scrollTo({ top: state.bookmarks[torahId].scrollY, behavior: 'smooth' });
@@ -579,7 +645,9 @@
     applyFontSize();
     applyFontFamily();
     applyTheme();
-    if (window.AjewReaderEdition) performSearch(state.searchOpen ? document.querySelector('.reader-search-bar input')?.value : '');
+    if (window.AjewReaderEdition || (lh18 && document.querySelector('.reader-search-bar.open'))) {
+      performSearch(state.searchOpen ? document.querySelector('.reader-search-bar input')?.value : '');
+    }
   }
 
   // --- Scroll Spy for TOC ---
@@ -737,6 +805,7 @@
   // --- Initialize ---
   function init() {
     loadPrefs();
+    if (lh18) state.searchOpen = false; // A new document has a closed Find bar.
     applyAll();
     restoreBookmark();
     setupCopyAttribution();
@@ -770,7 +839,7 @@
     setupFavorites();
 
     // Scroll to segment from URL hash (e.g. #seg-5)
-    if (window.location.hash) {
+    if (!lh18 && window.location.hash) {
       const target = isPrayerReader() ? getPrayerCoordinate()?.target : document.getElementById(window.location.hash.substring(1));
       if (target) {
         scrollToReaderArrival(target, true);
@@ -966,7 +1035,7 @@
       const shareBtn = document.createElement('button');
       shareBtn.className = 'reader-btn reader-btn-icon';
       shareBtn.id = 'btn-share';
-      shareBtn.textContent = 'Share';
+      shareBtn.textContent = lh18 ? 'Share link' : 'Share';
       shareBtn.title = 'Share this page';
       shareBtn.addEventListener('click', shareCurrentPage);
       lastToolGroup.insertBefore(shareBtn, lastToolGroup.querySelector('#btn-fullscreen'));
@@ -985,7 +1054,9 @@
       let timeout;
       searchInput.addEventListener('input', () => {
         clearTimeout(timeout);
-        timeout = setTimeout(() => performSearch(searchInput.value), 300);
+        timeout = setTimeout(() => {
+          if (!lh18 || state.searchOpen) performSearch(searchInput.value);
+        }, 300);
       });
     }
 
@@ -1347,8 +1418,11 @@
     const mode = state.mode;
     const segments = [];
     document.querySelectorAll('.reader-segment-pair').forEach(pair => {
-      const he = pair.querySelector('.segment-he p')?.textContent?.trim();
-      const en = pair.querySelector('.segment-en p')?.textContent?.trim();
+      const textFor = side => lh18?.contains(pair)
+        ? window.lh18SpeechText?.(pair.querySelector(`${side} > [data-lh18-role="numbered_source_paragraph"]`))
+        : pair.querySelector(`${side} p`)?.textContent?.trim();
+      const he = textFor('.segment-he');
+      const en = textFor('.segment-en');
       if (mode === 'english' && en && en !== 'Translation not yet available') {
         segments.push({ text: en, lang: 'en-US' });
       } else if (mode === 'both') {
@@ -1594,6 +1668,7 @@
   // --- Copy Segment Button ---
   function setupCopyButtons() {
     document.querySelectorAll('.reader-segment-pair').forEach(pair => {
+      if (lh18?.contains(pair)) return;
       const btn = document.createElement('button');
       btn.className = 'seg-copy-btn';
       btn.textContent = 'Copy';
@@ -1790,7 +1865,7 @@
 
   function setupSegmentShareActions() {
     document.querySelectorAll('.reader-segment-pair').forEach(function (seg) {
-      if (!seg.id || seg.querySelector(':scope > .ajew-segment-actions')) return;
+      if (!seg.id || lh18?.contains(seg) || seg.querySelector(':scope > .ajew-segment-actions')) return;
       var bar = document.createElement('div');
       bar.className = 'ajew-segment-actions';
       bar.style.cssText = 'display:flex;gap:.35rem;align-items:center;flex-wrap:wrap;margin:.35rem 0 .15rem;font-family:system-ui,-apple-system,sans-serif;';
@@ -1922,6 +1997,7 @@
 
     // Find all parenthesized references in Hebrew text
     document.querySelectorAll('.segment-he p').forEach(p => {
+      if (lh18?.contains(p)) return; // Preserve this edition's own exact links.
       const html = p.innerHTML;
       // Match references in parentheses: (תהלים קי"ט) or (בראשית כ"ה, י')
       const refRegex = /\(([^)]*?(?:בראשית|שמות|ויקרא|במדבר|דברים|תהלים|תהילים|משלי|ישעיהו|ישעיה|ירמיהו|ירמיה|יחזקאל|איוב|שיר השירים|קהלת|דניאל|שופטים|שמואל|מלכים|יהושע|רות|איכה|אסתר|ברכות|שבת|סנהדרין|בבא בתרא|בבא קמא|בבא מציעא)[^)]*?)\)/g;
@@ -2428,6 +2504,7 @@
   function addCrossReferenceLinks() {
     // Process English segments
     document.querySelectorAll('.segment-en p').forEach(function(p) {
+      if (lh18?.contains(p)) return;
       // Skip if already processed
       if (p.dataset.xrefDone) return;
       var result = linkifyEnglish(p.innerHTML);
@@ -2439,6 +2516,7 @@
 
     // Process Hebrew segments
     document.querySelectorAll('.segment-he p').forEach(function(p) {
+      if (lh18?.contains(p)) return;
       if (p.dataset.xrefDone) return;
       var result = linkifyHebrew(p.innerHTML);
       if (result) {
@@ -2513,7 +2591,7 @@
   // --- Add to My Sefer ---
   function setupMySefer() {
     var container = document.querySelector('.reader-container');
-    if (!container) return;
+    if (!container || lh18) return;
 
     var torahId = container.dataset.torahId || '';
     var torahTitle = container.dataset.torahTitle || document.title.replace(' | A Jew', '');
@@ -3604,7 +3682,7 @@ function note89QualificationText(q) {
       pair.appendChild(btn);
     });
     // Scroll to fragment on load
-    if (window.location.hash) {
+    if (!lh18 && window.location.hash) {
       var target = isPrayerReader() ? getPrayerCoordinate()?.target : document.querySelector(window.location.hash);
       if (target) {
         scrollToReaderArrival(target, true);
@@ -3652,6 +3730,7 @@ function note89QualificationText(q) {
     const params = new URLSearchParams(window.location.search);
     const q = params.get('q');
     if (!q || q.length < 2) return;
+    if (lh18 && document.getElementById(location.hash.slice(1))?.closest('.lh-legacy-contexts')) return;
     state.searchOpen = true;
     state.mode = /[\u0590-\u05FF]/.test(q) ? 'hebrew' : 'english';
     applyMode();
@@ -3664,7 +3743,7 @@ function note89QualificationText(q) {
     const maxAttempts = 30; // ~3 seconds max
     function tryHighlight() {
       const segments = document.querySelectorAll('.reader-segment p, .lh-publication .lh-translator-notes p');
-      if (segments.length > 0) {
+      if (lh18 || segments.length > 0) {
         performSearch(q);
       } else if (attempts < maxAttempts) {
         attempts++;
