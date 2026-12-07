@@ -17,7 +17,7 @@ class SearchCoverageTest(unittest.TestCase):
         self.root = Path(temp.name)
         scripts = self.root / 'scripts'
         scripts.mkdir()
-        for name in ('audit-reader-search-coverage.py', 'reader_search_routes.py', 'reader_segment_order.py'):
+        for name in ('audit-reader-search-coverage.py', 'reader_search_routes.py', 'reader_segment_order.py', 'lh18_search.py'):
             shutil.copyfile(Path(__file__).with_name(name), scripts / name)
         self.shard = 'public/reader-search'
         self.source = 'public/reader/fixture/topic-1.json'
