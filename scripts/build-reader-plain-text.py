@@ -533,6 +533,12 @@ def main() -> None:
     tanach_bindings = _ownership.preflight(READER_DIR, collect_segments)
     repair_bindings = _repairs.preflight(READER_DIR, infer_ids)
     rimzei_order = rimzei_source_order()
+    lh18 = None
+    lh18_bindings = {}
+    lh_part3 = READER_DIR / 'likutay-halachos/part-3'
+    if lh_part3.exists() or lh_part3.is_symlink():
+        lh18 = _load_sibling('lh18_plain_exports')
+        lh18_bindings = lh18.preflight(ROOT, READER_DIR, infer_ids, collect_segments, SKIP_DIRS)
     if OUT_DIR.exists():
         shutil.rmtree(OUT_DIR)
     OUT_DIR.mkdir(parents=True)
@@ -543,6 +549,13 @@ def main() -> None:
     aitzoas_edition = None
     for path in sorted(READER_DIR.rglob("*.json")):
         rel = path.relative_to(READER_DIR)
+        if lh18 is not None and rel in lh18_bindings:
+            binding = lh18_bindings[rel]
+            source = register_output_owner(path, lh18.BOOK, lh18.PART, binding[1]['torah'], output_owners)
+            entry = lh18.write_section(OUT_DIR, binding)
+            entry_sources[id(entry)] = source
+            entries.append(entry)
+            continue
         if rel.parts[:2] == ("reviewed", "yereach-haeitanim-sources"):
             continue
         if rel.parts == ("reviewed", "yereach-haeitanim.json"):
@@ -675,6 +688,8 @@ def main() -> None:
             rows = sorted(rows, key=lambda r: rimzei_order[entry_sources[id(r)]])
         if book == "likutay-halachos":
             rows = _lh_publication.reading_order(rows, READER_DIR)
+            if lh18 is not None:
+                rows = lh18.aggregate(rows, entry_sources)
         if book == "yisroel-karduner":
             rows = sorted(rows, key=lambda r: int(r["torah"]))
             if [r["url"] for r in rows] != [f"/reader-plain/{book}/1/{n}/" for n in range(1, 26)]:
@@ -712,6 +727,8 @@ def main() -> None:
         items = "\n".join(f'<li><a href="{html.escape(r["url"])}">{html.escape(r["title"])}</a> <small>({r["segments"]} segments)</small></li>' for r in rows)
         (bdir / "index.html").write_text(f"<!doctype html><meta charset=utf-8><title>{html.escape(book)} complete plain text</title><meta name='description' content='Complete static plain text for {html.escape(book)} on ajew.org, with all sections in one crawlable file.'><meta name='robots' content='index,follow,max-snippet:-1'><link rel='alternate' type='text/plain' href='/reader-plain/{html.escape(book)}/full.txt'><link rel='alternate' type='text/markdown' href='/reader-plain/{html.escape(book)}/full.md'><h1>{html.escape(book)}</h1><p><a href='/reader-plain/'>All books</a> · <a href='/reader-plain/{html.escape(book)}/full.txt'>Complete book TXT</a> · <a href='/reader-plain/{html.escape(book)}/full.md'>Complete book Markdown</a></p><ol>{items}</ol>", encoding="utf-8")
         book_links.append(f'<li><a href="/reader-plain/{html.escape(book)}/">{html.escape(book)}</a> <small>{len(rows)}</small> <a href="/reader-plain/{html.escape(book)}/full.txt">full TXT</a></li>')
+        if book == 'likutay-halachos' and lh18 is not None:
+            lh18.add_historical_book_link(bdir / 'index.html')
     (OUT_DIR / "index.html").write_text(f"<!doctype html><meta charset=utf-8><title>ajew.org plain-text reader</title><meta name='description' content='Clean crawlable Hebrew and English Torah text from ajew.org for AI tools, search engines, researchers, and students.'><meta name='robots' content='index,follow'><link rel='sitemap' type='application/xml' href='/reader-plain/sitemap.xml'><h1>ajew.org plain-text reader</h1><p>Clean crawlable Hebrew/English text for AI tools, researchers, and students. Also available: <a href='/reader-plain/index.json'>JSON catalog</a>, <a href='/reader-plain/sitemap.xml'>XML sitemap</a>, <a href='/reader-plain/sitemap.txt'>plain sitemap</a>.</p><ol>{''.join(book_links)}</ol>", encoding="utf-8")
     # These noindex navigation views never enter entries, by_book or sitemaps.
     navigation_report = _navigation.write_legacy_navigation(OUT_DIR, entries, _navigation.book_labels(READER_DIR))
