@@ -123,6 +123,9 @@ function checkQualifiedMonday(d,english=true){
  assert.deepEqual(a.querySelectorAll('[data-zohar-unit]').map(n=>n.getAttribute('data-zohar-unit')),p.units.map(u=>u.owner));
  for(const u of p.units){const n=a.querySelector('[data-zohar-unit="'+u.owner+'"]');assert.equal(n.querySelector('[data-field-role="original-source"]').textContent,u.original);const en=n.querySelector('[data-field-role="english-translation"]');assert.equal(!!en,english);if(en)assert.equal(en.textContent,u.english);}
 }
+// The supplement is outside this two-section projection, like the legacy bonus.
+// Classify only the exact successor request, never its unversioned pathname.
+const versionedBonusURL='/reader/chok/mishna-bonus-shimos-v1.json?v=70af6920b671106f9a4024d5325612eb18a488ef031e325592bae07cb976b3b8';
 async function boot({mainCode=main,missing=false,week='לך לך',day='יום ראשון',packetBytes=raw,hold=false}={}){
  const requests=[],facades=[],legacy=[],r=envFor('<html><body>'+markup+'</body></html>',async url=>{
   const key=String(url).split('?')[0];requests.push(String(url));let value;
@@ -130,6 +133,7 @@ async function boot({mainCode=main,missing=false,week='לך לך',day='יום ר
   else if(key==='/reader/chok/shabbos-map.json')value=mapRaw;
   else if(key==='/reader/chok/lech-sunday-talmud-zohar.json'){if(r.hold)await new Promise(resolve=>r.release=resolve);value=r.packetBytes;}
   else if(key==='/reader/chok/qualified-zohar/lech-yom-sheni-reuse.json')value=read('public'+key);
+  else if(String(url)===versionedBonusURL){facades.push(key);return {ok:true,json:async()=>null};}
   else if(facadeJSON.has(key)||key.startsWith('/reader/chok/commentary/')){facades.push(key);return {ok:true,json:async()=>null};}
   else {legacy.push(key);value=read('public'+key);}
   return {ok:true,status:200,text:async()=>value,json:async()=>JSON.parse(value),arrayBuffer:async()=>{const b=Buffer.from(value);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);}};
