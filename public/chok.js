@@ -1493,6 +1493,13 @@
       return zoharQualifiedRow(data,z,wk,day,row.join);
     }).then(function(row){return zoharReadingHTML(row,true);}).catch(function(){return zoharPendingHTML(z,true);});
   }
+  function linkedZoharEditions(wk, day) {
+    switch (wk+'|'+day) {
+      case "משפטים|יום חמישי": return "<details class=\"ck-layer ck-zohar-editions\" data-zohar-edition-day=\"משפטים|יום חמישי\"><summary><bdi lang=\"he\" dir=\"rtl\">נוסחי הקריאה לפי מהדורה</bdi> · Readings by edition</summary><p lang=\"he\" dir=\"rtl\">במפעל החק כתוב אעדי; בתורת אמת ובהידברות כתוב אעדו.</p><p lang=\"en\" dir=\"ltr\">Mifal Hachok reads אעדי; Torat Emet and Hidabroot read אעדו.</p><ul><li><a href=\"https://mifalhachok.org/file/download/3402#page=12\">Mifal Hachok — Thursday Zohar (PDF, pp. 12–13)</a></li><li><a href=\"https://www.toratemetfreeware.com/online/f_01671_part_7.html\">Torat Emet — Mishpatim (Thursday Zohar)</a></li><li><a href=\"https://www.hidabroot.org/article/1202517\">Hidabroot — Mishpatim Thursday</a></li></ul></details>";
+      case "ויקהל|יום שלישי": return "<details class=\"ck-layer ck-zohar-editions\" data-zohar-edition-day=\"ויקהל|יום שלישי\"><summary><bdi lang=\"he\" dir=\"rtl\">נוסחי הקריאה לפי מהדורה</bdi> · Readings by edition</summary><p lang=\"he\" dir=\"rtl\">במפעל החק עוברים מ־אוטיב וחדי לאתר אחרא היישר ל־וכמה דאיהו מברך. בתורת אמת ובהידברות מובא ביניהם קטע על סעודות שבת ובו נוסח חלופי בסוגריים על בועז.</p><p lang=\"en\" dir=\"ltr\">Mifal Hachok’s shorter reading goes directly from אוטיב וחדי לאתר אחרא to וכמה דאיהו מברך. Torat Emet and Hidabroot include the intervening passage on the Shabbos meals and a parenthetical alternate reading about Boaz.</p><ul><li><a href=\"https://mifalhachok.org/file/download/3421#page=11\">Shorter: Mifal Hachok — Tuesday Zohar (PDF, pp. 11–13)</a></li><li><a href=\"https://www.toratemetfreeware.com/online/f_01728_part_11.html\">Longer: Torat Emet — Vayakhel (Tuesday Zohar)</a></li><li><a href=\"https://www.hidabroot.org/article/1203856\">Longer: Hidabroot — Vayakhel Tuesday</a></li></ul></details>";
+      default: return '';
+    }
+  }
   function zoharHTML(z, wk, day) {
     if (qualifiedDailyHas(wk,day,'zohar')) return qualifiedDailyReading(wk,day,'zohar',((state.sched.weeks[wk]||{}).days||{})[day]);
     if (isLechThursday(wk,day)) return lechThursdayReading(wk,day,'zohar');
@@ -1781,7 +1788,7 @@
       }
       if (want('kabbala')) {
         p = p.then(function () {
-          return zoharHTML(d.zohar, wk, dayE).then(function (html) { html = html || ''; if (!html) return; html = dayKavana('kabbala', d) + html + voiceBox(!qualifiedDailyHas(wk,dayE,'zohar') && !exactQualifiedZohar(wk,dayE) && !isLechTuesday(wk,dayE) && !isLechWednesday(wk,dayE) && !isLechThursday(wk,dayE) && dc && dc.kabbala, 'זוהר');
+          return zoharHTML(d.zohar, wk, dayE).then(function (html) { html = (html || '') + linkedZoharEditions(wk,dayE); if (!html) return; html = dayKavana('kabbala', d) + html + voiceBox(!qualifiedDailyHas(wk,dayE,'zohar') && !exactQualifiedZohar(wk,dayE) && !isLechTuesday(wk,dayE) && !isLechWednesday(wk,dayE) && !isLechThursday(wk,dayE) && dc && dc.kabbala, 'זוהר');
             if (html) out.push('<section class="ck-section" data-sec="kabbala">' + secHead('זוהר · Zohar') + (qualifiedDailyHas(wk,dayE,'zohar') || exactQualifiedZohar(wk,dayE) || isLechTuesday(wk,dayE) || isLechWednesday(wk,dayE) || isLechThursday(wk,dayE) ? popBtn() : '') + html + '</section>');
           });
         });
