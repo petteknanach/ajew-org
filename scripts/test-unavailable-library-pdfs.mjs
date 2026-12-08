@@ -15,7 +15,7 @@ test('each unavailable scan is bound to an exact PDF name and old destination in
   assert.deepEqual(keys(a), keys(b));
   for (const row of a) {
     assert.equal(row.ext, 'PDF');
-    assert.ok(row.condensed);
+    assert.equal(b.find(x => x.name === row.name).condensed, row.condensed);
     assert.equal(b.find(x => x.name === row.name).ext, 'PDF');
     assert.equal(flatCatalog.get(row.name).url, row.url);
     assert.ok(!isUnavailableLibraryPdf(row.name, '/downloads/verified-replacement.pdf'));
