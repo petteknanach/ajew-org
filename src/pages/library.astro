@@ -211,8 +211,9 @@ const resolvedGroups = authorGroups.map(group => {
                 const extClass = ext === 'PDF' ? 'badge-pdf' : ext === 'DOCX' || ext === 'DOC' ? 'badge-doc' : 'badge-txt';
                 const condensed = file.condensed === true;
                 const blossomsPDF = file.url === '/downloads/blossoms-of-the-stream.pdf';
+                 const downloadName = blossomsPDF ? 'blossoms-of-the-stream.pdf' : file.url === '/downloads/blossoms-of-the-stream-5749-part-a.pdf' ? 'blossoms-of-the-stream-5749-part-a.pdf' : undefined;
                 return (
-                  <a href={file.url} class="file-card" target={blossomsPDF ? undefined : '_blank'} rel={blossomsPDF ? undefined : 'noopener'} download={blossomsPDF ? 'blossoms-of-the-stream.pdf' : undefined} data-name={cleanName.toLowerCase() + ' ' + file.name.toLowerCase() + (blossomsPDF ? ' blossoms of the stream' : '')}>
+                  <a href={file.url} class="file-card" target={downloadName ? undefined : '_blank'} rel={downloadName ? undefined : 'noopener'} download={downloadName} data-name={cleanName.toLowerCase() + ' ' + file.name.toLowerCase() + (blossomsPDF ? ' blossoms of the stream' : '')}>
                     <div class="file-card-top">
                       <div class="file-icon-wrap">
                         <svg class="file-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">

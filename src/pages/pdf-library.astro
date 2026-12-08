@@ -9,7 +9,7 @@ try {
   catalog = JSON.parse(raw);
 } catch (e) {}
 
-// R2 download URLs (synced to actual bucket contents), keyed by normalized file name
+// Download URLs from the library catalog, keyed by normalized file name
 let libEntries = [];
 try {
   const libRaw = fs.readFileSync(path.join(process.cwd(), 'public/library-catalog.json'), 'utf8');
@@ -54,6 +54,10 @@ const displayEntries = catalog
       .sort((a, b) => a.name.localeCompare(b.name, 'he'))
   : [];
 
+const localPDFDownloads = new Map([
+  ['/downloads/blossoms-of-the-stream.pdf', 'blossoms-of-the-stream.pdf'],
+  ['/downloads/blossoms-of-the-stream-5749-part-a.pdf', 'blossoms-of-the-stream-5749-part-a.pdf'],
+]);
 const blossomsPDF = libEntries.find(e => e.name === 'אבי הנחל.pdf' && e.url === '/downloads/blossoms-of-the-stream.pdf');
 if (blossomsPDF && !displayEntries.some(e => e.dl === blossomsPDF.url)) {
   displayEntries.push({ name: 'Blossoms of the Stream — אבי הנחל', category: 'ebay-hanachal',
@@ -244,7 +248,7 @@ const pageJsonLd = {
           {cat.books.map(book => (
             <li class="book-item">
               {book.dl ? (
-                <a class="book-dl" href={book.dl} target={book.dl === blossomsPDF?.url ? undefined : '_blank'} rel={book.dl === blossomsPDF?.url ? undefined : 'noopener'} download={book.dl === blossomsPDF?.url ? 'blossoms-of-the-stream.pdf' : undefined}>
+                <a class="book-dl" href={book.dl} target={localPDFDownloads.has(book.dl) ? undefined : '_blank'} rel={localPDFDownloads.has(book.dl) ? undefined : 'noopener'} download={localPDFDownloads.get(book.dl)}>
                   <span class="book-name">{book.name.replace('.pdf', '')}</span>
                   <span class="book-size">⬇ {book.dlSize}</span>
                   {book.condensed && <span class="book-note">Condensed scan</span>}
