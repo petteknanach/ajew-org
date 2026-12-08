@@ -22,6 +22,9 @@ const absImage = new URL(img.path, Astro.site).toString();
 const readerUrl = new URL(`/reader/sefer-hamidos/1/87#media-${slug}`, Astro.site).toString();
 const title = `Sefer HaMidos Tzaddik ${entry.displayLabel || entry.segment} ${img.language} picture`;
 const desc = img.language === 'hebrew' ? entry.he : entry.en;
+const ogImageDimensions = Number.isSafeInteger(img.width) && img.width > 0
+  && Number.isSafeInteger(img.height) && img.height > 0
+  ? { width: img.width, height: img.height } : undefined;
 const pageUrl = new URL(Astro.url.pathname, Astro.site).toString();
 const shareText = `${title} — ajew.org`;
 const xHref = `https://x.com/intent/post?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(shareText)}`;
@@ -29,7 +32,7 @@ const telegramHref = `https://t.me/share/url?url=${encodeURIComponent(pageUrl)}&
 const whatsappHref = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${pageUrl}`)}`;
 ---
 
-<Layout title={title} description={desc} image={img.path} type="article">
+<Layout title={title} description={desc} image={img.path} ogImageDimensions={ogImageDimensions} type="article">
   <main style="max-width: 980px; margin: 0 auto; padding: 2rem 1rem; text-align: center;">
     <p><a href={readerUrl}>← Back to the teaching</a></p>
     <h1>{title}</h1>

@@ -3,6 +3,7 @@ interface Props {
   title: string;
   description?: string;
   image?: string;
+  ogImageDimensions?: { width: number; height: number };
   noindex?: boolean;
   noindexFollow?: boolean;
   type?: string;
@@ -27,6 +28,7 @@ const {
   title,
   description = "Study Breslov Torah, Jewish texts and prayers in Hebrew, with available English translations, daily study tools and plain-text reading formats.",
   image = "/og-image-20260731-x.png",
+  ogImageDimensions = { width: 1200, height: 630 },
   noindex = false,
   noindexFollow = false,
   type = "website",
@@ -98,8 +100,8 @@ const hasYouTubeReader = Boolean(readerPlainMatch) || /^\/reader\/chayey-moharan
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:secure_url" content={ogImage} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:image:width" content={ogImageDimensions.width} />
+    <meta property="og:image:height" content={ogImageDimensions.height} />
     <meta property="og:image:alt" content={title} />
     <meta property="og:image:type" content="image/png" />
 
