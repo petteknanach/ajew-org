@@ -102,6 +102,7 @@ for(const [relative,row] of Object.entries(json('scripts/genesis-30-20-segoal-ad
 }
 console.log(JSON.stringify({stage:'API',contexts,paints,other,pass:true}));
 const main=read('public/chok.js').toString();
+const shimosTalmudGate=require('./verify-chok-shimos-runtime-release.cjs');
 function fn(name){const start=main.indexOf('  function '+name+'(');assert(start>=0);const end=main.indexOf('\n  }',start);return main.slice(start,end+4);}
 const b={window:w,state:{mode:'full',medooyuk:true},document:ctx.document,esc:s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))};vm.createContext(b);
 vm.runInContext(main.slice(main.indexOf('  var TAAMIM ='),main.indexOf('  var state =')),b);
@@ -205,7 +206,8 @@ async function vayetzeiFridayTalmud() {
  vm.runInContext('function isVayetzeiFriday('+predicate+'\n'+fn('gemaraHTML'),context);
  assert(context.isVayetzeiFriday('ויצא','יום שישי'));assert(!context.isVayetzeiFriday('ויצא','יום חמישי'));assert(!context.isVayetzeiFriday('וישלח','יום שישי'));
  assert(main.includes('var vayetzeiFriday = isVayetzeiFriday(wk, dayE);'));
- assert(main.includes('gemaraHTML(d.gemara, vayetzeiFriday)'));
+ const historicalMain=require('./chok-shimos-runtime-release.cjs').restoreOuter('public/chok.js',Buffer.from(main)).toString();
+ assert(historicalMain.includes('gemaraHTML(d.gemara, vayetzeiFriday)'));
  const text=await context.gemaraHTML(day.gemara,true);
  const extract=(text,cls)=>Array.from(text.matchAll(new RegExp('<div class="'+cls+'">(.*?)</div>','g')),m=>m[1]);
  assert.deepEqual(extract(text,'ck-gemara-line'),[page[12].replace(/^<strong><big>[^<]+<\/big><\/strong> /,''),page[13]]);
@@ -222,4 +224,4 @@ async function vayetzeiFridayTalmud() {
  }
  console.log(JSON.stringify({gate:'VAYETZEI_FRIDAY_NIDDAH_13B_13_14',paragraphs:2,rashiGlosses:3,pass:true}));
 }
-Promise.all([Promise.all([require('./verify-chok-biraishis-talmud.cjs').run(),vayetzeiFridayTalmud()]),reader(),reader(genesis,30,37),reader(genesis,32,18),reader(genesis,35,22),reader(kings,1,17)]).then(counts=>{const readerPaints=counts.slice(1).reduce((a,b)=>a+b,0);console.log(JSON.stringify({pass:true,books:oracle.books.length,sourceExactContexts:contexts,sourceExactModePaints:paints,otherBoundaryCodes:other,mainDisplayPaints:mainPaints,readerEditionPaints:readerPaints,currentDayMarkers,currentDayVerses,currentDayPaints,originalRawConserved:true,englishSourceOperandsUnchanged:true}));}).catch(e=>{console.error(e.stack);process.exitCode=1;});
+Promise.all([Promise.all([shimosTalmudGate.verify().then(result=>console.log(JSON.stringify(result))),require('./verify-chok-biraishis-talmud.cjs').run(),vayetzeiFridayTalmud()]),reader(),reader(genesis,30,37),reader(genesis,32,18),reader(genesis,35,22),reader(kings,1,17)]).then(counts=>{const readerPaints=counts.slice(1).reduce((a,b)=>a+b,0);console.log(JSON.stringify({pass:true,books:oracle.books.length,sourceExactContexts:contexts,sourceExactModePaints:paints,otherBoundaryCodes:other,mainDisplayPaints:mainPaints,readerEditionPaints:readerPaints,currentDayMarkers,currentDayVerses,currentDayPaints,originalRawConserved:true,englishSourceOperandsUnchanged:true}));}).catch(e=>{console.error(e.stack);process.exitCode=1;});

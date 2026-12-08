@@ -44,7 +44,8 @@ async function run(){
   }
   const code=main.slice(main.indexOf('  var BIRAISHIS_TALMUD_KEYS'),main.indexOf('  function isVayetzeiFriday'));
   assert(code.includes('function biraishisTalmudHTML'));
-  assert(main.includes('biraishisTalmud ? biraishisTalmudHTML(biraishisTalmud, d) : gemaraHTML(d.gemara, vayetzeiFriday)'));
+  const historicalMain=require('./chok-shimos-runtime-release.cjs').restoreOuter('public/chok.js',Buffer.from(main)).toString();
+  assert(historicalMain.includes('biraishisTalmud ? biraishisTalmudHTML(biraishisTalmud, d) : gemaraHTML(d.gemara, vayetzeiFriday)'));
   const tuesdayKey='בראשית|יום שלישי';
   const six=['יום ראשון','יום שני','יום שלישי','יום רביעי','יום חמישי','יום שישי'];
   const affected=['בראשית|יום רביעי','ויצא|יום רביעי','ויצא|יום חמישי',...['וישלח','וישב','מקץ','ויגש','ויחי'].flatMap(w=>six.map(d=>w+'|'+d))];
