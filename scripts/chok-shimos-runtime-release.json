@@ -1,0 +1,127 @@
+{
+  "schema": "chok-shimos-runtime-release-v1",
+  "base": "515b1216ffde7f8d27fcfb5306e8c90a8cd4b1df",
+  "paths": {
+    "public/chok.js": {
+      "before": {
+        "bytes": 152811,
+        "sha256": "c165848c5243a71afeb508087aecc48fe067d95cbfbc937e1f7dc3662edc1aec",
+        "gitBlob": "656694e4de70b896b1b67b645fb4785188909107"
+      },
+      "talmud": {
+        "bytes": 160323,
+        "sha256": "bf5cbd1fa865a83f86d44cacc87b6abf3625fadd438d62ac6fde9cde096c1f60",
+        "gitBlob": "3585fc169bacb8397504b57c1d67e510d0073231"
+      },
+      "after": {
+        "bytes": 163033,
+        "sha256": "298fafae14377aeb70875b4cd286390f57c1704230c89a97c6a101114a787f6f",
+        "gitBlob": "6e8d0d3ca90f9a8168cb465faa5416459b71bd06"
+      },
+      "outerInverse": [
+        {
+          "after": "    if (SHIMOS_ZOHAR_KEYS.indexOf(wk+'|'+day) !== -1) return shimosZoharReading(z,wk,day);\n    return zoharDailyData().then(function (data) { return zoharQualifiedRow(data, z, wk, day); }).then(function (row) {",
+          "before": "    return zoharDailyData().then(function (data) { return zoharQualifiedRow(data, z, wk, day); }).then(function (row) {"
+        },
+        {
+          "after": "  // Exact original-only cohort. Earlier qualified/bilingual owners retain precedence.\n  var SHIMOS_ZOHAR_KEYS = [\"שמות|יום שלישי\",\"משפטים|יום רביעי\",\"תרומה|יום רביעי\",\"פקודי|יום ראשון\",\"תצוה|יום רביעי\",\"כי תשא|יום חמישי\",\"פקודי|יום שלישי\"];\n  var SHIMOS_ZOHAR_SHA256 = '072225821b08d2a7fd93b4e8ba6a04cb13b93823cf6be08e83e2b26949df0587';\n  var shimosZoharPromise = null;\n  function shimosZoharReading(z, wk, day) {\n    if (!shimosZoharPromise) shimosZoharPromise = fetch('/reader/chok/shimos-zohar-originals-v1.json?v=' + SHIMOS_ZOHAR_SHA256)\n      .then(function(r){ if (!r.ok) throw Error('Shimos Zohar unavailable'); return r.arrayBuffer(); })\n      .then(function(bytes){ return zoharDigest(bytes).then(function(hash){\n        if (hash !== SHIMOS_ZOHAR_SHA256) throw Error('Shimos Zohar data changed');\n        var data = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));\n        if (!exactFields(data,['schema','days','credits']) || data.schema !== 'chok-shimos-zohar-original-only-v1' ||\n            !exactFields(data.days,SHIMOS_ZOHAR_KEYS)) throw Error('Shimos Zohar inventory changed');\n        return data;\n      }); }).catch(function(error){ shimosZoharPromise=null; throw error; });\n    return shimosZoharPromise.then(function(data){\n      var row=data.days[wk+'|'+day];\n      if (!exactFields(row,['key','week','day','originalRef','fieldRole','disposition','spans','join','rawBodySha256Utf8','sourceQualification']) ||\n          !exactFields(row.sourceQualification,['he','en']) || typeof row.sourceQualification.he !== 'string' ||\n          typeof row.sourceQualification.en !== 'string' || !row.sourceQualification.he || !row.sourceQualification.en ||\n          (row.join !== '\\n' && row.join !== '\\n\\n') || row.disposition !== 'SOURCE_RANGE_APPROVED') throw Error('Shimos Zohar original-only row changed');\n      return zoharQualifiedRow(data,z,wk,day,row.join);\n    }).then(function(row){return zoharReadingHTML(row,true);}).catch(function(){return zoharPendingHTML(z,true);});\n  }\n  function zoharHTML(z, wk, day) {",
+          "before": "  function zoharHTML(z, wk, day) {"
+        },
+        {
+          "after": "return '<details class=\"ck-layer ck-zohar\" data-field-role=\"original-source\"' + (shimosCredit ? ' data-shimos-zohar' : '') + '><summary>",
+          "before": "return '<details class=\"ck-layer ck-zohar\" data-field-role=\"original-source\"><summary>"
+        },
+        {
+          "after": "  function zoharReadingHTML(row, shimosCredit) {",
+          "before": "  function zoharReadingHTML(row) {"
+        },
+        {
+          "after": "      if (nativeParagraphJoin !== undefined) {\n        if ((nativeParagraphJoin !== '\\n' && nativeParagraphJoin !== '\\n\\n') || row.rawJoinSeparator !== undefined ||\n            !row.spans.every(function(s){return s.sourceUnitType === 'LiteralNativeParagraphSlice';})) throw Error('Shimos Zohar join recipe changed');\n        return zoharTextDigest(row.spans.map(function(s){return s.rawText;}).join(nativeParagraphJoin));\n      }\n      if (row.rawJoinSeparator !== undefined && (row.rawJoinSeparator !== '\\n\\n'",
+          "before": "      if (row.rawJoinSeparator !== undefined && (row.rawJoinSeparator !== '\\n\\n'"
+        },
+        {
+          "after": "  function zoharQualifiedRow(data, z, wk, day, nativeParagraphJoin) {",
+          "before": "  function zoharQualifiedRow(data, z, wk, day) {"
+        }
+      ]
+    },
+    "src/pages/reader/chok.astro": {
+      "before": {
+        "bytes": 47694,
+        "sha256": "1dfc4fed2c9c3db65dbddb4754c4c0ed34e75bc46c3bde35c070847eeb5d06ee",
+        "gitBlob": "719c0b72fcb8de16746807770ff0316da420a02b"
+      },
+      "talmud": {
+        "bytes": 47694,
+        "sha256": "c56e6fd9362cb2f0f49fd016a689acfefe66c2178c3d75c91514a05150886a47",
+        "gitBlob": "700bbe8674f2aa96275ee060d54fa49acf41ee14"
+      },
+      "after": {
+        "bytes": 49707,
+        "sha256": "3108427a1c91cfb5aa42a95cccddd896b3d3d0d22859c0de0d4d995f1e3882be",
+        "gitBlob": "dcc34c226141b6ba492bf58e8f93b42521448842"
+      },
+      "outerInverse": [
+        {
+          "after": "src=\"/chok.js?v=298fafae14377aeb70875b4cd286390f57c1704230c89a97c6a101114a787f6f\" integrity=\"sha384-p47zvpYSUzejB/qVmaOX8Wf03X63YigMjTptyuUnLEoEH243XuBsIc6+PXUUauNt\"",
+          "before": "src=\"/chok.js?v=bf5cbd1fa865a83f86d44cacc87b6abf3625fadd438d62ac6fde9cde096c1f60\" integrity=\"sha384-fT/SOYFuyY0pzSEZdMSsJWvdLVJYhk2k0vGzTfu2qCZxHfT0aveVmvb0xkEj2rQE\""
+        },
+        {
+          "after": "  @media print { #ck-sources-and-credits { max-height:none; overflow:visible; } }\n  @media print { .ck-wrap:not(:has([data-shimos-zohar])) #ck-shimos-zohar-credit { display:none; } [data-shimos-zohar]::details-content { content-visibility:visible !important; display:block !important; } }",
+          "before": "  @media print { #ck-sources-and-credits { max-height:none; overflow:visible; } }"
+        },
+        {
+          "after": "      <article id=\"ck-shimos-zohar-credit\" class=\"ck-project-credit\" data-project-credit=\"shimos-zohar-originals\">\n        <p><strong lang=\"he\">מקור קריאות הזוהר</strong> · {shimosZohar.credits.work} — {shimosZohar.credits.provider} · <a href={shimosZohar.credits.licenseURL}>{shimosZohar.credits.license}</a></p>\n        <p lang=\"he\" dir=\"rtl\">{shimosZohar.credits.changes.he}</p>\n        <p lang=\"en\">{shimosZohar.credits.changes.en}</p>\n        <ul>{Object.entries(shimosZohar.credits.owners).map(([owner,pages]) => <li data-shimos-credit-owner={owner}>\n          <bdi lang=\"he\">{owner.replace('|',' · ')}</bdi>: {pages.map((p,i) => <Fragment>{i ? '; ' : ''}<a href={p.url} lang=\"he\">{p.title}</a> (<a href={p.history}>history</a>)</Fragment>)}\n        </li>)}</ul>\n        <p>Contributors to the transcluded text · תורמי דפי המקור: <a href=\"https://he.wikisource.org/w/index.php?title=%D7%96%D7%95%D7%94%D7%A8+%D7%97%D7%9C%D7%A7+%D7%98%D7%95&amp;action=history\" lang=\"he\">זוהר חלק טו</a>; <a href=\"https://he.wikisource.org/w/index.php?title=%D7%96%D7%95%D7%94%D7%A8+%D7%97%D7%9C%D7%A7+%D7%99%D7%90&amp;action=history\" lang=\"he\">זוהר חלק יא</a>; <a href=\"https://he.wikisource.org/w/index.php?title=%D7%96%D7%95%D7%94%D7%A8+%D7%97%D7%9C%D7%A7+%D7%99%D7%93&amp;action=history\" lang=\"he\">זוהר חלק יד</a>; <a href=\"https://he.wikisource.org/w/index.php?title=%D7%96%D7%95%D7%94%D7%A8+%D7%97%D7%9C%D7%A7+%D7%99%D7%96&amp;action=history\" lang=\"he\">זוהר חלק יז</a>; <a href=\"https://he.wikisource.org/w/index.php?title=%D7%96%D7%95%D7%94%D7%A8+%D7%97%D7%9C%D7%A7+%D7%99%D7%97&amp;action=history\" lang=\"he\">זוהר חלק יח</a></p>\n      </article>\n      <p><a href=\"/tikkun/qatan-sources.html\">",
+          "before": "      <p><a href=\"/tikkun/qatan-sources.html\">"
+        },
+        {
+          "after": "import projectCredits from '../../data/chok-project-credits.json';\nimport shimosZohar from '../../../public/reader/chok/shimos-zohar-originals-v1.json';\n",
+          "before": "import projectCredits from '../../data/chok-project-credits.json';\n"
+        }
+      ]
+    },
+    "public/reader/chok/shimos-zohar-originals-v1.json": {
+      "before": null,
+      "talmud": null,
+      "after": {
+        "bytes": 44262,
+        "sha256": "072225821b08d2a7fd93b4e8ba6a04cb13b93823cf6be08e83e2b26949df0587",
+        "gitBlob": "c736111e67e83c3416b67c43f1478287609cec3c"
+      },
+      "outerInverse": "remove exactly pinned added payload"
+    }
+  },
+  "originals": {
+    "שמות|יום שלישי": "890de9e1fad2fc0896e3b2fb8e920b3261375221cdeda512f57b09962e59057e",
+    "משפטים|יום רביעי": "66c1ad9f61f6abe73df393b6e85639b6fe0e505f071b50d354c331a4e001b86f",
+    "תרומה|יום רביעי": "d403023970b5c63de0b2f66eadaa2979d125d2f40d8a2d468136871e5d648257",
+    "פקודי|יום ראשון": "d29d0ff299954544aec75ca24c9302ac5731b38d6ed014eab01a9ec83a78521b",
+    "תצוה|יום רביעי": "4e00ae16db2a3cbb06d584e5561094f4d922df8eb75ea05be0fd7193df8137b4",
+    "כי תשא|יום חמישי": "700f2c71c610949fa2e251d6f80e85654a01a600afcd9cee6d801f7090be4650",
+    "פקודי|יום שלישי": "e10c3023ad4c90ef068d2cce65044b16aef54330499daa89d4ef06d8778a4311"
+  },
+  "holds": [
+    "ויקהל|יום שלישי",
+    "משפטים|יום חמישי"
+  ],
+  "conserved": {
+    "schedule": "1849b9a7f4df8528f4571905d7be97b343e61fff1fe937932833324783e19b3c",
+    "legacy": "25fc97128a539cfc601d7713530a3bf3d684c43b03893bd38aa7db01f6817e8c"
+  },
+  "assets": [
+    {
+      "path": "public/chok.js",
+      "url": "/chok.js?v=298fafae14377aeb70875b4cd286390f57c1704230c89a97c6a101114a787f6f",
+      "bytes": 163033,
+      "sha256": "298fafae14377aeb70875b4cd286390f57c1704230c89a97c6a101114a787f6f",
+      "integrity": "sha384-p47zvpYSUzejB/qVmaOX8Wf03X63YigMjTptyuUnLEoEH243XuBsIc6+PXUUauNt"
+    },
+    {
+      "path": "public/reader/chok/shimos-zohar-originals-v1.json",
+      "url": "/reader/chok/shimos-zohar-originals-v1.json?v=072225821b08d2a7fd93b4e8ba6a04cb13b93823cf6be08e83e2b26949df0587",
+      "bytes": 44262,
+      "sha256": "072225821b08d2a7fd93b4e8ba6a04cb13b93823cf6be08e83e2b26949df0587",
+      "integrity": null
+    }
+  ]
+}

@@ -14,16 +14,17 @@ const mapExpression=`{projectCredits.entries.map(entry => <article class="ck-pro
         </article>)}`;
 assert.equal(template.split(mapExpression).length,2,'exact production bank binding');
 assert(template.includes("import projectCredits from '../../data/chok-project-credits.json';"));
-function markup(){return template.slice(template.indexOf('  <div class="ck-wrap"'),template.indexOf('</Layout>')).replace('{projectCredits.scope}',esc(bank.scope)).replace(mapExpression,bank.entries.map(e=>'<article class="ck-project-credit" data-project-credit="'+e.id+'">'+e.html+'<details><summary>Applicability · תחולה</summary><ul>'+e.bindings.map(b=>'<li dir="ltr">'+esc(b.kind==='qualified'?`${b.payload.split('/').pop()} · ${b.section} · ${b.owner} · ${b.note}`:`${b.owner} · credit ${b.creditIndex+1}`)+'</li>').join('')+'</ul></details></article>').join(''));}
+const shimos=require('./chok-shimos-project-credit-fixture.cjs').bind(template);
+function markup(){return shimos.render(template.slice(template.indexOf('  <div class="ck-wrap"'),template.indexOf('</Layout>')).replace('{projectCredits.scope}',esc(bank.scope)).replace(mapExpression,bank.entries.map(e=>'<article class="ck-project-credit" data-project-credit="'+e.id+'">'+e.html+'<details><summary>Applicability · תחולה</summary><ul>'+e.bindings.map(b=>'<li dir="ltr">'+esc(b.kind==='qualified'?`${b.payload.split('/').pop()} · ${b.section} · ${b.owner} · ${b.note}`:`${b.owner} · credit ${b.creditIndex+1}`)+'</li>').join('')+'</ul></details></article>').join('')));}
 const approvedNativeCreditId='native-eight-zohar';
 const approvedNativeCreditHTML="<article class=\"ck-project-credit\" data-project-credit=\"native-eight-zohar\"><p><a href=\"https://he.wikisource.org/wiki/זהר\">Hebrew Wikisource · זהר</a></p></article>";
 function checkProjectCreditDomain(d){
- const expectedIds=[approvedNativeCreditId,...bank.entries.map(e=>e.id)],nodes=[...d.querySelectorAll('[data-project-credit]')],root=d.getElementById('ck-project-credit-bank');
+ const expectedIds=[approvedNativeCreditId,...bank.entries.map(e=>e.id),shimos.id],nodes=[...d.querySelectorAll('[data-project-credit]')],root=d.getElementById('ck-project-credit-bank');
  assert.equal(new Set(expectedIds).size,expectedIds.length,'complete generated and separately approved credit identities');
- assert.deepEqual(nodes.map(n=>n.getAttribute('data-project-credit')),expectedIds,'complete ordered generated bank plus approved native-eight supplement');
+ assert.deepEqual(nodes.map(n=>n.getAttribute('data-project-credit')),expectedIds,'complete ordered generated bank plus both individually approved supplements');
  const own=nodes[0],expected=documentFor('<main>'+approvedNativeCreditHTML+'</main>').querySelector('[data-project-credit]');
  assert.equal(own.closest('#ck-project-credit-bank'),root,'approved credit remains in the once-only project bank');
- assert.equal(own.innerHTML,expected.innerHTML,'complete approved native-eight credit text and link');return own;
+ assert.equal(own.innerHTML,expected.innerHTML,'complete approved native-eight credit text and link');shimos.check(d);return own;
 }
 function creditDomainControls(d){
  const n=checkProjectCreditDomain(d),id=n.getAttribute('data-project-credit');
@@ -48,25 +49,28 @@ function inventory(){
  const bindings=bank.entries.flatMap(e=>e.bindings),daily=bindings.filter(b=>b.kind==='qualified'),other=bindings.filter(b=>b.kind==='other-layer');
  assert.equal(daily.length,38);assert.equal(other.length,133);assert.equal(new Set(other.map(b=>b.owner)).size,128);
  // Check notice paragraphs/links themselves, not just bank counts.
- const d=documentFor(markup());checkSettings(d);const approvedCreditControls=creditDomainControls(d);
+ const d=documentFor(markup());checkSettings(d);const approvedCreditControls=creditDomainControls(d),shimosCreditControls=shimos.controls(d);
  const semantic=require('./chok-project-credit-semantics.test.cjs').verify(bank,d.getElementById('ck-project-credit-bank')); 
  for(const e of bank.entries){const n=d.querySelector('[data-project-credit="'+e.id+'"]'),probe=documentFor('<main>'+e.html+'</main>');for(const a of probe.querySelectorAll('a'))assert(n.querySelectorAll('a').some(v=>v.getAttribute('href')===a.getAttribute('href')));assert(n.textContent.includes(probe.querySelector('main').textContent));}
  const start=main.indexOf('  function suppressSourceCredits(root) {'),end=main.indexOf('  function secHead(',start);assert(start>=0&&end>start);
  const context={};vm.runInNewContext(main.slice(start,end)+';this.run=suppressSourceCredits',context);
  const sample=documentFor('<main><p>Source body</p><aside class="ck-source-qualification" data-daily-note="meaning">Meaning, reading, safety and uncertainty stay local.</aside><details class="ck-source-credits"><summary>Legal</summary>'+bank.entries[0].html+'</details><details class="ck-source-credits" data-other-credit-owner="owner">'+bank.entries[bank.entries.length-1].html+'</details></main>');
  const root=sample.querySelector('main'),clone=root.cloneNode(true);clone.querySelectorAll('.ck-source-credits').forEach(n=>n.remove());const expected=clone.innerHTML;context.run(root);assert.equal(root.innerHTML,expected);context.run(root);assert.equal(root.innerHTML,expected);
- return {projectNotices:bank.entries.length+1,generatedProjectNotices:bank.entries.length,approvedStandaloneProjectNotices:1,approvedCreditControls,qualifiedNotices:bank.entries.filter(e=>e.bindings[0].kind==='qualified').length,otherNotices:bank.entries.filter(e=>e.bindings[0].kind==='other-layer').length,qualifiedBindings:daily.length,otherBindings:other.length,otherOwners:128,inputPins:Object.keys(bank.inputs).length,semantic,nonCreditDOMExact:true};
+ return {projectNotices:bank.entries.length+2,generatedProjectNotices:bank.entries.length,approvedStandaloneProjectNotices:2,approvedCreditControls,shimosCreditControls,qualifiedNotices:bank.entries.filter(e=>e.bindings[0].kind==='qualified').length,otherNotices:bank.entries.filter(e=>e.bindings[0].kind==='other-layer').length,qualifiedBindings:daily.length,otherBindings:other.length,otherOwners:128,inputPins:Object.keys(bank.inputs).length,semantic,nonCreditDOMExact:true};
 }
 async function initializer(unavailable=false){
  const full=JSON.parse(read('public/reader/chok/schedule.json')),schedule={weeks:{'וירא':{slug:full.weeks['וירא'].slug,days:{'יום שלישי':full.weeks['וירא'].days['יום שלישי'],'יום שני':full.weeks['וירא'].days['יום שני'],'יום רביעי':full.weeks['וירא'].days['יום רביעי']}}}};
  if(unavailable==='day')schedule.weeks['וירא'].days={};
  const d=documentFor('<html><body>'+markup()+'</body></html>'),requests=[],initial=checkSettings(d);
- const env=sandbox(d,'/reader/chok/',async u=>{const key=String(u).split('?')[0];requests.push(key);let text=null;if(key==='/reader/chok/schedule.json')text=unavailable===true?null:JSON.stringify(schedule);else try{text=read('public'+key);}catch(e){if(e.code!=='ENOENT'&&!String(e).includes('does not exist'))throw e;}return{ok:true,status:200,text:async()=>text,json:async()=>text===null?null:JSON.parse(text)};});
+ const env=sandbox(d,'/reader/chok/',async u=>{const key=String(u).split('?')[0];requests.push(key);let text=null;if(key==='/reader/chok/schedule.json')text=unavailable===true?null:JSON.stringify(schedule);else try{text=read('public'+decodeURIComponent(key));}catch(e){if(e.code!=='ENOENT'&&!String(e).includes('does not exist'))throw e;}return{ok:true,status:200,text:async()=>text,json:async()=>text===null?null:JSON.parse(text)};});
  const append=d.head.appendChild.bind(d.head);d.head.appendChild=function(n){const result=append(n);if(n.tagName.toLowerCase()==='script')queueMicrotask(()=>{try{vm.runInContext(read('public'+n.src.split('?')[0]),env.box);if(n.onload)n.onload();}catch(e){if(n.onerror)n.onerror(e);else throw e;}});return result;};
  env.box.location.search='?week='+encodeURIComponent('וירא')+'&day='+encodeURIComponent('יום שלישי');
  for(const f of ['tikkun-boundaries.js','tikkun-qatan.js','medooyuk.js','chok-source-reader.js'])vm.runInContext(read('public/'+f),env.box);
  env.box.window.ChokSources.load=async()=>{};env.box.window.ChokVerseBreslov={has:()=>false,availability:()=>'',parsha:()=>null,weekly:()=>'',verse:()=>''};
  for(const f of ['chok-other-layers.js','chok-qualified-daily.js','chok-qualified-daily-classical-selected-v1.js'])vm.runInContext(read('public/'+f),env.box);
+ const display=read('public/chok-display.js'), displayURLs=[...template.matchAll(/<script\b[^>]*src="\/chok-display\.js\?v=([^" ]+)"[^>]*integrity="sha384-([^" ]+)"[^>]*>/g)];
+ assert.equal(displayURLs.length,1,'one real display script');assert.equal(sha(display),displayURLs[0][1],'display query digest');assert.equal(createHash('sha384').update(display).digest('base64'),displayURLs[0][2],'display SRI');
+ vm.runInContext(display,env.box,{filename:'chok-display.js'});
  vm.runInContext(main,env.box);
  try{
   if(unavailable){await until(()=>unavailable===true?!!d.querySelector('.ck-error'):!d.querySelector('.ck-loading')&&!!d.getElementById('ck-content').textContent.trim(),10000);if(unavailable==='day')assert.equal(d.querySelectorAll('[data-daily-section]').length,0);assert.equal(d.getElementById('ck-sources-and-credits').innerHTML,initial);checkSettings(d);return{unavailableSchedule:unavailable===true,unavailableDay:unavailable==='day',settingsStillComplete:true};}

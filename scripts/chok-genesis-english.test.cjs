@@ -219,7 +219,10 @@ test('reuse attachments actual Main callback: registered language/display meanin
  }finally{e.close();}
 });
 async function r3OwningReader(nativeFocus=false){
- const {until}=require('./qualified-earlier-parsha-test-dom.cjs'),template=read('src/pages/reader/chok.astro'),markup=template.slice(template.indexOf('  <div class="ck-wrap"'),template.indexOf('</Layout>'));
+ const {until}=require('./qualified-earlier-parsha-test-dom.cjs');
+ const readCurrent=p=>fs.readFileSync(path.join(root,p));
+ const currentAssets=require('./chok-shimos-runtime-release.cjs').registerAssets(readCurrent);
+ const template=readCurrent('src/pages/reader/chok.astro').toString('utf8'),markup=template.slice(template.indexOf('  <div class="ck-wrap"'),template.indexOf('</Layout>'));
  // Exact caller URLs, including queries, join complete immutable donor bytes.
  // This models transport, script integrity/load/error and registered DOM controls;
  // it is not native browser event, network, paint or CSP enforcement evidence.
@@ -774,7 +777,7 @@ async function r3OwningReader(nativeFocus=false){
  const saOptionalAsset={"path":"public/chok.js","url":"/chok.js?v=e121d4517a1979695f61c7e23f10f35c2c1d21b3b6d32867c906b1ac169186ab","sha256":"e121d4517a1979695f61c7e23f10f35c2c1d21b3b6d32867c906b1ac169186ab","bytes":142104,"integrity":"sha384-HMcuZUGRoMalYBniiBBCF100l48VkHAYC4TZZ+Vwa9FghJ3hOSWhjNfBJPtoysk2"};
  const optionalCommentaryAsset={path:'public/chok.js',url:'/chok.js?v=a7d5486ce220ed5c965b2061149e9c68914d148d498bc83bf49820a7c2c3023a',sha256:'a7d5486ce220ed5c965b2061149e9c68914d148d498bc83bf49820a7c2c3023a',bytes:144065,integrity:'sha384-boDuD2I9Nt23Swy9+cVfUmJwm+kv5qOqgb9ArW/LdbVuyON1kWu+0Ffnf1XDDASk'};
  const freshCommentaryAsset={path:'public/chok.js',url:'/chok.js?v=ba302d068988b217e4b3464e317fc51380aa93959681b558f90a94f0a7402801',sha256:'ba302d068988b217e4b3464e317fc51380aa93959681b558f90a94f0a7402801',bytes:144933,integrity:'sha384-IRximk5IooPBiunayemcttvHpAPltl0IrQsCD/AmkO6Tum4b/whrLj1pf3/P2RjS'};
- const current37URL=u=>{const v=priorCurrent37URL(u),pathname=v.split('?')[0],a=[freshCommentaryAsset,optionalCommentaryAsset,saOptionalAsset,...finalJointAssets].find(x=>('/'+x.path.replace(/^public\//,''))===pathname);return a?a.url:v;};
+ const current37URL=u=>{const v=priorCurrent37URL(u),pathname=v.split('?')[0],now=currentAssets.urls().find(x=>x.split('?')[0]===pathname);if(now)return now;const a=[freshCommentaryAsset,optionalCommentaryAsset,saOptionalAsset,...finalJointAssets].find(x=>('/'+x.path.replace(/^public\//,''))===pathname);return a?a.url:v;};
  for(const a of finalJointAssets){assert(!Object.hasOwn(resources,a.url),'FINAL_JOINT_DISTINCT_RESOURCE');const raw=require('./chok-sa-optional-inverse.cjs').restore(a.path,fs.readFileSync(path.join(root,a.path)));assert.equal(raw.length,a.bytes);assert.equal(crypto.createHash('sha256').update(raw).digest('hex'),a.sha256);resources[a.url]=[a.path,a.sha256,a.bytes];scriptIntegrity[a.url]=a.integrity;}
  {const a=saOptionalAsset,raw=require('./chok-optional-commentary-inverse.cjs').restore(a.path,fs.readFileSync(path.join(root,a.path)));assert.equal(raw.length,a.bytes);assert.equal(crypto.createHash('sha256').update(raw).digest('hex'),a.sha256);resources[a.url]=[a.path,a.sha256,a.bytes];scriptIntegrity[a.url]=a.integrity;}
  {const a=optionalCommentaryAsset,raw=require('./chok-commentary-fresh-inverse.cjs').restore(a.path,fs.readFileSync(path.join(root,a.path)));assert(!Object.hasOwn(resources,a.url));assert.equal(raw.length,a.bytes);assert.equal(crypto.createHash('sha256').update(raw).digest('hex'),a.sha256);resources[a.url]=[a.path,a.sha256,a.bytes];scriptIntegrity[a.url]=a.integrity;}
@@ -786,12 +789,17 @@ async function r3OwningReader(nativeFocus=false){
  const commentaryPin=nativeEightAdmission.commentaryFixtures,commentaryRaw=fs.readFileSync(path.join(root,commentaryPin.path));assert.equal(commentaryRaw.length,commentaryPin.bytes);assert.equal(crypto.createHash('sha256').update(commentaryRaw).digest('hex'),commentaryPin.sha256);
  const commentaryFixtures=JSON.parse(commentaryRaw);assert.equal(commentaryFixtures.schema,'native-eight-finite-authentic-commentary-fixtures-v1');assert.equal(commentaryFixtures.rows.length,commentaryPin.count);
  for(const r of commentaryFixtures.rows){assert.equal(r.status,200);assert(!Object.hasOwn(resources,r.wireURL),'distinct exact commentary transport');resources[r.wireURL]=[r.canonicalPath,r.sha256,r.bytes];}
+ const currentStatic={"/medooyuk.js?v=cdc70013d00d42debf4c3b6cf82819696942fb41f67fc85237ac584ae9545127":["public/medooyuk.js","cdc70013d00d42debf4c3b6cf82819696942fb41f67fc85237ac584ae9545127",8399,null],"/chok-source-reader.js?v=mishnas-moharan-shimos-r1":["public/chok-source-reader.js","4a6b22bfd4adb11fce80a6a805a3af439f33e565a6dd44e5fe6330cdfd753f6f",34317,null],"/chok-display.js?v=ed78115a5b04057234015a3ac95abf921dd2866c70200a5eb18760c2fb6af6b9":["public/chok-display.js","ed78115a5b04057234015a3ac95abf921dd2866c70200a5eb18760c2fb6af6b9",4285,"sha384-YInilN+YpICUnVaUrJoQ3ZOBzTn56A6ED8PnkO+qgKHqC+ew61cczUK9Z8Zr+e9J"]};
+ for(const [u,[path,digest,size,sri]] of Object.entries(currentStatic)){assert(!Object.hasOwn(resources,u));resources[u]=[path,digest,size];scriptIntegrity[u]=sri;}
+ for(const u of currentAssets.urls()){const a=currentAssets.lookup(u);assert(!Object.hasOwn(resources,u),'SHIMOS_DISTINCT_CURRENT_ASSET');resources[u]=[a.path,a.sha256,a.body().length];if(a.integrity)scriptIntegrity[u]=a.integrity;}
  const d=documentFor('<html><body>'+markup+'</body></html>');d.readyState='loading';let held=null,release=null;
  const requests=[],scriptRequests=[],faults=[],bodyCache=new Map(),startupKey='תולדות|יום שני';
  const selectedURLs=reuseReviewed.entries.map(r=>r.payload.url+'?v='+r.payload.sha256);
  function source(u){
   assert(Object.hasOwn(resources,u),'unregistered exact transport URL: '+u);
   const spec=resources[u];if(spec===null)return null;
+  const current=currentAssets.lookup(u);if(current){const raw=current.body();assert.equal(raw.length,spec[2]);assert.equal(crypto.createHash('sha256').update(raw).digest('hex'),spec[1],u);assert.deepEqual(Buffer.from(raw.toString('utf8')),raw,'lossless UTF-8 donor: '+u);return raw;}
+  if(Object.hasOwn(currentStatic,u)){const raw=readCurrent(spec[0]);assert.equal(raw.length,spec[2],u);assert.equal(reuseSha(raw),spec[1],u);return raw;}
   if(!bodyCache.has(spec[0])){
    let bytes=require('./chok-display-inverse.cjs').restore(spec[0],fs.readFileSync(path.join(root,spec[0])));const historical=nativeEightAdmission.paths[spec[0]];if(historical&&spec[1]===historical.beforeSHA256)bytes=Buffer.from(historical.beforeBase64,'base64');assert.equal(bytes.length,spec[2],u);
    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),spec[1],u);
@@ -838,7 +846,9 @@ async function r3OwningReader(nativeFocus=false){
   d.head.appendChild=function(node){const result=append(node);if(node.tagName==='script'){const job=Promise.resolve().then(()=>scriptLoad(node));scriptJobs.push(job);job.catch(error=>{faults.push(error);});}return result;};
   const tags=[...template.matchAll(/<script\b([^>]*)>\s*<\/script>/g)];
   const declarations=tags.map(m=>{const a=m[1],src=/\bsrc="([^"]+)"/.exec(a);assert(src);return{src:src[1].replace(/&amp;/g,'&'),integrity:(/\bintegrity="([^"]+)"/.exec(a)||[])[1]||null,crossOrigin:(/\bcrossorigin="([^"]+)"/.exec(a)||[])[1]||null,defer:/\bdefer\b/.test(a)};});
-  assert.deepEqual(declarations.map(x=>x.src),declaredOrder.map(current37URL),'actual complete Astro defer graph and declared order');
+  const currentOrder=declaredOrder.map(current37URL).map(u=>Object.keys(currentStatic).find(x=>x.split('?')[0]===u.split('?')[0])||u);
+ const mainAt=currentOrder.findIndex(u=>u.startsWith('/chok.js?'));assert.equal(mainAt,currentOrder.length-1);currentOrder.splice(mainAt,0,Object.keys(currentStatic).find(u=>u.startsWith('/chok-display.js?')));
+ assert.deepEqual(declarations.map(x=>x.src),currentOrder,'actual complete Astro defer graph and declared order');
   for(const declaration of declarations){assert(declaration.defer);const node=d.createElement('script');Object.assign(node,declaration);d.head.appendChild(node);await scriptJobs.at(-1);}
   assert.equal(d._listeners.DOMContentLoaded.filter(fn=>fn.name==='init').length,1,'actual Main initializer registered');
   d.dispatchEvent({type:'DOMContentLoaded',bubbles:false});

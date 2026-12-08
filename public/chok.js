@@ -1161,7 +1161,7 @@
       last=l.rawHTMLCodepointBounds[1];return true;
     }) && s.leaves.map(function(l){return l.selectedText;}).join('')===s.rawText;
   }
-  function zoharQualifiedRow(data, z, wk, day) {
+  function zoharQualifiedRow(data, z, wk, day, nativeParagraphJoin) {
     var key = wk + '|' + day, row = data.days[key];
     if (!row || row.key !== key || row.week !== wk || row.day !== day || !zoharRefEqual(row.originalRef, z))
       return Promise.reject(Error('Zohar daily key/reference mismatch'));
@@ -1217,6 +1217,11 @@
       }); };
     });
     return Promise.all(spanChecks.map(function (check) { return Promise.resolve().then(check); })).then(function () {
+      if (nativeParagraphJoin !== undefined) {
+        if ((nativeParagraphJoin !== '\n' && nativeParagraphJoin !== '\n\n') || row.rawJoinSeparator !== undefined ||
+            !row.spans.every(function(s){return s.sourceUnitType === 'LiteralNativeParagraphSlice';})) throw Error('Shimos Zohar join recipe changed');
+        return zoharTextDigest(row.spans.map(function(s){return s.rawText;}).join(nativeParagraphJoin));
+      }
       if (row.rawJoinSeparator !== undefined && (row.rawJoinSeparator !== '\n\n' || !row.spans.every(function(s){return s.sourceUnitType === 'NativeAncientTextLeafSelectionV1';}))) throw Error('Native join recipe changed'); return zoharTextDigest(row.spans.map(function (s) { return s.rawText; }).join(row.rawJoinSeparator === undefined ? '\n' : row.rawJoinSeparator));
     }).then(function (hash) {
       if (hash !== row.rawBodySha256Utf8) throw Error('Zohar daily body changed');
@@ -1269,7 +1274,7 @@
       '<p data-field-role="original-reference">מראה המקום המקורי · Original reference: <bdi>' +
       zoharEscape(zoharOriginalReference(z)) + '</bdi></p></div>';
   }
-  function zoharReadingHTML(row) {
+  function zoharReadingHTML(row, shimosCredit) {
     var identities = [];
     row.spans.forEach(function (s) {
       var label = s.work === 'ZoharChadash' ? 'זוהר חדש' : 'זוהר חלק ' + plainHeNum(s.volume);
@@ -1293,7 +1298,7 @@
     }
     var qualification = q ? '<div class="ck-zohar-qualification" data-field-role="source-qualification">' +
       '<p lang="he" dir="rtl">' + zoharEscape(q.he) + '</p><p lang="en" dir="ltr">' + zoharEscape(q.en) + '</p></div>' : '';
-    return '<details class="ck-layer ck-zohar" data-field-role="original-source"><summary>זוהר — נוסח המקור · Original source — ' +
+    return '<details class="ck-layer ck-zohar" data-field-role="original-source"' + (shimosCredit ? ' data-shimos-zohar' : '') + '><summary>זוהר — נוסח המקור · Original source — ' +
       zoharEscape(identities.join(' ← ')) + '</summary>' + body + '</details>' + qualification;
   }
   function isBiraishisSundayMishna(wk,day) { return (wk==='בראשית'||wk==='ויצא') && day==='יום ראשון'; }
@@ -1465,6 +1470,29 @@
     }).catch(function (error) { qualifiedZoharModulePromise=null; throw error; });
     return qualifiedZoharModulePromise;
   }
+  // Exact original-only cohort. Earlier qualified/bilingual owners retain precedence.
+  var SHIMOS_ZOHAR_KEYS = ["שמות|יום שלישי","משפטים|יום רביעי","תרומה|יום רביעי","פקודי|יום ראשון","תצוה|יום רביעי","כי תשא|יום חמישי","פקודי|יום שלישי"];
+  var SHIMOS_ZOHAR_SHA256 = '072225821b08d2a7fd93b4e8ba6a04cb13b93823cf6be08e83e2b26949df0587';
+  var shimosZoharPromise = null;
+  function shimosZoharReading(z, wk, day) {
+    if (!shimosZoharPromise) shimosZoharPromise = fetch('/reader/chok/shimos-zohar-originals-v1.json?v=' + SHIMOS_ZOHAR_SHA256)
+      .then(function(r){ if (!r.ok) throw Error('Shimos Zohar unavailable'); return r.arrayBuffer(); })
+      .then(function(bytes){ return zoharDigest(bytes).then(function(hash){
+        if (hash !== SHIMOS_ZOHAR_SHA256) throw Error('Shimos Zohar data changed');
+        var data = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+        if (!exactFields(data,['schema','days','credits']) || data.schema !== 'chok-shimos-zohar-original-only-v1' ||
+            !exactFields(data.days,SHIMOS_ZOHAR_KEYS)) throw Error('Shimos Zohar inventory changed');
+        return data;
+      }); }).catch(function(error){ shimosZoharPromise=null; throw error; });
+    return shimosZoharPromise.then(function(data){
+      var row=data.days[wk+'|'+day];
+      if (!exactFields(row,['key','week','day','originalRef','fieldRole','disposition','spans','join','rawBodySha256Utf8','sourceQualification']) ||
+          !exactFields(row.sourceQualification,['he','en']) || typeof row.sourceQualification.he !== 'string' ||
+          typeof row.sourceQualification.en !== 'string' || !row.sourceQualification.he || !row.sourceQualification.en ||
+          (row.join !== '\n' && row.join !== '\n\n') || row.disposition !== 'SOURCE_RANGE_APPROVED') throw Error('Shimos Zohar original-only row changed');
+      return zoharQualifiedRow(data,z,wk,day,row.join);
+    }).then(function(row){return zoharReadingHTML(row,true);}).catch(function(){return zoharPendingHTML(z,true);});
+  }
   function zoharHTML(z, wk, day) {
     if (qualifiedDailyHas(wk,day,'zohar')) return qualifiedDailyReading(wk,day,'zohar',((state.sched.weeks[wk]||{}).days||{})[day]);
     if (isLechThursday(wk,day)) return lechThursdayReading(wk,day,'zohar');
@@ -1486,6 +1514,7 @@
       var successor=window.ChokSources.sundayZohar(wk,day,state.tanachen);
       if (successor!==null) return Promise.resolve(successor);
     } catch (_) { return Promise.resolve(zoharPendingHTML(z,true)); }
+    if (SHIMOS_ZOHAR_KEYS.indexOf(wk+'|'+day) !== -1) return shimosZoharReading(z,wk,day);
     return zoharDailyData().then(function (data) { return zoharQualifiedRow(data, z, wk, day); }).then(function (row) {
       if (row.disposition === 'NO_ZOHAR_SOURCE_VERIFIED') return '';
       if (row.disposition !== 'SOURCE_RANGE_APPROVED') return zoharPendingHTML(row.originalRef, false);
@@ -1562,7 +1591,27 @@
 
   function isVayetzeiFriday(wk, day) { return wk === 'ויצא' && day === 'יום שישי'; }
 
-  function gemaraHTML(g, vayetzeiFriday) {
+  // Exact daily extents, independently witnessed in the historical Vilna folios.
+  // Keep the literal inherited schedule pointer separate from the corrected body label.
+  var SHIMOS_TALMUD_SELECTIONS = {
+    "יתרו|יום רביעי": {"scheduled":{"masechet":"מציעא","daf":71,"amud":1},"reference":"גמרא — בבא מציעא דף ע״א ע״א–ע״ב","gemara":["תני רב יוסף אם כסף תלוה את עמי את העני עמך עמי ונכרי עמי קודם עני ועשיר עני קודם ענייך ועניי עירך ענייך קודמין עניי עירך ועניי עיר אחרת עניי עירך קודמין אמר מר עמי ונכרי עמי קודם פשיטא אמר רב נחמן אמר לי הונא לא נצרכא דאפילו לנכרי ברבית ולישראל בחנם תניא אמר ר׳ יוסי בא וראה סמיות עיניהם של מלוי ברבית אדם קורא לחבירו רשע יורד עמו לחייו והם מביאין עדים ולבלר וקולמוס ודיו וכותבין וחותמין פלוני זה כפר באלהי ישראל תניא ר׳ שמעון בן אלעזר אומר כל מי שיש לו מעות ומלוה אותם שלא ברבית עליו הכתוב אומר כספו לא נתן בנשך ושוחד על נקי לא לקח עושה אלה לא ימוט לעולם הא למדת שכל המלוה ברבית נכסיו מתמוטטין והא קא חזינן דלא מוזפי ברבית וקא מתמוטטין אמר רבי אלעזר הללו מתמוטטין ועולין והללו מתמוטטין ואינן עולין","תנו רבנן אל תקח מאתו נשך ותרבית אבל אתה נעשה לו ערב","ערב למאן אילימא ערב לישראל והא תנא אלו עוברין בלא תעשה המלוה והלוה הערב והעדים אלא לנכרי וכיון דדיניה דנכרי דאזיל בתר ערבא איהו ניהו דקא שקיל מיניה רביתא אמר רב ששת שקיבל עליו לדון בדיני ישראל אי קיבל עליו לדון בדיני ישראל רבית נמי לא לשקול אמר רב ששת שקיבל עליו לזו ולא קיבל עליו לזו:"],"rashi":["אם כסף תלוה את עמי. עמי ונכרי באין ללות עמי קודם:","ענייך ועניי עירך. עניים שהם קרובין וממשפחתך:","ענייך קודמין. דכתיב עמך הקרובין לך:","עניי עירך קודמין לעניי עיר אחרת. דהנך הוו עמך טפי:","יורד עמו לחייו. רגיל להתקוטט עמו כאילו הכהו וכאילו בא להורגו ואני שמעתי רשאי לירד לתוך אומנותו של חבירו ולמעט מזונותיו של חבירו וקשה בעיני שיתירו חכמים לישראל להנקם ולגמול רעה ועוד דאמרי׳ בכתובות (דף נ.) עד שתים עשרה שנה מתגלגל אדם עם בנו מכאן ואילך יורד עמו לחייו ומאי יורד לתוך אומנותו איכא הא לייסרו ולכופו לתורה קאמר:","פלוני כפר. שהלוה ישראל ברבית:","מתמוטטין. דוק הכי עושה אלה לא ימוט הא אם נתן בנשך ימוט:","הללו מתמוטטין ועולין והללו כו׳. והכי משמע קרא כל עושה אלה לא ימוט לעולם כלומר ואם ימוט אין מוטתו מוטת עולם אבל הנותן בנשך ימוט לעולם:","אבל אתה נעשה לו ערב. ערבו של לוה כנגד המלוה:","ערב למאן. מי הוא המלוה שאני מותר לעשות לו ערב:","אלו עוברין. משום לא תשימון (שמות כב):","והא כיון דנכרי בתר ערבא אזיל. אינו תובע אלא את הערב:","הוא ניהו דשקיל רבית. ערב זה הלוה מן הנכרי וחזר והלוה לישראל:","לדון בדיני ישראל. יתבע מן הלוה תחלה וכשלא ימצא אצלו יגבה מן הערב והשתא אין הערב לוה מתחילה הלכך כי פרע לנכרי ההיא שעתא הוא דאוזפיה לחבריה ומאי דמוזיף ליה שקיל מיניה:"]},
+    "כי תשא|יום שישי": {"scheduled":{"masechet":"נדה","daf":89,"amud":1},"reference":"גמרא — נדה דף י״ט ע״ב","gemara":["איזהו אדום כדם המכה: מאי כדם המכה אמר רב יהודה אמר שמואל כדם שור שחוט ולימא כדם שחיטה אי אמר כדם שחיטה הוה אמינא ככולה שחיטה קמ״ל כדם המכה כתחילת הכאה של סכין עולא אמר כדם צפור חיה איבעיא להו חיה לאפוקי שחוט או דלמא לאפוקי כחוש תיקו"],"rashi":["שור. דמו אדום כדאמר בסדר יומא (דף נו:) האי חיור והאי סומק:","דם שחיטה. משתנה והולך:","צפור חיה. דם היוצא מצפור חי ע״י מכה:","או דלמא לאפוקי כחוש. והאי חיה לשון בריאה הוא:"]},
+    "פקודי|יום שישי": {"scheduled":{"masechet":"נדה","daf":119,"amud":2},"reference":"גמרא — נדה דף י״ט ע״ב–כ׳ ע״א","gemara":["ר״נ אמר כדם הקזה מיתיבי מעשה ותלה ר״מ","בקילור ורבי תלה בשרף שקמה מאי לאו אאדום לא אשאר דמים אמימר ומר זוטרא ורב אשי הוו יתבי קמיה אומנא שקלי ליה קרנא קמייתא לאמימר חזייה אמר להו אדום דתנן כי האי שקלי ליה אחריתי אמר להו אשתני אמר רב אשי כגון אנא דלא ידענא בין האי להאי לא מבעי לי למחזי דמא:"],"rashi":["רב נחמן. אמתני׳ קאי:","ותלה רבי מאיר. כתם:","בקילור. אנפלשט״ר ואדום הוא ונתעסקה בו אלמא קילור דומה לדם נדות ואע״ג דלא הוי סומק כולי האי וקשיא לכולהו דדייקי בין דם בחור לדם נשוי משום דסומק טפי ובין דם מאכולת של ראש לשאר דם מאכולת:","אומנא. מקיז דם בקרן:","בין האי להאי. בין קמא לבתרא:"]}
+  };
+  function shimosTalmudSelection(wk, day) {
+    var key = wk + '|' + day;
+    return Object.prototype.hasOwnProperty.call(SHIMOS_TALMUD_SELECTIONS, key) ? SHIMOS_TALMUD_SELECTIONS[key] : null;
+  }
+  function gemaraHTML(g, vayetzeiFriday, shimosTalmud) {
+    if (shimosTalmud) {
+      var scheduled = shimosTalmud.scheduled;
+      if (!g || g.masechet !== scheduled.masechet || g.daf !== scheduled.daf || g.amud !== scheduled.amud) {
+        return Promise.resolve('<p class="ck-source-unavailable">הקריאה אינה זמינה כעת · This reading is temporarily unavailable.</p>');
+      }
+      var gemara = shimosTalmud.gemara.map(function (p) { return '<div class="ck-gemara-line">' + richText(applyMode(p)) + '</div>'; }).join('');
+      var rashi = shimosTalmud.rashi.map(function (p) { return '<div class="ck-comm-body">' + richText(p) + '</div>'; }).join('');
+      return Promise.resolve('<details class="ck-layer ck-gemara"><summary>' + esc(shimosTalmud.reference) + '</summary>' + gemara + commDetails('רש״י על הגמרא', rashi) + '</details>');
+    }
     var lbl = normGem(g.masechet);
     var sl = GEMARA_SLUG[lbl];
     var missing = vayetzeiFriday ? '<p class="ck-source-unavailable">הקריאה אינה זמינה כעת · This reading is temporarily unavailable.</p>' : null;
@@ -1722,7 +1771,8 @@
         p = p.then(function () {
           var vayetzeiFriday = isVayetzeiFriday(wk, dayE);
           var biraishisTalmud = biraishisTalmudKey(wk, dayE);
-          return qualifiedDailyOr(wk,dayE,'talmud',d,function(){return (isLechThursday(wk,dayE) ? lechThursdayReading(wk,dayE,'talmud') : isBiraishisSundayGemara(wk,dayE) ? biraishisSundayGemaraReading(wk,dayE) : isLechWednesday(wk,dayE) ? lechWednesdayReading(wk,dayE,'talmud') : isLechTuesday(wk,dayE) ? lechTuesdayReading(wk,dayE,'talmud') : isLechMonday(wk,dayE) ? lechMondayReading(wk,dayE) : isLechSunday(wk,dayE) ? lechSundayReading(wk,dayE,'talmud') : qualifiedDay ? Promise.resolve(window.ChokSources.reading('talmud', state.tanachen)) : wk==='נח' ? Promise.resolve(window.ChokSources.weekReading(wk,dayE,'talmud',state.tanachen)||window.ChokSources.unavailable('talmud')) : biraishisTalmud ? biraishisTalmudHTML(biraishisTalmud, d) : gemaraHTML(d.gemara, vayetzeiFriday));}).then(function (html) { if (qualifiedDailyHas(wk,dayE,'talmud') && html==='') return; html = html || ''; html = dayKavana('talmud', d) + html; html = voiceBox(!biraishisTalmud && !vayetzeiFriday && !qualifiedDailyHas(wk,dayE,'talmud') && !isBiraishisSundayGemara(wk,dayE) && wk!=='נח' && !isLechMonday(wk,dayE) && !isLechTuesday(wk,dayE) && !isLechWednesday(wk,dayE) && !isLechThursday(wk,dayE) && dc && dc.talmud, 'גמרא') + html;
+          var shimosTalmud = shimosTalmudSelection(wk, dayE);
+          return qualifiedDailyOr(wk,dayE,'talmud',d,function(){return (isLechThursday(wk,dayE) ? lechThursdayReading(wk,dayE,'talmud') : isBiraishisSundayGemara(wk,dayE) ? biraishisSundayGemaraReading(wk,dayE) : isLechWednesday(wk,dayE) ? lechWednesdayReading(wk,dayE,'talmud') : isLechTuesday(wk,dayE) ? lechTuesdayReading(wk,dayE,'talmud') : isLechMonday(wk,dayE) ? lechMondayReading(wk,dayE) : isLechSunday(wk,dayE) ? lechSundayReading(wk,dayE,'talmud') : qualifiedDay ? Promise.resolve(window.ChokSources.reading('talmud', state.tanachen)) : wk==='נח' ? Promise.resolve(window.ChokSources.weekReading(wk,dayE,'talmud',state.tanachen)||window.ChokSources.unavailable('talmud')) : biraishisTalmud ? biraishisTalmudHTML(biraishisTalmud, d) : gemaraHTML(d.gemara, vayetzeiFriday, shimosTalmud));}).then(function (html) { if (qualifiedDailyHas(wk,dayE,'talmud') && html==='') return; html = html || ''; html = dayKavana('talmud', d) + html; html = voiceBox(!shimosTalmud && !biraishisTalmud && !vayetzeiFriday && !qualifiedDailyHas(wk,dayE,'talmud') && !isBiraishisSundayGemara(wk,dayE) && wk!=='נח' && !isLechMonday(wk,dayE) && !isLechTuesday(wk,dayE) && !isLechWednesday(wk,dayE) && !isLechThursday(wk,dayE) && dc && dc.talmud, 'גמרא') + html;
             if (html) out.push('<section class="ck-section" data-sec="talmud">' + secHead('תלמוד — גמרא ורש״י · Talmud — Gemara and Rashi') + (qualifiedDailyHas(wk,dayE,'talmud') || isBiraishisSundayGemara(wk,dayE) || isLechMonday(wk,dayE) || isLechTuesday(wk,dayE) || isLechWednesday(wk,dayE) || isLechThursday(wk,dayE) ? popBtn() : '') + html + '</section>');
           });
         });
