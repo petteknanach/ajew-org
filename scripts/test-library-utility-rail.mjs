@@ -40,7 +40,7 @@ test('desktop clearance has only the three route-local rules and no mobile overr
 test('library does not replace, move, or register handlers on shared utility nodes', () => {
   const nonStyle = source.replace(/<style[^>]*>[\s\S]*?<\/style>/g, '');
   assert.doesNotMatch(nonStyle, /backToTop|hitbodedut-fab|voice-input-btn|page-agent-toggle|compactYahrzeit/);
-  assert.match(nonStyle, /href=\{file\.url\} class="file-card"/);
+  assert.match(nonStyle, /href=\{unavailable \? undefined : file\.url\} class="file-card"/);
   assert.match(nonStyle, /searchInput\.dispatchEvent\(new Event\('input'\)\)/);
   assert.match(nonStyle, /searchInput\.focus\(\)/);
 });
