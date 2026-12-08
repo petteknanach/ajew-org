@@ -1,0 +1,82 @@
+{
+  "schema": "chok-private-successor-cohort-v1",
+  "steps": {
+    "supplement": {
+      "parent": "historical",
+      "paths": {
+        "public/chok.js": [
+          {
+            "atBefore": 138277,
+            "atAfter": 138277,
+            "before": "      return '<details class=\"ck-layer ck-mishna ck-bonus\"><summary>משנה נוספת לסיום כל המשנה · To finish the entire Mishna — ' +\n",
+            "after": "      return '<details class=\"ck-layer ck-mishna ck-bonus\" data-bonus-kind=\"' + (item.review === true ? 'review' : 'completion') + '\"><summary>' +\n        (item.review === true ? 'משנה נוספת לחזרה · Extra Mishna — review: ' : 'משנה נוספת לסיום כל המשנה · To finish the entire Mishna — ') +\n"
+          },
+          {
+            "atBefore": 145785,
+            "atAfter": 145962,
+            "before": "          var actual=window.ChokSources.weekReading(wk,dayE,'bonus',state.tanachen);\n",
+            "after": "          var actual=bonusItems.some(function (item) { return item.review === true; }) ? null :\n            window.ChokSources.weekReading(wk,dayE,'bonus',state.tanachen);\n"
+          },
+          {
+            "atBefore": 157602,
+            "atAfter": 157866,
+            "before": "      fetchJSON('/reader/chok/mishna-bonus.json').catch(function () { return null; }),\n",
+            "after": "      fetchJSON('/reader/chok/mishna-bonus-shimos-v1.json?v=70af6920b671106f9a4024d5325612eb18a488ef031e325592bae07cb976b3b8').catch(function () { return null; }),\n"
+          }
+        ],
+        "src/pages/reader/chok.astro": [
+          {
+            "atBefore": 15995,
+            "atAfter": 15995,
+            "before": "<script is:inline src=\"/chok.js?v=298fafae14377aeb70875b4cd286390f57c1704230c89a97c6a101114a787f6f\" integrity=\"sha384-p47zvpYSUzejB/qVmaOX8Wf03X63YigMjTptyuUnLEoEH243XuBsIc6+PXUUauNt\" crossorigin=\"anonymous\" defer></script>\n",
+            "after": "<script is:inline src=\"/chok.js?v=6c019d537afe0dbffc02a72a9ad8222b08a4e410a8307656493c84437ed50542\" integrity=\"sha384-XsSV3DLpwd4scgw+PR8+z/cbj0SzWPbJPPuPyIqRYFwIjDtDV6KoKH6vxiujzxZY\" crossorigin=\"anonymous\" defer></script>\n"
+          }
+        ]
+      }
+    }
+  },
+  "phases": {
+    "historical": {
+      "public/chok.js": {
+        "sha256": "298fafae14377aeb70875b4cd286390f57c1704230c89a97c6a101114a787f6f",
+        "bytes": 163033
+      },
+      "src/pages/reader/chok.astro": {
+        "sha256": "3108427a1c91cfb5aa42a95cccddd896b3d3d0d22859c0de0d4d995f1e3882be",
+        "bytes": 49707
+      }
+    },
+    "supplement": {
+      "public/chok.js": {
+        "sha256": "6c019d537afe0dbffc02a72a9ad8222b08a4e410a8307656493c84437ed50542",
+        "bytes": 163374
+      },
+      "src/pages/reader/chok.astro": {
+        "sha256": "a489570e7ed3583d143d0f31dd7f8886d496539fd4e742b8585f97f7d524b0a7",
+        "bytes": 49707
+      }
+    }
+  },
+  "unchangedOldBonus": {
+    "path": "public/reader/chok/mishna-bonus.json",
+    "sha256": "2b0f58b17ad8b3cc6dd3b0eb05269feff31973879180808e31265e5b055b12fe",
+    "bytes": 24175
+  },
+  "extendedBonus": {
+    "path": "public/reader/chok/mishna-bonus-shimos-v1.json",
+    "sha256": "70af6920b671106f9a4024d5325612eb18a488ef031e325592bae07cb976b3b8",
+    "bytes": 28422,
+    "url": "/reader/chok/mishna-bonus-shimos-v1.json?v=70af6920b671106f9a4024d5325612eb18a488ef031e325592bae07cb976b3b8"
+  },
+  "historicalQASources": {
+    "chok-shimos-runtime-release.cjs": "a827daafc4955581734b3153e2a7964d40f0a02eda072ecfee2ddbaebfbefb0a",
+    "chok-shimos-runtime-release.json": "2ce0f10e80322c1d70fdbb3485164d34a9547a277c5e4f93e5c361c004935ae8",
+    "chok-shimos-talmud-inverse.cjs": "ebf2e7e67c2ca01212c56c6d6f53543ac27d89dae0de5c9f8c9ba54e56bfb48b",
+    "chok-shimos-talmud-delta.json": "11e33ab28f01e4564fde8a1a3fd1e8d16bc10e15f10c15474f732b29610a123b"
+  },
+  "originalAsset": {
+    "path": "public/reader/chok/shimos-zohar-originals-v1.json",
+    "sha256": "072225821b08d2a7fd93b4e8ba6a04cb13b93823cf6be08e83e2b26949df0587",
+    "bytes": 44262
+  }
+}

@@ -6,8 +6,22 @@ const T=require('./chok-shimos-talmud-inverse.cjs');
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const specs=require('./chok-shimos-runtime-release.json');
 const main='public/chok.js',page='src/pages/reader/chok.astro',data='public/reader/chok/shimos-zohar-originals-v1.json';
-const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p));
-async function verify(){
+const physical=p=>fs.readFileSync(path.resolve(__dirname,'..',p));
+async function verify(raw=physical){
+  const N=require('./chok-next-runtime-cohorts.cjs');
+  const phase=N.identify(raw);
+  const current=phase?N.verify(phase,raw,Q):null;
+  const read=current?current.historicalRead:raw;
+  if(current){
+    const logical=Q.registerAssets(raw);
+    assert.deepEqual(logical.urls(),current.urls());
+    for(const url of logical.urls()){
+      assert.deepEqual(logical.lookup(url).body(),raw(logical.lookup(url).path));
+      assert.equal(logical.lookup(url.split('?')[0]),undefined);
+      assert.equal(logical.lookup(url+'&extra=1'),undefined);
+    }
+    new vm.Script(logical.lookup(logical.urls()[0]).body().toString('utf8'));
+  }
   for(const [p,row] of Object.entries(specs.paths)){
     const body=read(p); const old=Q.requireCombined(p,body);
     assert.equal(sha(body),row.after.sha256);
@@ -55,7 +69,7 @@ async function verify(){
   for(const k of specs.holds){assert.equal(payload.days[k],undefined);assert.equal(old.days[k].disposition,'SOURCE_VERIFICATION_PENDING');assert.equal(old.days[k].spans,undefined);}
   // Reuse the exact worker gate on the authenticated intermediate bytes; no historical assertion is replaced.
   await require('./verify-chok-shimos-talmud.cjs').verify(p=>[main,page].includes(p)?Q.requireCombined(p,read(p)):read(p));
-  return {gate:'SHIMOS_RUNTIME_RELEASE_CURRENT',paths:Object.keys(specs.paths),assets:assets.urls(),originals:Object.keys(payload.days).length,holds:specs.holds,corruptBodyCases:9,status:'PASS'};
+  return {gate:'SHIMOS_RUNTIME_RELEASE_CURRENT',paths:Object.keys(specs.paths),assets:assets.urls(),originals:Object.keys(payload.days).length,holds:specs.holds,corruptBodyCases:9,currentSuccessor:phase,actualAssets:current?current.urls():assets.urls(),status:'PASS'};
 }
 module.exports={verify};
 if(require.main===module)verify().then(r=>console.log(JSON.stringify(r))).catch(e=>{console.error(e.stack);process.exitCode=1;});

@@ -34,9 +34,16 @@ function restoreZohar(relative,body){
   return row && fits(body,row.after) ? requireCombined(relative,body) : body;
 }
 function restoreOuter(relative,body){
-  return require('./chok-shimos-talmud-inverse.cjs').restore(relative,restoreZohar(relative,body));
+  const before=require('./chok-next-runtime-cohorts.cjs').toHistorical(relative,body);
+  return require('./chok-shimos-talmud-inverse.cjs').restore(relative,restoreZohar(relative,before));
 }
 function registerAssets(read){
+  const next=require('./chok-next-runtime-cohorts.cjs');
+  const phase=next.identify(read);
+  if(phase)return next.verify(phase,read,module.exports);
+  return registerHistoricalAssets(read);
+}
+function registerHistoricalAssets(read){
   const registry=new Map();
   for(const logical of config.assets){
     const bytes=read(logical.path);

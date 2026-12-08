@@ -1660,7 +1660,8 @@
         return '<div class="ck-mishna"><b class="ck-mnum">' + heNum(i + 1) + '</b> ' +
           esc(applyMode(m)) + '</div>';
       }).join('');
-      return '<details class="ck-layer ck-mishna ck-bonus"><summary>משנה נוספת לסיום כל המשנה · To finish the entire Mishna — ' +
+      return '<details class="ck-layer ck-mishna ck-bonus" data-bonus-kind="' + (item.review === true ? 'review' : 'completion') + '"><summary>' +
+        (item.review === true ? 'משנה נוספת לחזרה · Extra Mishna — review: ' : 'משנה נוספת לסיום כל המשנה · To finish the entire Mishna — ') +
         esc(item.he) + ' פרק ' + heNum(item.perek) + '</summary>' + body + '</details>';
     }).catch(function () { return null; });
   }
@@ -1760,7 +1761,8 @@
       var bonusItems = (state.bonus && state.bonus.weeks[wk] && state.bonus.weeks[wk][dayE]) || null;
       if (bonusItems && want('bonus')) {
         p = p.then(function () {
-          var actual=window.ChokSources.weekReading(wk,dayE,'bonus',state.tanachen);
+          var actual=bonusItems.some(function (item) { return item.review === true; }) ? null :
+            window.ChokSources.weekReading(wk,dayE,'bonus',state.tanachen);
           return (actual ? Promise.resolve([actual]) : Promise.all(bonusItems.map(bonusHTML))).then(function (parts) {
             var h = parts.filter(Boolean).join('');
             if (h) out.push('<section class="ck-section" data-sec="bonus">' + h + '</section>');
@@ -1927,7 +1929,7 @@
     Promise.all([
       fetchJSON('/reader/chok/schedule.json?v=1849b9a7f4df8528f4571905d7be97b343e61fff1fe937932833324783e19b3c'),
       fetchJSON('/reader/chok/shabbos-map.json'),
-      fetchJSON('/reader/chok/mishna-bonus.json').catch(function () { return null; }),
+      fetchJSON('/reader/chok/mishna-bonus-shimos-v1.json?v=70af6920b671106f9a4024d5325612eb18a488ef031e325592bae07cb976b3b8').catch(function () { return null; }),
       fetchJSON('/reader/chok/mussar.json').catch(function(){return null;}),
       fetchJSON('/reader/chok/day-comm.json').catch(function () { return null; }),
       fetchJSON('/reader/chok/kavanos-chok.json').catch(function () { return null; }),

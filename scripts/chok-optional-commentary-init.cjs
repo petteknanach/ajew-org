@@ -28,10 +28,12 @@ function observe(main){
  assert.equal(tail.split('    Promise.all([\n').length,2);assert.equal(main.split('    Promise.all(jobs).then(function (weekParts) {').length,2);
  return (prefix+tail.replace('    Promise.all([\n','    globalThis.optionalInit=Promise.all([\n')).replace('    Promise.all(jobs).then(function (weekParts) {','    globalThis.optionalRender=Promise.all(jobs).then(function (weekParts) {');
 }
-async function initialized(week,day,old=false,stale=false){
+async function initialized(week,day,old=false,stale=false,physicalSuccessor=false){
  const admitted=rel=>baseline?fs.readFileSync(path.join(baseline,rel)):inverse.restore(rel,actual(rel));
- const template=(old?admitted('src/pages/reader/chok.astro'):actual('src/pages/reader/chok.astro')).toString();
- const main=(old?admitted('public/chok.js'):actual('public/chok.js')).toString();
+ const next=require('./chok-next-runtime-cohorts.cjs');
+ const operand=rel=>{const b=actual(rel);return physicalSuccessor?b:next.toHistorical(rel,b);};
+ const template=(old?admitted('src/pages/reader/chok.astro'):operand('src/pages/reader/chok.astro')).toString();
+ const main=(old?admitted('public/chok.js'):operand('public/chok.js')).toString();
  const {commentaryAvailability}=await import(pathToFileURL(path.join(root,'src/lib/chok-commentary-availability.mjs')));
  const metadata=commentaryAvailability(root);metadata.clientSHA256=sha(main);if(stale)metadata.generatedAt-=86400001;
  let inner=template.slice(template.indexOf('  <div class="ck-wrap"'),template.indexOf('</Layout>'));
@@ -71,7 +73,7 @@ async function initialized(week,day,old=false,stale=false){
   const onRequests=requests.slice(),onMetadata=metadataRequests.length;await toggle(false);const offHTML=box.innerHTML,offRequests=requests.slice(onRequests.length);assert(!offRequests.some(u=>u.includes('/chok/commentary/')),'commentary off makes zero optional requests');assert.equal(metadataRequests.length,onMetadata,'commentary off makes zero metadata requests');
   await toggle(true);assert.equal(box.innerHTML,onHTML,'registered off/on restores complete original reading');
   assert.equal(metadataRequests.length,old?0:2,'one fresh metadata request per actual on lookup, none when off');
-  const result={week,day,old,stale,sourceSHA256:sha(main),onHTML,offHTML,requests,onRequests,offRequests,sections,scripts,metadataRequests};
+  const result={week,day,old,stale,sourceSHA256:sha(main),onHTML,offHTML,requests,onRequests,offRequests,sections,scripts,metadataRequests,bonusKinds:d.querySelectorAll('details').map(n=>n.getAttribute('data-bonus-kind')).filter(Boolean)};
   return result;
  }finally{h.close();}
 }
@@ -87,5 +89,17 @@ async function initialized(week,day,old=false,stale=false){
  }
  const aged=await initialized('בא','יום שלישי',false,true);assert.equal(aged.onRequests.filter(u=>u.includes('/chok/commentary/')).length,0,'old current release continues prevention');
  const recovered=await initialized('בא','יום שלישי',false,'unavailable');assert.equal(recovered.onRequests.filter(u=>u.includes('/chok/commentary/')).length,3,'metadata failure restores original loader');assert.equal(recovered.onHTML,aged.onHTML);
- const evidence={cases:results,agedCurrentInitializer:true,unavailableMetadataInitializer:true,inputPins:Object.fromEntries(inputPins),modeledDOM:true,native:false};if(out)fs.writeFileSync(path.join(out,'full-init.json'),JSON.stringify(evidence,null,2));console.log(JSON.stringify(evidence));
+ const next=require('./chok-next-runtime-cohorts.cjs'),phase=next.identify(actual),physical=[];
+ if(phase){
+  const current=next.verify(phase,actual,require('./chok-shimos-runtime-release.cjs'));
+  const url=current.urls().find(x=>x.startsWith('/reader/chok/mishna-bonus-shimos-v1.json?v='));assert(url);
+  for(const [week,day,kind] of [['בא','יום שלישי','review'],['תזריע','יום שלישי','completion']]){
+   const now=await initialized(week,day,false,false,true);
+   assert.equal(now.sourceSHA256,sha(actual('public/chok.js')));
+   assert.deepEqual(now.bonusKinds,[kind]);assert.equal(now.onRequests.filter(u=>u===url).length,1);
+   assert(!now.requests.includes('/reader/chok/mishna-bonus.json'));
+   assert.equal(now.metadataRequests.length,2);physical.push({week,day,kind,url,sourceSHA256:now.sourceSHA256});
+  }
+ }
+ const evidence={cases:results,agedCurrentInitializer:true,unavailableMetadataInitializer:true,inputPins:Object.fromEntries(inputPins),physicalSuccessor:phase,physical,modeledDOM:true,native:false};if(out)fs.writeFileSync(path.join(out,'full-init.json'),JSON.stringify(evidence,null,2));console.log(JSON.stringify(evidence));
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

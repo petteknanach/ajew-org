@@ -21,7 +21,7 @@ function bind(template){
  assert(template.includes("import shimosZohar from '../../../public/reader/chok/shimos-zohar-originals-v1.json';"));
  const raw=fs.readFileSync(path), t=Buffer.from(template);
  const {requireCombined}=require('./chok-shimos-runtime-release.cjs');
- requireCombined(path,raw);requireCombined('src/pages/reader/chok.astro',t);
+ requireCombined(path,raw);requireCombined('src/pages/reader/chok.astro',require('./chok-next-runtime-cohorts.cjs').toHistorical('src/pages/reader/chok.astro',t));
  const data=JSON.parse(raw),c=data.credits;
  assert.equal(c.work,'זוהר · Zohar');assert.equal(c.provider,'Hebrew Wikisource contributors');
  assert.equal(c.license,'CC BY-SA 4.0');assert.equal(c.licenseURL,'https://creativecommons.org/licenses/by-sa/4.0/');

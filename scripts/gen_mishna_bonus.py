@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Generate mishna-bonus.json: distribute the mishna perakim that the Chok's
+"""Generate mishna-bonus-shimos-v1.json: distribute the mishna perakim that the Chok's
 daily cycle does NOT already learn, evenly across every day of the year, so a
 person learning the Chok daily + the daily bonus finishes the ENTIRE Mishna
 every year.
@@ -9,16 +9,18 @@ Ours end to end: reads OUR schedule.json + OUR mishna/*.json; the seder order
 below is the traditional order of the Mishna itself (written here by us); the
 day sequence is the Chok's own week order starting at Bereshis.
 
-Output: public/reader/chok/mishna-bonus.json
+Output: public/reader/chok/mishna-bonus-shimos-v1.json
   {meta: {...}, weeks: {<week>: {<day>: [{slug, perek, he}]}}}
-Every day gets at most one bonus perek.
+Each prescribed Shimos day gets one extra chapter. Existing completion assignments
+are preserved throughout the cycle. A Shimos day without a completion chapter
+reviews the previous completion chapter; reviews do not add completion credit.
 """
 import json, os, re
 
 BASE = os.path.join(os.path.dirname(__file__), '..', 'public', 'reader')
 MISHNA = os.path.join(BASE, 'mishna')
 SCHED = os.path.join(BASE, 'chok', 'schedule.json')
-OUT = os.path.join(BASE, 'chok', 'mishna-bonus.json')
+OUT = os.path.join(BASE, 'chok', 'mishna-bonus-shimos-v1.json')
 
 # The traditional order of the Mishna, written by us (slug = our file name stem).
 SEDERIM = [
@@ -137,11 +139,36 @@ def main():
         if items:
             weeks_out.setdefault(wk, {})[day] = items
 
+    # Preserve the completion rhythm and fill only prescribed Shimos slots.
+    # Reuse a supplemental chapter only; never substitute for the prescribed day.
+    distinct = {(i['slug'], i['perek']) for dd in weeks_out.values() for ii in dd.values() for i in ii}
+    assert len(distinct) == total and not distinct & covered
+    assert total > 0 and sum(bool(weeks_out.get(w, {}).get(d)) for w, d in slots) == total
+    first_item = next(weeks_out[w][d][0] for w, d in slots if weeks_out.get(w, {}).get(d))
+    last_item = None
+    review_slots = 0
+    # Rebuild in schedule order even when the old table omitted the first day.
+    all_slots = {}
+    for wk, day in slots:
+        original_items = weeks_out.get(wk, {}).get(day)
+        if original_items:
+            last_item = original_items[0]
+            placed_items = original_items
+        elif sched['weeks'][wk].get('slug') == 'tanach-shemos' and sched['weeks'][wk]['days'][day].get('mishna'):
+            placed_items = [dict(last_item or first_item, review=True)]
+            review_slots += 1
+        else:
+            continue
+        all_slots.setdefault(wk, {})[day] = placed_items
+    assert sum(len(dd) for dd in all_slots.values()) == total + review_slots
+    weeks_out = all_slots
+
     out = {'meta': {
         'title': 'בונוס לסיום כל המשנה',
-        'note': 'the Chok daily mishna covers most of Shas; these are the remaining perakim, spread across the year',
+        'note': 'Includes the remaining chapters needed to complete the Mishna cycle; review slots do not add to the completion tally',
         'chok_perakim': len(covered), 'bonus_perakim': total,
         'total_perakim': len(covered) + total, 'days': len(slots),
+        'review_days': review_slots,
     }, 'weeks': weeks_out}
     with open(OUT, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
