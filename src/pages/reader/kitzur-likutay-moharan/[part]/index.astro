@@ -11,11 +11,14 @@ export function getStaticPaths() {
     const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
     parts = idx.parts || [];
   } catch (e) {}
-  return parts.map(p => ({ params: { part: String(p.part) } }));
+  const partNumbers = parts.map(p => p.part);
+  return partNumbers.map(number => ({ params: { part: String(number) }, props: { partNumbers } }));
 }
 
 const { part } = Astro.params;
 const partNum = parseInt(part);
+const { partNumbers } = Astro.props;
+const hebrewPartLabels: Record<number, string> = { 1: 'חלק א', 2: 'חלק ב' };
 
 let indexData = null;
 try {
@@ -35,5 +38,29 @@ const totalSections = indexData?.torahs?.length || 0;
     countLabel={`${totalSections} sections`}
     items={indexData?.torahs || []}
     hrefBase={`/reader/kitzur-likutay-moharan/${partNum}/`}
-  />
+  >
+    {partNumbers.length > 1 && (
+      <nav slot="part-navigation" class="kitzur-parts" aria-label="Parts of this work / חלקי הספר">
+        {partNumbers.map(number => (
+          <a href={`/reader/kitzur-likutay-moharan/${number}/`} aria-current={number === partNum ? 'page' : undefined}>
+            <span>Part {number}</span>
+            {hebrewPartLabels[number] && <span lang="he" dir="rtl">{hebrewPartLabels[number]}</span>}
+          </a>
+        ))}
+      </nav>
+    )}
+  </ReaderDirectory>
 </Layout>
+
+<style>
+  .kitzur-parts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 4px 18px; }
+  .kitzur-parts a {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+    padding: 7px 14px; border: 1px solid #a58147; border-radius: 999px;
+    background: #fff8e8; color: #14345d; font-weight: 700;
+  }
+  .kitzur-parts a[aria-current="page"] { border: 2px solid currentColor; text-decoration: none; }
+  .kitzur-parts a:focus-visible { outline: 2px solid #14345d; outline-offset: 2px; }
+  :global(body.dark-mode) .kitzur-parts a { background: #25283d; color: #ffe0a4; }
+  :global(body.dark-mode) .kitzur-parts a:focus-visible { outline-color: #ffe0a4; }
+</style>

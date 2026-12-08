@@ -56,7 +56,7 @@ function englishTitle(item: Item) {
   <div class="rd-toolbar">
     <a href={backHref}>← {backLabel}</a>
     <span>{items.length} entries</span>
-  </div>
+  </div><slot name="part-navigation" />
 
   <div class="rd-grid">
     {items.map((item) => (
