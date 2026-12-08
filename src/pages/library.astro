@@ -211,7 +211,7 @@ const resolvedGroups = authorGroups.map(group => {
                 const extClass = ext === 'PDF' ? 'badge-pdf' : ext === 'DOCX' || ext === 'DOC' ? 'badge-doc' : 'badge-txt';
                 const condensed = file.condensed === true;
                 const blossomsPDF = file.url === '/downloads/blossoms-of-the-stream.pdf';
-                 const downloadName = blossomsPDF ? 'blossoms-of-the-stream.pdf' : file.url === '/downloads/blossoms-of-the-stream-5749-part-a.pdf' ? 'blossoms-of-the-stream-5749-part-a.pdf' : file.url === '/downloads/blossoms-of-the-stream-5753-part-b.pdf' ? 'blossoms-of-the-stream-5753-part-b.pdf' : undefined;
+                 const downloadName = blossomsPDF ? 'blossoms-of-the-stream.pdf' : file.url === '/downloads/blossoms-of-the-stream-5749-part-a.pdf' ? 'blossoms-of-the-stream-5749-part-a.pdf' : file.url === '/downloads/blossoms-of-the-stream-5753-part-b.pdf' ? 'blossoms-of-the-stream-5753-part-b.pdf' : file.url === '/downloads/abridged-likutay-moharan-mohilev.pdf' ? 'abridged-likutay-moharan-mohilev.pdf' : file.url === '/downloads/leshon-chassidim.pdf' ? 'leshon-chassidim.pdf' : file.url === '/downloads/yemay-moharnas-excerpt.pdf' ? 'yemay-moharnas-excerpt.pdf' : undefined;
                 return (
                   <a href={file.url} class="file-card" target={downloadName ? undefined : '_blank'} rel={downloadName ? undefined : 'noopener'} download={downloadName} data-name={cleanName.toLowerCase() + ' ' + file.name.toLowerCase() + (blossomsPDF ? ' blossoms of the stream' : '')}>
                     <div class="file-card-top">
