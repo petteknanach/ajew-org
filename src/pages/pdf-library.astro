@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { isUnavailableLibraryPdf } from '../lib/unavailable-library-pdfs.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -47,6 +48,7 @@ const displayEntries = catalog
         return {
           ...e,
           dl: hit ? hit.url : null,
+          unavailable: !!hit && isUnavailableLibraryPdf(hit.name, hit.url),
           dlSize: hit && hit.sizeMB != null ? humanMB(hit.sizeMB) : null,
           condensed: !!(hit && hit.condensed),
         };
@@ -235,11 +237,11 @@ const pageJsonLd = {
     <section aria-labelledby="pdf-citation-heading">
       <h2 id="pdf-citation-heading">Reading and citing these scans</h2>
       <p>For citations, consult the title page and imprint of the specific scan for its edition and publication details. Editions and page numbering vary.</p>
-      <p>The links below download scanned PDFs. For searchable online texts, use the <a href="/reader/">online Reader</a>.</p>
+      <p>Available scans have a download link. Unavailable scans are still listed for reference. For searchable online texts, use the <a href="/reader/">online Reader</a>.</p>
     </section>
 
     <p class="coming-soon">
-      Tap a book to download its scan. More scans are being added.
+      Tap an available scan to download it. More scans are being added.
       <br />Na Nach Nachma Nachman MeUman
     </p>
 
@@ -251,7 +253,12 @@ const pageJsonLd = {
         <ul class="book-list">
           {cat.books.map(book => (
             <li class="book-item">
-              {book.dl ? (
+              {book.unavailable ? (
+                <>
+                  <span class="book-name">{book.name.replace('.pdf', '')}</span>
+                  <span class="book-note book-unavailable">Scan unavailable</span>
+                </>
+              ) : book.dl ? (
                 <a class="book-dl" href={book.dl} target={localPDFDownloads.has(book.dl) ? undefined : '_blank'} rel={localPDFDownloads.has(book.dl) ? undefined : 'noopener'} download={localPDFDownloads.get(book.dl)}>
                   <span class="book-name">{book.name.replace('.pdf', '')}</span>
                   <span class="book-size">⬇ {book.dlSize}</span>

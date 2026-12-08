@@ -45,7 +45,7 @@ test('the shared Layout owns the sole main landmark', () => {
 });
 
 test('PDF destinations and online Reader badges keep separate source contracts', () => {
-  assert.match(source, /href=\{file\.url\} class="file-card"/);
+  assert.match(source, /href=\{unavailable \? undefined : file\.url\} class="file-card"/);
   assert.match(source, /href=\{readerLinks\[cat\.id\]\} class="reader-badge"/);
   assert.match(source, /id="library-search"/);
   assert.match(source, /id="clear-search"/);
