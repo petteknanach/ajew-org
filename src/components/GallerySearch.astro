@@ -50,7 +50,8 @@ const {
 
       const itemSelector = '[data-gallery-search-item], .gallery-item, .main-gallery-card, .meme-card';
       const items = Array.from(document.querySelectorAll(itemSelector));
-      const pictures = items.filter(item => !!item.querySelector('img'));
+      const pictureResults = document.querySelector('.gallery-global-results');
+      const pictures = items.filter(item => !item.classList.contains('main-gallery-card') && !!item.querySelector('img'));
       for (const item of items) {
         const img = item.querySelector('img');
         let filename = img?.getAttribute('src') || '';
@@ -69,20 +70,26 @@ const {
         const tokens = q.split(' ').filter(Boolean);
         document.documentElement.classList.toggle('gallery-searching', active);
         const visibleSources = new Set();
+        let visibleGalleries = 0;
         for (const item of items) {
           const img = item.querySelector('img');
           const typeMatches = !selectedKind || (!!img && (item.dataset.mediaKind || 'unreviewed') === selectedKind);
           const match = typeMatches && tokens.every(token => (item.dataset.gallerySearchText || '').includes(token));
           item.hidden = !match;
-          if (match && img) visibleSources.add(img.getAttribute('src'));
+          if (match && item.classList.contains('main-gallery-card')) visibleGalleries++;
+          else if (match && img) visibleSources.add(img.getAttribute('src'));
         }
         for (const section of document.querySelectorAll('.category-section')) {
           const sectionItems = Array.from(section.querySelectorAll(itemSelector));
           if (sectionItems.length) section.hidden = active && !sectionItems.some(item => !item.hidden);
         }
         const total = new Set(pictures.map(item => item.querySelector('img').getAttribute('src'))).size;
+        if (pictureResults) pictureResults.hidden = active && visibleSources.size === 0;
+        const galleryMatches = visibleGalleries === 1 ? '1 matching gallery' : `${visibleGalleries} matching galleries`;
+        const pictureMatches = `${visibleSources.size} matching picture${visibleSources.size === 1 ? '' : 's'}`;
         if (status) status.textContent = active
-          ? `${visibleSources.size} matching picture${visibleSources.size === 1 ? '' : 's'}${visibleSources.size ? '' : ' — try All images or a shorter query'}`
+          ? ([visibleSources.size && pictureMatches, visibleGalleries && galleryMatches].filter(Boolean).join(' · ')
+             || '0 matching pictures — try All images or a shorter query')
           : `${total} searchable pictures (image-type review is partial)`;
       }
       // Result links are shareable and reloadable; do not add history entries.
@@ -124,5 +131,5 @@ const {
      them, and card display:flex can override the browser's default hidden rule. */
   :global([data-gallery-search-item][hidden]), :global(.gallery-item[hidden]),
   :global(.main-gallery-card[hidden]), :global(.meme-card[hidden]),
-  :global(.category-section[hidden]) { display:none !important; }
+  :global(.category-section[hidden]), :global(.gallery-global-results[hidden]) { display:none !important; }
 </style>
