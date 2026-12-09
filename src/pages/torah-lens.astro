@@ -114,6 +114,12 @@ import Layout from '../layouts/Layout.astro';
       if (!resp.ok) throw new Error('Index not found');
       lensData = await resp.json();
       renderQuickPicks();
+      const topicId = new URLSearchParams(window.location.search).get('event');
+      const topic = topicId && lensData.eventTypes.find((entry) => entry.id === topicId);
+      if (topic) {
+        document.getElementById('lensInput').value = topic.label;
+        showResults(topic);
+      }
     } catch (e) {
       console.error('Failed to load Torah Lens index:', e);
       document.getElementById('quickPickGrid').innerHTML =
@@ -215,9 +221,6 @@ import Layout from '../layouts/Layout.astro';
       container.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 100);
 
-    // Get the user's search query or headline
-    const query = headlineText || document.getElementById('lensInput').value || '';
-
     // Build result HTML
     let html = `
       <div class="result-card">
@@ -229,7 +232,7 @@ import Layout from '../layouts/Layout.astro';
           </div>
         </div>
 
-        ${query ? `<div class="result-query"><strong>Regarding:</strong> ${query}</div>` : ''}
+        ${headlineText ? '<div class="result-query"><strong>Regarding:</strong> <span></span></div>' : ''}
 
         <div class="result-analysis">
           <p>${evt.analysis}</p>
@@ -294,7 +297,7 @@ import Layout from '../layouts/Layout.astro';
             heSection.style.display = heSection.style.display === 'none' ? 'block' : 'none';
             this.textContent = heSection.style.display === 'none' ? 'Show Hebrew Analysis' : 'Hide Hebrew Analysis';
           ">Show Hebrew Analysis</button>
-          <button class="share-btn" onclick="shareLensResult('${evt.id}', '${evt.label}')">&#x1F4E4; Share</button>
+          <button class="share-btn" type="button">&#x1F4E4; Share</button>
           <a class="discuss-btn" href="/chat?topic=${encodeURIComponent('Torah Lens: ' + evt.label + ' — ' + evt.analysis.substring(0, 100))}" target="_blank">&#x1F4AC; Discuss in Chat</a>
           <button class="back-btn" onclick="
             document.getElementById('lensResults').style.display = 'none';
@@ -307,37 +310,36 @@ import Layout from '../layouts/Layout.astro';
     `;
 
     container.innerHTML = html;
+    if (headlineText) container.querySelector('.result-query span').textContent = headlineText;
+    const button = container.querySelector('.share-btn');
+    const label = button.textContent;
+    let resetTimer;
+    button.addEventListener('click', () => shareLensResult(evt, () => {
+      clearTimeout(resetTimer);
+      button.textContent = '✓ Link Copied!';
+      resetTimer = setTimeout(() => { button.textContent = label; }, 2000);
+    }));
   }
 
-  function shareLensResult(eventId, eventLabel) {
-    const url = window.location.origin + '/torah-lens?event=' + encodeURIComponent(eventId);
-    const text = 'Torah Lens: ' + eventLabel + ' — Understanding events through Torah teachings';
+  function shareLensResult(evt, onCopied) {
+    const url = new URL('/torah-lens/', window.location.origin);
+    url.searchParams.set('event', evt.id);
+    const href = url.href;
+    const title = 'Torah Lens — ' + evt.label;
+    const text = 'Torah Lens: ' + evt.label + ' — Understanding events through Torah teachings';
     if (navigator.share) {
-      navigator.share({ title: 'Torah Lens — ' + eventLabel, text: text, url: url }).catch(() => {});
+      navigator.share({ title, text, url: href }).catch(() => {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(href).then(onCopied).catch(() => { prompt('Copy this link:', href); });
     } else {
-      navigator.clipboard.writeText(url).then(() => {
-        const btn = document.querySelector('.share-btn');
-        if (btn) { btn.textContent = '✓ Link Copied!'; setTimeout(() => { btn.innerHTML = '&#x1F4E4; Share'; }, 2000); }
-      }).catch(() => {
-        prompt('Copy this link:', url);
-      });
+      prompt('Copy this link:', href);
     }
   }
-
-  // Handle ?event= URL parameter
-  (function() {
-    const params = new URLSearchParams(window.location.search);
-    const eventParam = params.get('event');
-    if (eventParam && window.lensData) {
-      const evt = window.lensData.events.find(e => e.id === eventParam);
-      if (evt) { setTimeout(() => showResults(evt), 500); }
-    }
-  })();
 
   function doSearch() {
     const input = document.getElementById('lensInput');
     const query = input.value.trim();
-    if (!query) return;
+    if (!query || !lensData) return;
 
     const loading = document.getElementById('lensLoading');
     loading.style.display = 'flex';
@@ -355,7 +357,7 @@ import Layout from '../layouts/Layout.astro';
         document.getElementById('quickPickSection').style.display = 'none';
         container.innerHTML = `
           <div class="no-match">
-            <p>No specific Torah perspective found for "<strong>${query}</strong>".</p>
+            <p>No specific Torah perspective found for "<strong></strong>".</p>
             <p>Try one of the quick topics below, or describe the event differently.</p>
             <button class="back-btn" onclick="
               document.getElementById('lensResults').style.display = 'none';
@@ -365,6 +367,7 @@ import Layout from '../layouts/Layout.astro';
             ">&#x2190; Back to Topics</button>
           </div>
         `;
+        container.querySelector('.no-match strong').textContent = query;
       }
     }, 300);
   }
