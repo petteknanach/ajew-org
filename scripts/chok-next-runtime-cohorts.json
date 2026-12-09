@@ -132,6 +132,60 @@
           }
         ]
       }
+    },
+    "shimosLivornoSourceOnlyAfter64": {
+      "parent": "shimosAll64ReviewedAidsAfterZevachim",
+      "paths": {
+        "public/chok.js": [
+          {
+            "atBefore": 325245,
+            "atAfter": 325245,
+            "before": "",
+            "after": "  var LIVORNO_ORIGINALS = {\"ויקהל|יום שלישי\":{\"schedule\":{\"vol\":\"ויקהל\",\"daf\":218,\"amud\":1},\"edition\":\"Chok LiYisroel, Shimos — Livorno 1850–51 (Iraqi Jewish Archive, IJA 385)\",\"proof\":\"1c20e49d0d51fcf81ee7dc9c4e49752290fe905c5bd5b8ffdae1f6be8eebcc2b\",\"printedReference\":\"זוהר ויקהל דף רי״ח ע״א\",\"join\":\" \",\"lines\":[\"רבי יוסי פתח ואמר ויאכל בעז וישת וייטב לבו מהו וייטב\",\"לבו · דבריך על מזוניה ואוקמוה · ודא הוא רזא דמאן\",\"דמבריך על מזוניה דא אוטיב ללביה ומאן איהו דכתיב לך אמר\",\"לבי · וכתיב צור לבבי וגו׳ · ובגין דברכת מזונא חביבא קמי\",\"קב״ה כל מאן דבריך על שבעא אוטיב וחדי לאתר אחרא ·\",\"וכמה דאיהו מברך בחדוה ובעינא טבא הכי יהבין ליה בחדוה\",\"ובעינא טבא · ובגין כך לא ישתכח עציב כלל אלא בחדוה\",\"ובמלין דאורייתא וישוי לביה ורעותיה למיהב ברכה דא ברזא\",\"דאצטריך רזא הכא לארבע רתיכין שליטין בארבע סטרין ומשריין\",\"אתזנו מההיא ברכתא דשבעא ובאינון מלין דבריך אדם אתהני\",\"ואתרבי ואתעטר ביה · ומאן דמברך אצטריך רעותא בחדוה\",\"ובעינא טבא ועל דא כתיב טוב עין הוא יברך · והכא שפיל\",\"לסיפיה דקרא דכתיב כי נתן מלחמו לדל · דאי לא תימא הכי\",\"האי קרא לאו רישיה סיפיה ולאו סיפיה רישיה · אלא טוב עין\",\"כמה דאוקימנא הוא יברך ודאי בעינא טבא בחדוה · ולאו איהו\",\"למגנא לברכא בחדוה דהא מההיא ברכתא ומההוא חדו נתן\",\"מלחמו לדל אתר דאצטריך לאתזנא מכל סטרין · אתר דלית ליה\",\"מגרמיה כלום אתר דאתהני מכל סטרין ואתכליל מכל סטרין ·\",\"מלין אלין לא אתמסרו אלא לחכימין דידעין רזין עלאין וארחין\",\"דאורייתא · ת״ח בעז טב עינא הוה ותוקפא דמלתא לא הוה ביה\",\"לעלמא · מה כתיב ויבא לשכב בקצה הערמה רזא דכתיב בטנך\",\"ערמת חטים מהכא אוליפנא כל מאן דמברך ברכת מזונא\",\"כדקא יאות בחדוה ברעותא דלבא כד סליק מהאי עלמא אתר\",\"אתתקנא ליה גו רזין עלאין בהיכלין קדישין · זכאה איהו בר נש\",\"דנטיר פקודי דמאריה וידע רזא דלהון דלית לך פקודא ופקודא\",\"באורייתא דלא תליין ביה רזין עלאין ונהורין וזיוין עלאין ובני\",\"נשא לא ידעין ולא משגיחין ביקרא דמאריהון · זכאה חולקהון\",\"דצדיקיא אינון דמשתדלי באורייתא זכאין אינון בעלמא דין\",\"ובעלמא דאתי :\"],\"count\":29,\"bodySHA256\":\"91459ab13e2af108a8274ce5dfece607bc2d8918b68cda0ab5f88046e85e6f8c\",\"inventorySHA256\":\"8ef75d291c2f4d5467278510674b83d1fd63cfdf572b90670f904a2937022761\",\"archivePage\":161},\"משפטים|יום חמישי\":{\"schedule\":{\"vol\":\"משפטים\",\"daf\":123,\"amud\":2},\"edition\":\"Chok LiYisroel, Shimos — Livorno 1850–51 (Iraqi Jewish Archive, IJA 385)\",\"proof\":\"1f5e68749e646044ec3ea238ae877ee199671343d494a1055113e9675f78eb2d\",\"printedReference\":\"זוהר משפטים דף קכ״ה ע״ב\",\"join\":\" \",\"lines\":[\"תאנא כמה זכו דניאל חנניה מישאל ועזריה דאשתזיבו\",\"מאינון נסיוני אלא בגין דלא אסתאבו במיכליהון ·\",\"אמר רבי יהודה כתיב וישם דניאל על לבו אשר לא יתגאל בפת\",\"בג המלך וגו׳ ותאנא בסתימא דמתניתין מיכלא דההוא רשע\",\"בשרא בחלבא הוה וגבינה עם בשרא בר מיכלן אחרנין ודא\",\"סליק ליה בפתוריה בכל יומא · ודניאל דאסתמר מהאי כד רמו\",\"יתיה לגובא דארייוותא אשתלים בצולמא דמאריה ולא שני צולמיה\",\"לצולמא אחרא ועל דא דחילו ארייוותא מניה ולא חכלוהו ·\",\"וההוא רשע בשעתא דמלכותא אתעדי מניה ועם חיות ברא הוה\",\"מדוריה אעדי צולמא דאנפוי מניה ומההוא יומא לא אתחזי\",\"צולמיה צולמא דב״נ · וכל בעירא דאתי אתחזי ליה צולמא\",\"דזיניה ונוקביה והוו אתיין עליה כלהו ובכמה זמנין הוו אכלין\",\"ליה חיוות ברא כד דאתגזר האי עונשא עליה בגין דכתיב והוא\",\"במלכים יתקלס בג״כ כלא יתקלסו ביה כל ההוא זמנא · תא חזי\",\"מה כתיב ולמקצת ימים עשרה נראה מראיהם טוב מכל הילדים\",\"האוכלים את פת בג המלך · נראה מראיהן טוב דצולמא דמאריהון\",\"לא אעדיאו מנהון ומאחריני אעדיאו · מאן גרים האי · בגין\",\"דלא אתגעלו בגיעולי מיכליהון · זכאה חולקיהון דישראל דכתיב\",\"בהו ואנשי קדש תהיון לי :\"],\"count\":19,\"bodySHA256\":\"ea9e00a3a50dec2e498316113f09c2edb65324ef4cb0a8519c0a8d3611c5c2f1\",\"inventorySHA256\":\"9fa9bb7f830f5cb748d430c5e605541af2a9fa508f94b24b5059d64b1cde62e6\",\"archivePage\":102}};\n  var LIVORNO_AIDS = {};\n// Independently transcribed Livorno print only; comparative links remain separate.\n  function livornoExactReading(z, key, language) {\n    if (!Object.prototype.hasOwnProperty.call(LIVORNO_ORIGINALS, key)) return null;\n    var row=LIVORNO_ORIGINALS[key];\n    if (!exactFields(z,['vol','daf','amud']) || z.vol!==row.schedule.vol || z.daf!==row.schedule.daf || z.amud!==row.schedule.amud ||\n        row.join!==' ' || row.lines.length!==row.count || row.lines.some(function(line){return !line || line.trim()!==line || /[\\r\\n□]/.test(line);}))\n      return Promise.resolve(zoharPendingHTML(z,true));\n    var encode=new TextEncoder(), body=row.lines.join(row.join);\n    return Promise.all([zoharDigest(encode.encode(body)),zoharDigest(encode.encode(row.lines.join('\\n')+'\\n'))]).then(function(hashes){\n      if (hashes[0]!==row.bodySHA256 || hashes[1]!==row.inventorySHA256) return zoharPendingHTML(z,true);\n      var original='<details class=\"ck-layer ck-zohar\" data-field-role=\"original-source\" data-ck-livorno><summary>זוהר — נוסח המקור · Original source — ' + zoharEscape(row.printedReference) + '</summary>' +\n        '<div class=\"ck-zohar-line\" data-field-role=\"original-source\" data-stream=\"livorno-ija385\" lang=\"he\" dir=\"rtl\" style=\"white-space:pre-wrap\">' + zoharEscape(body) + '</div></details>';\n      var credit='<div class=\"ck-zohar-qualification\" data-field-role=\"source-qualification\"><p lang=\"he\" dir=\"rtl\">חק לישראל ספר שמות, ליוורנו 1850–51, ארכיון יהודי עיראק, IJA 385.</p>' +\n        '<p lang=\"en\" dir=\"ltr\">Original Zohar text in the Livorno 1850–51 edition of Chok LiYisroel, Shimos, printed by Yaʻaḳov Tuviyana. Historical printed text only, independently transcribed. Printed locator: ' + zoharEscape(row.printedReference) + '; Reader schedule: ' + zoharEscape(zoharOriginalReference(z)) + '; archive PDF page ' + row.archivePage + '.</p>' +\n        '<a href=\"https://www.ijarchive.org/s/iraqi-jewish-archive/item/13601\">Iraqi Jewish Archive, IJA 385 — catalogue</a></div>';\n      return original+credit+livornoBoundAid(row,key,language,hashes);\n    }).catch(function(){return zoharPendingHTML(z,true);});\n  }\n  function livornoBoundAid(row,key,language,hashes) {\n    if (language==='original' || !Object.prototype.hasOwnProperty.call(LIVORNO_AIDS,key)) return '';\n    var aid=LIVORNO_AIDS[key];\n    if (aid.edition!==row.edition || aid.sourceProof!==row.proof || aid.join!==row.join || aid.count!==row.count ||\n        aid.bodySHA256!==hashes[0] || aid.inventorySHA256!==hashes[1] || aid.units.length!==4) return '';\n    return '<aside class=\"ck-study-notes\" data-field-role=\"authored-study-aid\" data-ck-livorno-study-aid aria-label=\"Study aid\">' +\n      '<div class=\"ck-study-notes-label\"><bdi lang=\"he\" dir=\"rtl\">עזר ללימוד</bdi> · <bdi lang=\"en\" dir=\"ltr\">Study aid</bdi></div>' +\n      '<p lang=\"he\" dir=\"rtl\">עזר ללימוד בלבד — לא תרגום ולא פירוש קלאסי.</p><p lang=\"en\" dir=\"ltr\">A study aid, not a translation or classical commentary.</p>' +\n      aid.units.map(function(u){return '<div data-study-aid-unit><p lang=\"he\" dir=\"rtl\">'+zoharEscape(u.he)+'</p><p lang=\"en\" dir=\"ltr\">'+zoharEscape(u.en)+'</p></div>';}).join('')+'</aside>';\n  }\n\n"
+          },
+          {
+            "atBefore": 325321,
+            "atAfter": 334285,
+            "before": "",
+            "after": "    var livorno=livornoExactReading(z,wk+'|'+day,studyAidLanguage);\n    if (livorno!==null) return livorno;\n"
+          },
+          {
+            "atBefore": 355397,
+            "atAfter": 364469,
+            "before": "          return zoharHTML(d.zohar, wk, dayE).then(function (html) { html = (html || '') + linkedZoharEditions(wk,dayE); if (!html) return; html = dayKavana('kabbala', d) + html + voiceBox(!qualifiedDailyHas(wk,dayE,'zohar') && !exactQualifiedZohar(wk,dayE) && !isLechTuesday(wk,dayE) && !isLechWednesday(wk,dayE) && !isLechThursday(wk,dayE) && dc && dc.kabbala, 'זוהר');\n",
+            "after": "          return zoharHTML(d.zohar, wk, dayE).then(function (html) { html = (html || '') + linkedZoharEditions(wk,dayE); if (!html) return; html = dayKavana('kabbala', d) + html + voiceBox(!qualifiedDailyHas(wk,dayE,'zohar') && !exactQualifiedZohar(wk,dayE) && !isLechTuesday(wk,dayE) && !isLechWednesday(wk,dayE) && !isLechThursday(wk,dayE) && !Object.prototype.hasOwnProperty.call(LIVORNO_ORIGINALS,wk+'|'+dayE) && dc && dc.kabbala, 'זוהר');\n"
+          }
+        ],
+        "src/pages/reader/chok.astro": [
+          {
+            "atBefore": 16642,
+            "atAfter": 16642,
+            "before": "<script is:inline src=\"/chok.js?v=52c0fa13d2351689d0778c4b59a74fb3bfcc28b14fb172ec9f7347bb5a3705c2\" integrity=\"sha384-av2l05O+tgEBA2E6KiOsrFDTUG9V+8WcUt/L9Iz7hyGfGLb0omRcOaHfLkIjz51X\" crossorigin=\"anonymous\" defer></script>\n",
+            "after": "<script is:inline src=\"/chok.js?v=8659d61b81f3cd149a3b1a993b2375c58014fb7065efa06421f8edeb2e30788e\" integrity=\"sha384-kKQN8kv3u3YsP1OnAVLyINxSblQ1w0r9lvLsZty7od51vlBg47Kigsxnab5rMyIU\" crossorigin=\"anonymous\" defer></script>\n"
+          }
+        ]
+      }
+    },
+    "shimosLivornoBoundAidsAfterSourceOnly": {
+      "parent": "shimosLivornoSourceOnlyAfter64",
+      "paths": {
+        "public/chok.js": [
+          {
+            "atBefore": 330907,
+            "atAfter": 330907,
+            "before": "  var LIVORNO_AIDS = {};\n",
+            "after": "  var LIVORNO_AIDS = {\"ויקהל|יום שלישי\":{\"edition\":\"Chok LiYisroel, Shimos — Livorno 1850–51 (Iraqi Jewish Archive, IJA 385)\",\"sourceProof\":\"1c20e49d0d51fcf81ee7dc9c4e49752290fe905c5bd5b8ffdae1f6be8eebcc2b\",\"join\":\" \",\"count\":29,\"bodySHA256\":\"91459ab13e2af108a8274ce5dfece607bc2d8918b68cda0ab5f88046e85e6f8c\",\"inventorySHA256\":\"8ef75d291c2f4d5467278510674b83d1fd63cfdf572b90670f904a2937022761\",\"units\":[{\"en\":\"Rabbi Yosi reads “his heart was glad” as referring to the blessing Boaz said after eating. The Zohar says that one who blesses after eating his fill benefits and gladdens another realm. As he blesses joyfully and with a generous eye, so what he receives is given with joy and a generous eye.\",\"he\":\"רבי יוסי קורא את ״וייטב לבו״ על ברכתו של בעז לאחר שאכל. הזוהר מסביר שהמברך לאחר ששבע מיטיב ומשמח מקום אחר. כפי שהוא מברך בשמחה ובעין טובה, כך נותנים לו בשמחה ובעין טובה.\",\"spans\":[0,1,2,3,4,5,6]},{\"en\":\"The Zohar adds that joy and words of Torah accompany the blessing and that the person blessing directs his heart and will toward it. It describes four chariots ruling the four directions and camps nourished by the blessing after satiation, and speaks of benefit, growth, and adornment through the words of blessing. “One with a generous eye will bless” connects the blessing with joy and generosity.\",\"he\":\"הזוהר מוסיף שהשמחה ודברי התורה מלווים את הברכה, ושהמברך נותן אליה את לבו ורצונו. הוא מתאר ארבע מרכבות השולטות בארבעת הצדדים ומחנות הניזונים מברכת השובע, ומתאר כיצד דברי הברכה מביאים הנאה, גידול ועיטור. ״טוב עין הוא יברך״ קושר את הברכה לשמחה ולעין טובה.\",\"spans\":[7,8,9,10,11,12]},{\"en\":\"The Zohar reads the two halves of the verse together: from the blessing and its joy the giver shares his own bread with the poor. It identifies the poor here with a realm that has nothing of its own, needs nourishment from every direction, and is integrated from all sides. It says these teachings are entrusted only to sages who know higher mysteries and the ways of Torah, then returns to Boaz as a man with a generous eye.\",\"he\":\"לפי הזוהר, שני חלקי הפסוק קשורים זה בזה: מתוך הברכה והשמחה הנותן חולק מלחמו עם הדל. הזוהר מזהה כאן את הדל עם מקום שאין לו דבר מעצמו, הזקוק להזנה מכל הצדדים ונכלל מכל הצדדים. הדברים האלה נמסרו רק לחכמים היודעים סודות עליונים ואת דרכי התורה. הזוהר שב ומציג את בעז כבעל עין טובה.\",\"spans\":[13,14,15,16,17,18,19,20]},{\"en\":\"The Zohar connects the heap of grain in the story of Boaz with the verse “Your belly is a heap of wheat.” For one who blesses over food properly, with joy and willingness of heart, a place is prepared among the higher mysteries, in the holy palaces, when that person leaves this world. The passage closes by praising those who keep their Master’s commandments and know their mysteries. It calls the righteous who engage in Torah fortunate in this world and in the world to come.\",\"he\":\"הזוהר קושר את ערמת התבואה שבסיפור בעז לפסוק ״בטנך ערמת חטים״. למי שמברך על מזונו כראוי, בשמחה וברצון הלב, מוכן מקום בין הסודות העליונים, בהיכלות הקדושים בצאתו מן העולם. בסיום הזוהר משבח את מי ששומר את מצוות אדונו ויודע את סודן. על הצדיקים העוסקים בתורה הוא אומר: אשריהם בעולם הזה ובעולם הבא.\",\"spans\":[21,22,23,24,25,26,27,28]}]},\"משפטים|יום חמישי\":{\"edition\":\"Chok LiYisroel, Shimos — Livorno 1850–51 (Iraqi Jewish Archive, IJA 385)\",\"sourceProof\":\"1f5e68749e646044ec3ea238ae877ee199671343d494a1055113e9675f78eb2d\",\"join\":\" \",\"count\":19,\"bodySHA256\":\"ea9e00a3a50dec2e498316113f09c2edb65324ef4cb0a8519c0a8d3611c5c2f1\",\"inventorySHA256\":\"9fa9bb7f830f5cb748d430c5e605541af2a9fa508f94b24b5059d64b1cde62e6\",\"units\":[{\"en\":\"The Zohar asks how Daniel, Chananya, Mishael, and Azarya merited to be saved from those trials. It answers that they did not defile themselves with their food.\",\"he\":\"הזוהר שואל כיצד זכו דניאל, חנניה, מישאל ועזריה להינצל מן הניסיונות. תשובתו היא שלא נטמאו במאכליהם.\",\"spans\":[0,1]},{\"en\":\"Rabbi Yehuda cites Daniel’s decision not to defile himself with the king’s food. The Zohar describes what was served at the king’s table, including meat in milk and cheese with meat. When Daniel, who had kept away from this food, was thrown into the lions’ den, he was made whole in his Master’s image, and his image did not change into another. That is why the lions feared him.\",\"he\":\"רבי יהודה מביא את החלטתו של דניאל שלא להתגאל במאכלי המלך. הזוהר מתאר מה הוגש בשולחנו של המלך, ובכלל זה בשר בחלב וגבינה עם בשר. כשדניאל, שנשמר מן המאכל הזה, נזרק לבור האריות, הוא נשלם בצלם אדונו וצלמו לא השתנה לצלם אחר. משום כך פחדו ממנו האריות.\",\"spans\":[2,3,4,5,6,7]},{\"en\":\"By contrast, the wicked king lost his kingdom, dwelt among wild animals, and lost the human image from his face. The Zohar describes how each animal that came saw in him the image of its own kind, and how the females of its kind all came upon him. It links his punishment to the verse “He scoffs at kings”: because he mocked kings, all mocked him throughout that time.\",\"he\":\"לעומת דניאל, הרשע איבד את מלכותו, ישב בין חיות השדה, וצלם האדם סר מפניו. הזוהר מתאר כיצד כל חיה שבאה ראתה בו צלם בן מינה וכיצד באו עליו כל הנקבות ממינה. הוא קושר את עונשו לפסוק ״והוא במלכים יתקלס״: משום שלעג למלכים, הכול לעגו לו כל אותו הזמן.\",\"spans\":[8,9,10,11,12,13]},{\"en\":\"After ten days, Daniel and his companions looked better than the youths who ate the king’s food. The Zohar reads the difference this way: their Master’s image did not leave them, though it left others. It attributes this to their not defiling themselves with impure foods and closes in praise of Israel: “You shall be holy people to Me.”\",\"he\":\"כעבור עשרה ימים נראה מראם של דניאל וחבריו טוב ממראה הילדים שאכלו ממאכלי המלך. הזוהר קורא את ההבדל כך: צלם אדונם לא סר מהם, ומאחרים סר. הוא מייחס זאת לכך שלא נטמאו במאכלים המטמאים, וחותם בשבח ישראל: ״ואנשי קדש תהיון לי״.\",\"spans\":[14,15,16,17,18]}]}};\n"
+          }
+        ],
+        "src/pages/reader/chok.astro": [
+          {
+            "atBefore": 16642,
+            "atAfter": 16642,
+            "before": "<script is:inline src=\"/chok.js?v=8659d61b81f3cd149a3b1a993b2375c58014fb7065efa06421f8edeb2e30788e\" integrity=\"sha384-kKQN8kv3u3YsP1OnAVLyINxSblQ1w0r9lvLsZty7od51vlBg47Kigsxnab5rMyIU\" crossorigin=\"anonymous\" defer></script>\n",
+            "after": "<script is:inline src=\"/chok.js?v=fb186c5eacc63e4cd728ae3a00495cbeaccb1da7c5e6689f8ee25490cee30123\" integrity=\"sha384-mD65sz5nvqPHbQIkJ9cRCLlCflD7NWoPUuxpEV9ei1iSuzRPGuENrf8ulhynjqEn\" crossorigin=\"anonymous\" defer></script>\n"
+          }
+        ]
+      }
     }
   },
   "phases": {
@@ -182,6 +236,26 @@
       },
       "src/pages/reader/chok.astro": {
         "sha256": "688e208bb2847ca3922a7353759371e9a340267c2914804d95f9c75ed9be4c4b",
+        "bytes": 50354
+      }
+    },
+    "shimosLivornoSourceOnlyAfter64": {
+      "public/chok.js": {
+        "sha256": "8659d61b81f3cd149a3b1a993b2375c58014fb7065efa06421f8edeb2e30788e",
+        "bytes": 379436
+      },
+      "src/pages/reader/chok.astro": {
+        "sha256": "876ccfcc26d840402addf9076e383173cf253966111c6478d2c2547e42853615",
+        "bytes": 50354
+      }
+    },
+    "shimosLivornoBoundAidsAfterSourceOnly": {
+      "public/chok.js": {
+        "sha256": "fb186c5eacc63e4cd728ae3a00495cbeaccb1da7c5e6689f8ee25490cee30123",
+        "bytes": 386662
+      },
+      "src/pages/reader/chok.astro": {
+        "sha256": "dca67bb4131e338a886f80ac67dc7c5a3ad8576f212104f119d4c444664ffa86",
         "bytes": 50354
       }
     }
