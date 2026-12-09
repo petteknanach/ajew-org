@@ -1519,8 +1519,41 @@
       default: return '';
     }
   }
+  var LIVORNO_ORIGINALS = {"ויקהל|יום שלישי":{"schedule":{"vol":"ויקהל","daf":218,"amud":1},"edition":"Chok LiYisroel, Shimos — Livorno 1850–51 (Iraqi Jewish Archive, IJA 385)","proof":"1c20e49d0d51fcf81ee7dc9c4e49752290fe905c5bd5b8ffdae1f6be8eebcc2b","printedReference":"זוהר ויקהל דף רי״ח ע״א","join":" ","lines":["רבי יוסי פתח ואמר ויאכל בעז וישת וייטב לבו מהו וייטב","לבו · דבריך על מזוניה ואוקמוה · ודא הוא רזא דמאן","דמבריך על מזוניה דא אוטיב ללביה ומאן איהו דכתיב לך אמר","לבי · וכתיב צור לבבי וגו׳ · ובגין דברכת מזונא חביבא קמי","קב״ה כל מאן דבריך על שבעא אוטיב וחדי לאתר אחרא ·","וכמה דאיהו מברך בחדוה ובעינא טבא הכי יהבין ליה בחדוה","ובעינא טבא · ובגין כך לא ישתכח עציב כלל אלא בחדוה","ובמלין דאורייתא וישוי לביה ורעותיה למיהב ברכה דא ברזא","דאצטריך רזא הכא לארבע רתיכין שליטין בארבע סטרין ומשריין","אתזנו מההיא ברכתא דשבעא ובאינון מלין דבריך אדם אתהני","ואתרבי ואתעטר ביה · ומאן דמברך אצטריך רעותא בחדוה","ובעינא טבא ועל דא כתיב טוב עין הוא יברך · והכא שפיל","לסיפיה דקרא דכתיב כי נתן מלחמו לדל · דאי לא תימא הכי","האי קרא לאו רישיה סיפיה ולאו סיפיה רישיה · אלא טוב עין","כמה דאוקימנא הוא יברך ודאי בעינא טבא בחדוה · ולאו איהו","למגנא לברכא בחדוה דהא מההיא ברכתא ומההוא חדו נתן","מלחמו לדל אתר דאצטריך לאתזנא מכל סטרין · אתר דלית ליה","מגרמיה כלום אתר דאתהני מכל סטרין ואתכליל מכל סטרין ·","מלין אלין לא אתמסרו אלא לחכימין דידעין רזין עלאין וארחין","דאורייתא · ת״ח בעז טב עינא הוה ותוקפא דמלתא לא הוה ביה","לעלמא · מה כתיב ויבא לשכב בקצה הערמה רזא דכתיב בטנך","ערמת חטים מהכא אוליפנא כל מאן דמברך ברכת מזונא","כדקא יאות בחדוה ברעותא דלבא כד סליק מהאי עלמא אתר","אתתקנא ליה גו רזין עלאין בהיכלין קדישין · זכאה איהו בר נש","דנטיר פקודי דמאריה וידע רזא דלהון דלית לך פקודא ופקודא","באורייתא דלא תליין ביה רזין עלאין ונהורין וזיוין עלאין ובני","נשא לא ידעין ולא משגיחין ביקרא דמאריהון · זכאה חולקהון","דצדיקיא אינון דמשתדלי באורייתא זכאין אינון בעלמא דין","ובעלמא דאתי :"],"count":29,"bodySHA256":"91459ab13e2af108a8274ce5dfece607bc2d8918b68cda0ab5f88046e85e6f8c","inventorySHA256":"8ef75d291c2f4d5467278510674b83d1fd63cfdf572b90670f904a2937022761","archivePage":161},"משפטים|יום חמישי":{"schedule":{"vol":"משפטים","daf":123,"amud":2},"edition":"Chok LiYisroel, Shimos — Livorno 1850–51 (Iraqi Jewish Archive, IJA 385)","proof":"1f5e68749e646044ec3ea238ae877ee199671343d494a1055113e9675f78eb2d","printedReference":"זוהר משפטים דף קכ״ה ע״ב","join":" ","lines":["תאנא כמה זכו דניאל חנניה מישאל ועזריה דאשתזיבו","מאינון נסיוני אלא בגין דלא אסתאבו במיכליהון ·","אמר רבי יהודה כתיב וישם דניאל על לבו אשר לא יתגאל בפת","בג המלך וגו׳ ותאנא בסתימא דמתניתין מיכלא דההוא רשע","בשרא בחלבא הוה וגבינה עם בשרא בר מיכלן אחרנין ודא","סליק ליה בפתוריה בכל יומא · ודניאל דאסתמר מהאי כד רמו","יתיה לגובא דארייוותא אשתלים בצולמא דמאריה ולא שני צולמיה","לצולמא אחרא ועל דא דחילו ארייוותא מניה ולא חכלוהו ·","וההוא רשע בשעתא דמלכותא אתעדי מניה ועם חיות ברא הוה","מדוריה אעדי צולמא דאנפוי מניה ומההוא יומא לא אתחזי","צולמיה צולמא דב״נ · וכל בעירא דאתי אתחזי ליה צולמא","דזיניה ונוקביה והוו אתיין עליה כלהו ובכמה זמנין הוו אכלין","ליה חיוות ברא כד דאתגזר האי עונשא עליה בגין דכתיב והוא","במלכים יתקלס בג״כ כלא יתקלסו ביה כל ההוא זמנא · תא חזי","מה כתיב ולמקצת ימים עשרה נראה מראיהם טוב מכל הילדים","האוכלים את פת בג המלך · נראה מראיהן טוב דצולמא דמאריהון","לא אעדיאו מנהון ומאחריני אעדיאו · מאן גרים האי · בגין","דלא אתגעלו בגיעולי מיכליהון · זכאה חולקיהון דישראל דכתיב","בהו ואנשי קדש תהיון לי :"],"count":19,"bodySHA256":"ea9e00a3a50dec2e498316113f09c2edb65324ef4cb0a8519c0a8d3611c5c2f1","inventorySHA256":"9fa9bb7f830f5cb748d430c5e605541af2a9fa508f94b24b5059d64b1cde62e6","archivePage":102}};
+  var LIVORNO_AIDS = {};
+// Independently transcribed Livorno print only; comparative links remain separate.
+  function livornoExactReading(z, key, language) {
+    if (!Object.prototype.hasOwnProperty.call(LIVORNO_ORIGINALS, key)) return null;
+    var row=LIVORNO_ORIGINALS[key];
+    if (!exactFields(z,['vol','daf','amud']) || z.vol!==row.schedule.vol || z.daf!==row.schedule.daf || z.amud!==row.schedule.amud ||
+        row.join!==' ' || row.lines.length!==row.count || row.lines.some(function(line){return !line || line.trim()!==line || /[\r\n□]/.test(line);}))
+      return Promise.resolve(zoharPendingHTML(z,true));
+    var encode=new TextEncoder(), body=row.lines.join(row.join);
+    return Promise.all([zoharDigest(encode.encode(body)),zoharDigest(encode.encode(row.lines.join('\n')+'\n'))]).then(function(hashes){
+      if (hashes[0]!==row.bodySHA256 || hashes[1]!==row.inventorySHA256) return zoharPendingHTML(z,true);
+      var original='<details class="ck-layer ck-zohar" data-field-role="original-source" data-ck-livorno><summary>זוהר — נוסח המקור · Original source — ' + zoharEscape(row.printedReference) + '</summary>' +
+        '<div class="ck-zohar-line" data-field-role="original-source" data-stream="livorno-ija385" lang="he" dir="rtl" style="white-space:pre-wrap">' + zoharEscape(body) + '</div></details>';
+      var credit='<div class="ck-zohar-qualification" data-field-role="source-qualification"><p lang="he" dir="rtl">חק לישראל ספר שמות, ליוורנו 1850–51, ארכיון יהודי עיראק, IJA 385.</p>' +
+        '<p lang="en" dir="ltr">Original Zohar text in the Livorno 1850–51 edition of Chok LiYisroel, Shimos, printed by Yaʻaḳov Tuviyana. Historical printed text only, independently transcribed. Printed locator: ' + zoharEscape(row.printedReference) + '; Reader schedule: ' + zoharEscape(zoharOriginalReference(z)) + '; archive PDF page ' + row.archivePage + '.</p>' +
+        '<a href="https://www.ijarchive.org/s/iraqi-jewish-archive/item/13601">Iraqi Jewish Archive, IJA 385 — catalogue</a></div>';
+      return original+credit+livornoBoundAid(row,key,language,hashes);
+    }).catch(function(){return zoharPendingHTML(z,true);});
+  }
+  function livornoBoundAid(row,key,language,hashes) {
+    if (language==='original' || !Object.prototype.hasOwnProperty.call(LIVORNO_AIDS,key)) return '';
+    var aid=LIVORNO_AIDS[key];
+    if (aid.edition!==row.edition || aid.sourceProof!==row.proof || aid.join!==row.join || aid.count!==row.count ||
+        aid.bodySHA256!==hashes[0] || aid.inventorySHA256!==hashes[1] || aid.units.length!==4) return '';
+    return '<aside class="ck-study-notes" data-field-role="authored-study-aid" data-ck-livorno-study-aid aria-label="Study aid">' +
+      '<div class="ck-study-notes-label"><bdi lang="he" dir="rtl">עזר ללימוד</bdi> · <bdi lang="en" dir="ltr">Study aid</bdi></div>' +
+      '<p lang="he" dir="rtl">עזר ללימוד בלבד — לא תרגום ולא פירוש קלאסי.</p><p lang="en" dir="ltr">A study aid, not a translation or classical commentary.</p>' +
+      aid.units.map(function(u){return '<div data-study-aid-unit><p lang="he" dir="rtl">'+zoharEscape(u.he)+'</p><p lang="en" dir="ltr">'+zoharEscape(u.en)+'</p></div>';}).join('')+'</aside>';
+  }
+
   function zoharHTML(z, wk, day) {
     var studyAidLanguage=state.language;
+    var livorno=livornoExactReading(z,wk+'|'+day,studyAidLanguage);
+    if (livorno!==null) return livorno;
     if (qualifiedDailyHas(wk,day,'zohar')) return qualifiedDailyReading(wk,day,'zohar',((state.sched.weeks[wk]||{}).days||{})[day]);
     if (isLechThursday(wk,day)) return lechThursdayReading(wk,day,'zohar');
     if (exactQualifiedZohar(wk,day)) {
@@ -1809,7 +1842,7 @@
       }
       if (want('kabbala')) {
         p = p.then(function () {
-          return zoharHTML(d.zohar, wk, dayE).then(function (html) { html = (html || '') + linkedZoharEditions(wk,dayE); if (!html) return; html = dayKavana('kabbala', d) + html + voiceBox(!qualifiedDailyHas(wk,dayE,'zohar') && !exactQualifiedZohar(wk,dayE) && !isLechTuesday(wk,dayE) && !isLechWednesday(wk,dayE) && !isLechThursday(wk,dayE) && dc && dc.kabbala, 'זוהר');
+          return zoharHTML(d.zohar, wk, dayE).then(function (html) { html = (html || '') + linkedZoharEditions(wk,dayE); if (!html) return; html = dayKavana('kabbala', d) + html + voiceBox(!qualifiedDailyHas(wk,dayE,'zohar') && !exactQualifiedZohar(wk,dayE) && !isLechTuesday(wk,dayE) && !isLechWednesday(wk,dayE) && !isLechThursday(wk,dayE) && !Object.prototype.hasOwnProperty.call(LIVORNO_ORIGINALS,wk+'|'+dayE) && dc && dc.kabbala, 'זוהר');
             if (html) out.push('<section class="ck-section" data-sec="kabbala">' + secHead('זוהר · Zohar') + (qualifiedDailyHas(wk,dayE,'zohar') || exactQualifiedZohar(wk,dayE) || isLechTuesday(wk,dayE) || isLechWednesday(wk,dayE) || isLechThursday(wk,dayE) ? popBtn() : '') + html + '</section>');
           });
         });
