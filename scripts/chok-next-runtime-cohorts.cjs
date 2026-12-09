@@ -7,7 +7,7 @@ const {createHash}=require('node:crypto');
 const H=(b,alg='sha256',enc='hex')=>createHash(alg).update(b).digest(enc);
 const read=n=>fs.readFileSync(path.join(__dirname,n));
 const cf=read('chok-next-runtime-cohorts.json');
-assert.equal(H(cf),'2524ca0930125e922569b38955b57c312eda953c01004e6d020e8258589327f6');
+assert.equal(H(cf),'53f8637f964f6bd695332554418bb2e6f7ef9c5ebecc7979704a3238baeb56d2');
 const c=JSON.parse(cf);
 assert.equal(c.schema,'chok-private-successor-cohort-v1');
 const histPins=require('./chok-shimos-runtime-release.json');
