@@ -15,16 +15,17 @@ const mapExpression=`{projectCredits.entries.map(entry => <article class="ck-pro
 assert.equal(template.split(mapExpression).length,2,'exact production bank binding');
 assert(template.includes("import projectCredits from '../../data/chok-project-credits.json';"));
 const shimos=require('./chok-shimos-project-credit-fixture.cjs').bind(template);
+const zevachim=require('./chok-zevachim-118b-project-credit.cjs').bind(main,template);
 function markup(){return shimos.render(template.slice(template.indexOf('  <div class="ck-wrap"'),template.indexOf('</Layout>')).replace('{projectCredits.scope}',esc(bank.scope)).replace(mapExpression,bank.entries.map(e=>'<article class="ck-project-credit" data-project-credit="'+e.id+'">'+e.html+'<details><summary>Applicability · תחולה</summary><ul>'+e.bindings.map(b=>'<li dir="ltr">'+esc(b.kind==='qualified'?`${b.payload.split('/').pop()} · ${b.section} · ${b.owner} · ${b.note}`:`${b.owner} · credit ${b.creditIndex+1}`)+'</li>').join('')+'</ul></details></article>').join('')));}
 const approvedNativeCreditId='native-eight-zohar';
 const approvedNativeCreditHTML="<article class=\"ck-project-credit\" data-project-credit=\"native-eight-zohar\"><p><a href=\"https://he.wikisource.org/wiki/זהר\">Hebrew Wikisource · זהר</a></p></article>";
 function checkProjectCreditDomain(d){
- const expectedIds=[approvedNativeCreditId,...bank.entries.map(e=>e.id),shimos.id],nodes=[...d.querySelectorAll('[data-project-credit]')],root=d.getElementById('ck-project-credit-bank');
+ const expectedIds=[approvedNativeCreditId,...bank.entries.map(e=>e.id),shimos.id,...(zevachim?[zevachim.id]:[])],nodes=[...d.querySelectorAll('[data-project-credit]')],root=d.getElementById('ck-project-credit-bank');
  assert.equal(new Set(expectedIds).size,expectedIds.length,'complete generated and separately approved credit identities');
  assert.deepEqual(nodes.map(n=>n.getAttribute('data-project-credit')),expectedIds,'complete ordered generated bank plus both individually approved supplements');
  const own=nodes[0],expected=documentFor('<main>'+approvedNativeCreditHTML+'</main>').querySelector('[data-project-credit]');
  assert.equal(own.closest('#ck-project-credit-bank'),root,'approved credit remains in the once-only project bank');
- assert.equal(own.innerHTML,expected.innerHTML,'complete approved native-eight credit text and link');shimos.check(d);return own;
+ assert.equal(own.innerHTML,expected.innerHTML,'complete approved native-eight credit text and link');shimos.check(d);if(zevachim)zevachim.check(d);return own;
 }
 function creditDomainControls(d){
  const n=checkProjectCreditDomain(d),id=n.getAttribute('data-project-credit');
@@ -56,7 +57,7 @@ function inventory(){
  const context={};vm.runInNewContext(main.slice(start,end)+';this.run=suppressSourceCredits',context);
  const sample=documentFor('<main><p>Source body</p><aside class="ck-source-qualification" data-daily-note="meaning">Meaning, reading, safety and uncertainty stay local.</aside><details class="ck-source-credits"><summary>Legal</summary>'+bank.entries[0].html+'</details><details class="ck-source-credits" data-other-credit-owner="owner">'+bank.entries[bank.entries.length-1].html+'</details></main>');
  const root=sample.querySelector('main'),clone=root.cloneNode(true);clone.querySelectorAll('.ck-source-credits').forEach(n=>n.remove());const expected=clone.innerHTML;context.run(root);assert.equal(root.innerHTML,expected);context.run(root);assert.equal(root.innerHTML,expected);
- return {projectNotices:bank.entries.length+2,generatedProjectNotices:bank.entries.length,approvedStandaloneProjectNotices:2,approvedCreditControls,shimosCreditControls,qualifiedNotices:bank.entries.filter(e=>e.bindings[0].kind==='qualified').length,otherNotices:bank.entries.filter(e=>e.bindings[0].kind==='other-layer').length,qualifiedBindings:daily.length,otherBindings:other.length,otherOwners:128,inputPins:Object.keys(bank.inputs).length,semantic,nonCreditDOMExact:true};
+ return {projectNotices:bank.entries.length+2+Number(!!zevachim),generatedProjectNotices:bank.entries.length,approvedStandaloneProjectNotices:2+Number(!!zevachim),approvedCreditControls,shimosCreditControls,zevachimCreditControls:zevachim?zevachim.controls(d):null,qualifiedNotices:bank.entries.filter(e=>e.bindings[0].kind==='qualified').length,otherNotices:bank.entries.filter(e=>e.bindings[0].kind==='other-layer').length,qualifiedBindings:daily.length,otherBindings:other.length,otherOwners:128,inputPins:Object.keys(bank.inputs).length,semantic,nonCreditDOMExact:true};
 }
 async function initializer(unavailable=false){
  const full=JSON.parse(read('public/reader/chok/schedule.json')),schedule={weeks:{'וירא':{slug:full.weeks['וירא'].slug,days:{'יום שלישי':full.weeks['וירא'].days['יום שלישי'],'יום שני':full.weeks['וירא'].days['יום שני'],'יום רביעי':full.weeks['וירא'].days['יום רביעי']}}}};

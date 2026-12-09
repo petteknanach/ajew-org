@@ -60,6 +60,33 @@
           }
         ]
       }
+    },
+    "zevachim118bAfterLinks": {
+      "parent": "linksAfterSupplement",
+      "paths": {
+        "public/chok.js": [
+          {
+            "atBefore": 130378,
+            "atAfter": 130378,
+            "before": "",
+            "after": "    \"שמות|יום חמישי\": {\"scheduled\":{\"masechet\":\"זבחים\",\"daf\":115,\"amud\":2},\"reference\":\"גמרא — זבחים דף קי״ח ע״ב\",\"gemara\":[\"כי אתא רב דימי אמר רבי בשלשה מקומות שרתה שכינה על ישראל בשילה ונוב וגבעון ובית עולמים ובכולן לא שרתה אלא בחלק בנימין שנאמר חופף עליו כל היום כל חפיפות לא יהו אלא בחלקו של בנימין\",\"כי אזיל אביי אמרה קמיה דרב יוסף אמר חד ברא הוה ליה לכייליל ולא מיתקן והכתיב ויטש (את) משכן שילה וכתיב וימאס באהל יוסף ובשבט אפרים לא בחר אמר רב אדא מאי קא קשיא ליה דלמא שכינה בחלק בנימין וסנהדרי גדולה בחלק יוסף מדמצינו בבית עולמים דשכינה בחלקו של בנימין וסנהדרין בחלק יהודה אמר ליה הכי השתא התם מיקרבן נחלות גבי הדדי הכא מי מקרבן הכא נמי מקרבן כדאמר רבי חמא בר׳ חנינא רצועה היתה יוצאת מחלקו של יהודה ונכנסת לחלקו של בנימין ובה היה מזבח בנוי והיה בנימין הצדיק מצטער עליה לבלעה ה״נ רצועה היתה יוצאת מחלקו של יוסף לחלקו של בנימין והיינו דכתיב תאנת שילה\",\"כתנאי חופף עליו זה מקדש ראשון כל היום זה מקדש שני ובין כתיפיו שכן אלו ימות המשיח רבי אומר חופף עליו זה העולם הזה כל היום אלו ימות המשיח ובין כתיפיו שכן זה העולם הבא\"],\"rashi\":[\"חד ברא הוה ליה לכייליל ולא מיתקן — נראה בעיני כי אביו של אביי כייליל שמו\",\"מי מקרבן — שילה וגבול נחלת בנימין\",\"תאנת שילה — על שהיה בנימין מתאונן עליה\",\"העולם הזה — כל מקום ששרתה שכינה ואף שילה ונוב וגבעון\"]},\n"
+          }
+        ],
+        "src/pages/reader/chok.astro": [
+          {
+            "atBefore": 7299,
+            "atAfter": 7299,
+            "before": "",
+            "after": "      <article id=\"ck-shimos-zevachim-credit\" class=\"ck-project-credit\" data-project-credit=\"shimos-zevachim-118b\">\n        <h3>זבחים ורש״י · Zevachim and Rashi</h3>\n        <p lang=\"he\" dir=\"rtl\">פרשת שמות, יום חמישי: דף קי״ח ע״ב, דפוס ראם, וילנה, תרמ״ד.</p>\n        <p lang=\"en\" dir=\"ltr\">Shimos, Thursday: 118b, manually transcribed from the Vilna Romm edition (1884).</p>\n        <p><a href=\"https://archive.org/details/talmud-bavli-shas-vilna_images\">Internet Archive scan</a> · <a href=\"https://creativecommons.org/publicdomain/mark/1.0/\">Public Domain Mark 1.0</a></p>\n      </article>\n"
+          },
+          {
+            "atBefore": 15995,
+            "atAfter": 16642,
+            "before": "<script is:inline src=\"/chok.js?v=fa9722605f4e56ddd939fd7c888c1b37d5f68848f423dd02a012387917420ca6\" integrity=\"sha384-JRLDeVU743QpRW6zpXQnDjdxBJdEqQpxi1PVuWh+sVjMv9D4Q1WOR43k5VaaZiJR\" crossorigin=\"anonymous\" defer></script>\n",
+            "after": "<script is:inline src=\"/chok.js?v=f507624f5006c1a0583f0407849fcd6e48fe6ce5313bff211685346b9e5c6476\" integrity=\"sha384-wh+CEsANI+S+0EtHP5DpAlE8Mkdzym7r7aZOM8HYufXtzKT6h4TZxM2ZsnMJAc9O\" crossorigin=\"anonymous\" defer></script>\n"
+          }
+        ]
+      }
     }
   },
   "phases": {
@@ -91,6 +118,16 @@
       "src/pages/reader/chok.astro": {
         "sha256": "3743692821cc79e7ee0c39376601b90a143c8d27c8123bd7f8bd379fce1c2795",
         "bytes": 49707
+      }
+    },
+    "zevachim118bAfterLinks": {
+      "public/chok.js": {
+        "bytes": 167785,
+        "sha256": "f507624f5006c1a0583f0407849fcd6e48fe6ce5313bff211685346b9e5c6476"
+      },
+      "src/pages/reader/chok.astro": {
+        "bytes": 50354,
+        "sha256": "14fcd62307cc58b193d3efbf12bcae3563e48ad7b4765024920b233e41b74250"
       }
     }
   },
