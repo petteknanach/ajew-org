@@ -33,6 +33,33 @@
           }
         ]
       }
+    },
+    "linksAfterSupplement": {
+      "parent": "supplement",
+      "paths": {
+        "public/chok.js": [
+          {
+            "atBefore": 120624,
+            "atAfter": 120624,
+            "before": "",
+            "after": "  function linkedZoharEditions(wk, day) {\n    switch (wk+'|'+day) {\n      case \"משפטים|יום חמישי\": return \"<details class=\\\"ck-layer ck-zohar-editions\\\" data-zohar-edition-day=\\\"משפטים|יום חמישי\\\"><summary><bdi lang=\\\"he\\\" dir=\\\"rtl\\\">נוסחי הקריאה לפי מהדורה</bdi> · Readings by edition</summary><p lang=\\\"he\\\" dir=\\\"rtl\\\">במפעל החק כתוב אעדי; בתורת אמת ובהידברות כתוב אעדו.</p><p lang=\\\"en\\\" dir=\\\"ltr\\\">Mifal Hachok reads אעדי; Torat Emet and Hidabroot read אעדו.</p><ul><li><a href=\\\"https://mifalhachok.org/file/download/3402#page=12\\\">Mifal Hachok — Thursday Zohar (PDF, pp. 12–13)</a></li><li><a href=\\\"https://www.toratemetfreeware.com/online/f_01671_part_7.html\\\">Torat Emet — Mishpatim (Thursday Zohar)</a></li><li><a href=\\\"https://www.hidabroot.org/article/1202517\\\">Hidabroot — Mishpatim Thursday</a></li></ul></details>\";\n      case \"ויקהל|יום שלישי\": return \"<details class=\\\"ck-layer ck-zohar-editions\\\" data-zohar-edition-day=\\\"ויקהל|יום שלישי\\\"><summary><bdi lang=\\\"he\\\" dir=\\\"rtl\\\">נוסחי הקריאה לפי מהדורה</bdi> · Readings by edition</summary><p lang=\\\"he\\\" dir=\\\"rtl\\\">במפעל החק עוברים מ־אוטיב וחדי לאתר אחרא היישר ל־וכמה דאיהו מברך. בתורת אמת ובהידברות מובא ביניהם קטע על סעודות שבת ובו נוסח חלופי בסוגריים על בועז.</p><p lang=\\\"en\\\" dir=\\\"ltr\\\">Mifal Hachok’s shorter reading goes directly from אוטיב וחדי לאתר אחרא to וכמה דאיהו מברך. Torat Emet and Hidabroot include the intervening passage on the Shabbos meals and a parenthetical alternate reading about Boaz.</p><ul><li><a href=\\\"https://mifalhachok.org/file/download/3421#page=11\\\">Shorter: Mifal Hachok — Tuesday Zohar (PDF, pp. 11–13)</a></li><li><a href=\\\"https://www.toratemetfreeware.com/online/f_01728_part_11.html\\\">Longer: Torat Emet — Vayakhel (Tuesday Zohar)</a></li><li><a href=\\\"https://www.hidabroot.org/article/1203856\\\">Longer: Hidabroot — Vayakhel Tuesday</a></li></ul></details>\";\n      default: return '';\n    }\n  }\n"
+          },
+          {
+            "atBefore": 148512,
+            "atAfter": 150736,
+            "before": "          return zoharHTML(d.zohar, wk, dayE).then(function (html) { html = html || ''; if (!html) return; html = dayKavana('kabbala', d) + html + voiceBox(!qualifiedDailyHas(wk,dayE,'zohar') && !exactQualifiedZohar(wk,dayE) && !isLechTuesday(wk,dayE) && !isLechWednesday(wk,dayE) && !isLechThursday(wk,dayE) && dc && dc.kabbala, 'זוהר');\n",
+            "after": "          return zoharHTML(d.zohar, wk, dayE).then(function (html) { html = (html || '') + linkedZoharEditions(wk,dayE); if (!html) return; html = dayKavana('kabbala', d) + html + voiceBox(!qualifiedDailyHas(wk,dayE,'zohar') && !exactQualifiedZohar(wk,dayE) && !isLechTuesday(wk,dayE) && !isLechWednesday(wk,dayE) && !isLechThursday(wk,dayE) && dc && dc.kabbala, 'זוהר');\n"
+          }
+        ],
+        "src/pages/reader/chok.astro": [
+          {
+            "atBefore": 15995,
+            "atAfter": 15995,
+            "before": "<script is:inline src=\"/chok.js?v=6c019d537afe0dbffc02a72a9ad8222b08a4e410a8307656493c84437ed50542\" integrity=\"sha384-XsSV3DLpwd4scgw+PR8+z/cbj0SzWPbJPPuPyIqRYFwIjDtDV6KoKH6vxiujzxZY\" crossorigin=\"anonymous\" defer></script>\n",
+            "after": "<script is:inline src=\"/chok.js?v=fa9722605f4e56ddd939fd7c888c1b37d5f68848f423dd02a012387917420ca6\" integrity=\"sha384-JRLDeVU743QpRW6zpXQnDjdxBJdEqQpxi1PVuWh+sVjMv9D4Q1WOR43k5VaaZiJR\" crossorigin=\"anonymous\" defer></script>\n"
+          }
+        ]
+      }
     }
   },
   "phases": {
@@ -53,6 +80,16 @@
       },
       "src/pages/reader/chok.astro": {
         "sha256": "a489570e7ed3583d143d0f31dd7f8886d496539fd4e742b8585f97f7d524b0a7",
+        "bytes": 49707
+      }
+    },
+    "linksAfterSupplement": {
+      "public/chok.js": {
+        "sha256": "fa9722605f4e56ddd939fd7c888c1b37d5f68848f423dd02a012387917420ca6",
+        "bytes": 165631
+      },
+      "src/pages/reader/chok.astro": {
+        "sha256": "3743692821cc79e7ee0c39376601b90a143c8d27c8123bd7f8bd379fce1c2795",
         "bytes": 49707
       }
     }
