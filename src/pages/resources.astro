@@ -193,8 +193,8 @@ const jsonLd = {
     .resource-page { padding: .75rem .75rem 5.5rem; }
     .campaign-banner { max-width: 390px; margin: 0 auto 1rem; border-radius: 14px; }
     .resource-hero { border-radius: 16px; padding: 1.6rem .9rem; }
-    .jump-nav { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding-bottom: .35rem; scroll-snap-type: x proximity; }
-    .jump-nav a { flex: 0 0 auto; scroll-snap-align: start; }
+    .jump-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; max-width: 100%; }
+    .jump-nav a:focus-visible { outline: 2px solid #f4d77a; outline-offset: 2px; }
     .resource-grid { grid-template-columns: 1fr; }
     .resource-card { padding: .9rem; grid-template-columns: 2.2rem 1fr auto; }
   }
