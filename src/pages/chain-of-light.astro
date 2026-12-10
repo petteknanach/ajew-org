@@ -712,13 +712,16 @@ if (part2Index && part2Index.torahs) {
       // Chain
       const chainEl = document.getElementById('colChain');
       const noConns = document.getElementById('colNoConns');
+      noConns.style.display = conns.length ? 'none' : '';
+      // Update URL
+      history.replaceState(null, '', '/chain-of-light?part=' + part + '&torah=' + torah);
 
-      if (conns.length === 0) {
+      // Keep the legacy fallback for unlisted selections, without sharing them.
+      if (!meta && conns.length === 0) {
         chainEl.innerHTML = '';
-        noConns.style.display = '';
+        document.getElementById('colShareBar')?.remove();
         return;
       }
-      noConns.style.display = 'none';
 
       // Group by type
       const grouped = {};
@@ -752,9 +755,6 @@ if (part2Index && part2Index.torahs) {
 
       // Scroll to chain area
       document.getElementById('colChainArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-      // Update URL
-      history.replaceState(null, '', '/chain-of-light?part=' + part + '&torah=' + torah);
 
       // Add share button after source card
       var shareBar = document.getElementById('colShareBar');
