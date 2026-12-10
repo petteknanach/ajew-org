@@ -103,10 +103,8 @@ import healingData from '../../public/healing-words.json';
       detail.hidden = true;
       grid.hidden = false;
       document.querySelectorAll('.hw-card').forEach(card => card.setAttribute('aria-expanded', 'false'));
-      if (selectedCard) selectedCard.focus({ preventScroll: true });
       updateCardProgress();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      history.replaceState(null, '', '/healing-words');
+      if (selectedCard) selectedCard.focus();
     }
     function showJourney(journeyId) {
       const journey = journeys.find(j => j.id === journeyId);
@@ -153,7 +151,6 @@ import healingData from '../../public/healing-words.json';
 
       updateJourneyProgress(journey);
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      history.replaceState(null, '', '/healing-words#' + journeyId);
     }
 
     function updateJourneyProgress(journey) {
@@ -166,10 +163,27 @@ import healingData from '../../public/healing-words.json';
     // --- Event Listeners ---
     document.querySelectorAll('.hw-card').forEach(card => {
       card.addEventListener('click', () => {
-        showJourney(card.dataset.journey);
+        const id = card.dataset.journey;
+        const url = new URL(location.href);
+        url.hash = id;
+        history.pushState({ healingWordsFromGrid: id }, '', url);
+        showJourney(id);
       });
     });
-    backBtn.addEventListener('click', showGrid);
+    backBtn.addEventListener('click', () => {
+      if (detail.hidden || backBtn.disabled) return;
+      if (selectedCard && history.state?.healingWordsFromGrid === selectedCard.dataset.journey) {
+        // Traversal is asynchronous; ignore repeat activation until popstate.
+        backBtn.disabled = true;
+        history.back();
+      } else {
+        // A shared link has no preceding journey-list entry to return to.
+        const url = new URL(location.href);
+        url.hash = '';
+        history.replaceState(history.state, '', url);
+        showGrid();
+      }
+    });
 
     document.getElementById('stepsList').addEventListener('click', (e) => {
       const btn = e.target.closest('.hw-step-check');
@@ -185,13 +199,15 @@ import healingData from '../../public/healing-words.json';
       if (journey) updateJourneyProgress(journey);
     });
 
-    // Handle hash on load
-    if (window.location.hash) {
-      const id = window.location.hash.slice(1);
-      if (journeys.find(j => j.id === id)) {
-        showJourney(id);
-      }
+    // Render the current entry on arrival or browser Back/Forward without rewriting it.
+    function renderLocation() {
+      backBtn.disabled = false;
+      const id = location.hash.slice(1);
+      if (journeys.some(j => j.id === id)) showJourney(id);
+      else showGrid();
     }
+    window.addEventListener('popstate', renderLocation);
+    renderLocation();
 
     // Share journey
     window.shareJourney = function(journeyId, journeyTitle) {
@@ -207,17 +223,6 @@ import healingData from '../../public/healing-words.json';
       }
     };
 
-    // Handle browser back
-    window.addEventListener('popstate', () => {
-      if (window.location.hash) {
-        const id = window.location.hash.slice(1);
-        if (journeys.find(j => j.id === id)) {
-          showJourney(id);
-          return;
-        }
-      }
-      showGrid();
-    });
   </script>
 
   <style>
