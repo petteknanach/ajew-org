@@ -197,6 +197,7 @@ const pageDesc = `${catalog.count.toLocaleString()} source-linked questions on R
   (() => {
     const API='/api/trivia';
     const $=(id)=>document.getElementById(id);
+    const setup={mode:'practice',level:'mixed',categories:['teachings']};
     const state={catalog:null,mode:'practice',level:'mixed',categories:['teachings'],length:20,questions:[],index:0,score:0,correct:0,streak:0,bestStreak:0,answers:[],sessionToken:null,timer:null,deadline:0,fiftyUsed:false,sound:true,daily:false};
     const categoryLabels={teachings:'Teachings',avodah:'Avodah',history:'Breslov History',personages:'Personages',nanach:'Na Nach & Saba',books:'Books & Sources'};
     const levelPoints={beginner:100,scholar:180,fire:300};
@@ -215,16 +216,15 @@ const pageDesc = `${catalog.count.toLocaleString()} source-linked questions on R
     function addLocalScore(row){const all=[...localScores(),row].sort((a,b)=>b.score-a.score).slice(0,50);localStorage.setItem('nanachTriviaScores',JSON.stringify(all))}
 
     document.querySelectorAll('.mode-card').forEach(b=>b.addEventListener('click',()=>{
-      document.querySelectorAll('.mode-card').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-checked',x===b?'true':'false')});state.mode=b.dataset.mode;$('nicknameField').hidden=state.mode!=='compete';$('roundLength').disabled=state.mode==='compete';if(state.mode==='compete'){$('roundLength').value='20';state.length=20}
+      document.querySelectorAll('.mode-card').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-checked',x===b?'true':'false')});setup.mode=b.dataset.mode;$('nicknameField').hidden=setup.mode!=='compete';$('roundLength').disabled=setup.mode==='compete';if(setup.mode==='compete')$('roundLength').value='20';
     }));
-    document.querySelectorAll('.category-card').forEach(b=>b.addEventListener('click',()=>{b.classList.toggle('selected');b.setAttribute('aria-pressed',b.classList.contains('selected')?'true':'false');state.categories=[...document.querySelectorAll('.category-card.selected')].map(x=>x.dataset.category)}));
-    $('selectAllCategories').addEventListener('click',()=>{document.querySelectorAll('.category-card').forEach(b=>{b.classList.add('selected');b.setAttribute('aria-pressed','true')});state.categories=[...document.querySelectorAll('.category-card')].map(x=>x.dataset.category)});
-    document.querySelectorAll('.difficulty-card').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.difficulty-card').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-checked',x===b?'true':'false')});state.level=b.dataset.level}));
+    document.querySelectorAll('.category-card').forEach(b=>b.addEventListener('click',()=>{b.classList.toggle('selected');b.setAttribute('aria-pressed',b.classList.contains('selected')?'true':'false');setup.categories=[...document.querySelectorAll('.category-card.selected')].map(x=>x.dataset.category)}));
+    $('selectAllCategories').addEventListener('click',()=>{document.querySelectorAll('.category-card').forEach(b=>{b.classList.add('selected');b.setAttribute('aria-pressed','true')});setup.categories=[...document.querySelectorAll('.category-card')].map(x=>x.dataset.category)});
+    document.querySelectorAll('.difficulty-card').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.difficulty-card').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-checked',x===b?'true':'false')});setup.level=b.dataset.level}));
     document.querySelectorAll('.board-tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.board-tabs button').forEach(x=>x.classList.toggle('active',x===b));loadBoard(b.dataset.board)}));
-    $('roundLength').addEventListener('change',e=>state.length=Number(e.target.value));
     $('soundToggle').addEventListener('change',e=>state.sound=e.target.checked);
     $('startButton').addEventListener('click',()=>startRound(false));
-    $('dailyButton').addEventListener('click',()=>{state.mode='practice';$('roundLength').disabled=false;document.querySelectorAll('.mode-card').forEach(x=>{const on=x.dataset.mode==='practice';x.classList.toggle('active',on);x.setAttribute('aria-checked',on?'true':'false')});$('nicknameField').hidden=true;startRound(true)});
+    $('dailyButton').addEventListener('click',()=>startRound(true));
     $('quitButton').addEventListener('click',()=>{if(confirm('Leave this round?'))showSetup()});
     $('nextButton').addEventListener('click',nextQuestion);
     $('newRoundButton').addEventListener('click',showSetup);
@@ -240,17 +240,22 @@ const pageDesc = `${catalog.count.toLocaleString()} source-linked questions on R
     function validateName(name){return /^[A-Za-z0-9 _-]{2,24}$/.test(name)}
     function eligible(){return state.catalog.questions.filter(q=>state.categories.includes(q.category)&&(state.level==='mixed'||q.level===state.level))}
     function chooseLocal(seed){
-      let pool=eligible(),seen=new Set(historyIds()),fresh=pool.filter(q=>!seen.has(q.id));if(fresh.length<state.length)fresh=pool;
+      const pool=eligible();
+      if(state.daily)return shuffle(pool,mulberry32(seed)).slice(0,state.length);
+      const seen=new Set(historyIds());let fresh=pool.filter(q=>!seen.has(q.id));if(fresh.length<state.length)fresh=pool;
       const rand=mulberry32(seed);return shuffle(fresh,rand).slice(0,state.length);
     }
     async function startRound(daily){
+      if($('startButton').disabled)return;
       $('setupError').textContent='';state.daily=daily;state.length=daily?10:Number($('roundLength').value);state.sound=$('soundToggle').checked;
-      if(daily){state.categories=['teachings','avodah','history','personages','nanach','books'];state.level='mixed';state.mode='practice'}
-      if(!state.categories.length){$('setupError').textContent='Choose at least one category.';return}
+      state.categories=[...setup.categories];
+      state.level=daily?'mixed':setup.level;state.mode=daily?'practice':setup.mode;
+      if(!daily&&!state.categories.length){$('setupError').textContent='Choose at least one category.';return}
       const nickname=$('nicknameInput').value.trim();if(state.mode==='compete'&&!validateName(nickname)){$('setupError').textContent='Choose a nickname with 2–24 letters, numbers, spaces, hyphens or underscores.';return}
-      $('startButton').disabled=true;$('startButton').firstChild.textContent='Gathering questions… ';
+      $('startButton').disabled=true;$('dailyButton').disabled=true;$('startButton').firstChild.textContent='Gathering questions… ';
       try{
         await loadCatalog();let qs=null;state.sessionToken=null;
+        if(daily)state.categories=Object.keys(state.catalog.categories);
         if(state.mode==='compete'){
           try{const r=await fetch(API+'/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname,categories:state.categories,level:state.level,length:state.length})});if(r.ok){const d=await r.json();state.sessionToken=d.token;const map=new Map(state.catalog.questions.map(q=>[q.id,q]));qs=d.questionIds.map(id=>map.get(id)).filter(Boolean)}}catch(e){}
           if(!qs||qs.length!==state.length){$('setupError').textContent='Competition server is temporarily unavailable; starting a local practice round.';state.mode='practice'}
@@ -260,7 +265,7 @@ const pageDesc = `${catalog.count.toLocaleString()} source-linked questions on R
         state.questions=qs;state.index=0;state.score=0;state.correct=0;state.streak=0;state.bestStreak=0;state.answers=[];state.fiftyUsed=false;
         remember(qs.map(q=>q.id));showGame();renderQuestion();
       }catch(e){$('setupError').textContent=e.message||'Could not start the round.'}
-      finally{$('startButton').disabled=false;$('startButton').firstChild.textContent='Light the Fire '}
+      finally{$('startButton').disabled=false;$('dailyButton').disabled=false;$('startButton').firstChild.textContent='Light the Fire '}
     }
     function showGame(){document.getElementById('yahrzeitCloseBtn')?.click();$('setupScreen').hidden=true;$('resultScreen').hidden=true;$('gameScreen').hidden=false;window.scrollTo({top:$('gameScreen').offsetTop-20,behavior:'smooth'})}
     function showSetup(){clearInterval(state.timer);$('gameScreen').hidden=true;$('resultScreen').hidden=true;$('setupScreen').hidden=false;loadBoard('all');window.scrollTo({top:0,behavior:'smooth'})}

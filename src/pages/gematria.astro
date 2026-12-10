@@ -222,7 +222,7 @@ import Layout from '../layouts/Layout.astro';
     const near = TERMS.filter(t=>t.he!==clean).map(t=>({...t,diff:Math.abs(valueFor(methodId,t.he)-val),value:valueFor(methodId,t.he)})).sort((a,b)=>a.diff-b.diff).slice(0,6);
     const items = exact.length ? exact.map(t=>`<button class="resonance exact" data-word="${t.he}"><b dir="rtl">${t.he}</b><span>${t.en}</span><em>= ${val.toLocaleString()}</em></button>`) : near.map(t=>`<button class="resonance" data-word="${t.he}"><b dir="rtl">${t.he}</b><span>${t.en}</span><em>${t.value.toLocaleString()} • Δ${t.diff}</em></button>`);
     $('resonances').innerHTML = (exact.length ? `<p class="match-note">${exact.length} exact connection${exact.length===1?'':'s'} in this method</p>` : '<p class="match-note">No exact match in the curated lexicon; nearest values:</p>') + items.join('');
-    document.querySelectorAll<HTMLButtonElement>('.resonance').forEach(b=>b.onclick=()=>{phraseInput.value=b.dataset.word||'';updateExplore();});
+    document.querySelectorAll<HTMLButtonElement>('.resonance').forEach(b=>b.onclick=()=>{phraseInput.value=b.dataset.word||'';updateExplore(true);});
   }
 
   function renderNumberLookup(number:number) {
@@ -237,14 +237,19 @@ import Layout from '../layouts/Layout.astro';
     $('letterCount').textContent=matches.length?`${matches.length} result${matches.length===1?'':'s'}`:'No listed result';
   }
 
-  function updateExplore(push=false) {
+  function updateExplore(syncUrl=false) {
     const text = phraseInput.value.trim();
+    if (syncUrl) {
+      const url = new URL(location.href);
+      if (text) url.searchParams.set('q', text);
+      else url.searchParams.delete('q');
+      if (url.href !== location.href) history.replaceState(history.state, '', url);
+    }
     if (!text) { results.hidden=true; $('languageBadge').textContent='Ready'; $('letterCount').textContent='0 letters'; return; }
     const numeric=/^\d+$/.test(text);
     results.hidden=false;
     if(numeric){
       renderNumberLookup(Number(text));
-      if(push){const u=new URL(location.href);u.searchParams.set('q',text);history.replaceState({},'',u);}
       return;
     }
     $('numberLookup').hidden=true;
@@ -256,7 +261,6 @@ import Layout from '../layouts/Layout.astro';
     $('normalizedPhrase').textContent=stripMarks(text);
     renderMethods(text); renderLetters(text); renderResonances(text);
     $<HTMLAnchorElement>('searchAjew').href=`/search-enhanced/?q=${encodeURIComponent(text)}`;
-    if(push){const u=new URL(location.href);u.searchParams.set('q',text);history.replaceState({},'',u);}
   }
 
   function renderBridge() {
