@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),{createHash}=require('node:crypto');
 const {documentFor}=require('./qualified-earlier-parsha-test-dom.cjs');
 const id='shimos-zevachim-118b',aid='ck-shimos-zevachim-credit';
 const hash=s=>createHash('sha256').update(s).digest('hex');
-const phases=new Set(['zevachim118bAfterLinks','shimosAll64ReviewedAidsAfterZevachim','shimosLivornoSourceOnlyAfter64','shimosLivornoBoundAidsAfterSourceOnly']);
+const phases=new Set(['zevachim118bAfterLinks','shimosAll64ReviewedAidsAfterZevachim','shimosLivornoSourceOnlyAfter64','shimosLivornoBoundAidsAfterSourceOnly','authoredMishnaGemaraPilotAfterLivorno']);
 const N=require('./chok-next-runtime-cohorts.cjs');
 const hrefs=['https://archive.org/details/talmud-bavli-shas-vilna_images','https://creativecommons.org/publicdomain/mark/1.0/'];
 function bind(main,template) {
