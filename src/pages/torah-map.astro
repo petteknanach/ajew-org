@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import topics from '../../public/data/torah-gps-topics.json';
 ---
 
 <Layout title="Torah Map — Visual Explorer" description="Interactive visual map of Torah teachings. 30 topics connected to 54 books. Explore the web of Jewish wisdom.">
@@ -12,8 +13,22 @@ import Layout from '../layouts/Layout.astro';
         <a href="/torah-gps" class="map-nav-link">🧭 Torah GPS</a>
       </nav>
     </div>
+    <details id="map-topic-list" class="map-topic-list">
+      <summary>Browse topics as links</summary>
+      <ul>
+        {Object.entries(topics).map(([id, topic]) => (
+          <li><a href={`/torah-gps/?topic=${encodeURIComponent(id)}`}>
+            {topic.en} <span lang="he" dir="rtl">{topic.he}</span>
+          </a></li>
+        ))}
+      </ul>
+    </details>
+    <noscript id="map-no-js">
+      <p>The map and Torah GPS topic results require JavaScript. <a href="/reader/">Browse the Reader’s books instead</a>.</p>
+    </noscript>
+    <p id="map-status" role="status" hidden></p>
     <div id="graph"></div>
-    <div class="map-legend">
+    <div id="map-legend" class="map-legend" hidden>
       <span class="legend-item"><span class="legend-dot" style="background:#c8a84b"></span> Topics</span>
       <span class="legend-item"><span class="legend-dot" style="background:#1e3a5f"></span> Books</span>
       <span class="legend-item">Drag nodes · Scroll to zoom · Click for Torah GPS</span>
@@ -21,27 +36,58 @@ import Layout from '../layouts/Layout.astro';
   </div>
 </Layout>
 
-<script src="https://d3js.org/d3.v7.min.js"></script>
 <script>
-  const width = document.getElementById('graph').clientWidth || 900;
-  const height = Math.min(window.innerHeight * 0.75, 700);
+  const graphRoot = document.getElementById('graph');
+  const status = document.getElementById('map-status');
+  const legend = document.getElementById('map-legend');
+  const list = document.querySelector<HTMLDetailsElement>('#map-topic-list');
+  function loadD3() {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = '/vendor/d3-7.9.2.min.js';
+      script.integrity = 'sha384-LxfWGZyh6PaLjBRPf7NWiEYs9Mn0UQ6ZmqbLLZhxlOBBNWF2a2K0Pfc5efkrNnhQ';
+      const fail = () => {
+        clearTimeout(timer);
+        script.remove();
+        reject(new Error('Map library unavailable'));
+      };
+      const timer = setTimeout(fail, 8000);
+      script.onload = () => {
+        if (!globalThis.d3 || globalThis.d3.version !== '7.9.2') return fail();
+        clearTimeout(timer);
+        resolve(globalThis.d3);
+      };
+      script.onerror = fail;
+      document.head.append(script);
+    });
+  }
+  async function loadGraph() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch('/data/torah-map-graph.json', { signal: controller.signal });
+      if (!response.ok) throw new Error('Graph unavailable');
+      return await response.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async function renderMap() {
+    status.hidden = false;
+    status.textContent = 'Loading interactive map…';
+    try {
+      const [d3, graph] = await Promise.all([loadD3(), loadGraph()]);
 
-  const svg = d3.select('#graph')
-    .append('svg')
-    .attr('width', width)
-    .attr('height', height);
+      const width = graphRoot.clientWidth || 900;
+      const height = Math.min(window.innerHeight * 0.75, 700);
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const svg = d3.select(graphRoot).append('svg')
+        .attr('width', width)
+        .attr('height', height);
+      const g = svg.append('g');
+      svg.call(d3.zoom().scaleExtent([0.3, 4])
+        .on('zoom', (event) => g.attr('transform', event.transform)));
 
-  const g = svg.append('g');
-
-  // Zoom
-  svg.call(d3.zoom()
-    .scaleExtent([0.3, 4])
-    .on('zoom', (event) => g.attr('transform', event.transform)));
-
-  // Load graph data
-  fetch('/data/torah-map-graph.json')
-    .then(r => r.json())
-    .then(graph => {
       const nodes = graph.nodes;
       const edges = graph.edges;
 
@@ -51,7 +97,7 @@ import Layout from '../layouts/Layout.astro';
         .range([5, 40]);
 
       // Force simulation
-      const simulation = d3.forceSimulation(nodes)
+      const simulation = d3.forceSimulation(nodes).stop()
         .force('link', d3.forceLink(edges).id(d => d.id).distance(d => 80 / Math.sqrt(d.weight || 1)))
         .force('charge', d3.forceManyBody().strength(-200))
         .force('center', d3.forceCenter(width / 2, height / 2))
@@ -70,11 +116,14 @@ import Layout from '../layouts/Layout.astro';
       const node = g.append('g')
         .selectAll('g')
         .data(nodes)
-        .join('g')
-        .call(d3.drag()
-          .on('start', (e, d) => { if (!e.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
-          .on('drag', (e, d) => { d.fx = e.x; d.fy = e.y; })
-          .on('end', (e, d) => { if (!e.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; }));
+        .join('g');
+      node.call(d3.drag()
+        .on('start', (e, d) => { if (!reduceMotion && !e.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+        .on('drag', (e, d) => {
+          d.fx = e.x; d.fy = e.y;
+          if (reduceMotion) { d.x = e.x; d.y = e.y; draw(); }
+        })
+        .on('end', (e, d) => { if (!reduceMotion && !e.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; }));
 
       // Circles
       node.append('circle')
@@ -106,12 +155,12 @@ import Layout from '../layouts/Layout.astro';
       // Click: go to Torah GPS for topic
       node.on('click', (e, d) => {
         if (d.type === 'topic') {
-          window.open(`/torah-gps?topic=${d.id.replace('topic:', '')}`, '_self');
+          window.location.assign(`/torah-gps/?topic=${encodeURIComponent(d.id.slice(6))}`);
         }
       });
 
       // Tick
-      simulation.on('tick', () => {
+      function draw() {
         link
           .attr('x1', d => d.source.x)
           .attr('y1', d => d.source.y)
@@ -119,11 +168,36 @@ import Layout from '../layouts/Layout.astro';
           .attr('y2', d => d.target.y);
 
         node.attr('transform', d => `translate(${d.x},${d.y})`);
-      });
-    });
+      }
+      if (reduceMotion) simulation.tick(300);
+      else simulation.on('tick', draw).restart();
+      draw();
+      status.hidden = true;
+      legend.hidden = false;
+    } catch {
+      graphRoot.replaceChildren();
+      status.textContent = 'Interactive map unavailable. You can still browse the topic links.';
+      list.open = true;
+    }
+  }
+  renderMap();
 </script>
 
 <style>
+  .map-topic-list { margin: 0 0 12px; }
+  .map-topic-list summary { cursor: pointer; width: fit-content; padding: 10px 0; }
+  .map-topic-list ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 4px 16px;
+    list-style: none;
+    padding: 0;
+    margin: 4px 0 10px;
+  }
+  .map-topic-list a { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 0.5em; min-height: 44px; text-decoration: underline; }
+  .map-topic-list :is(a, summary):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  #map-status { margin: 0.5em 0; }
+  .map-legend[hidden] { display: none; }
   .map-container {
     max-width: 1000px;
     margin: 0 auto;
