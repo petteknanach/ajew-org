@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import readerRoutes from '../data/torah-gps-reader-routes.json';
 ---
 
 <Layout title="Torah GPS - Find Teachings for What You're Going Through" description="Spiritual navigation through 248 sacred Jewish texts. Find Torah teachings for anxiety, faith, prayer, relationships, money, anger, and more. Rabbi Nachman of Breslov." breadcrumbs={[{name: "Home", url: "https://ajew.org"}, {name: "Torah GPS", url: "https://ajew.org/torah-gps"}]} jsonLd={{
@@ -476,7 +477,7 @@ import Layout from '../layouts/Layout.astro';
   }
 </style>
 
-<script is:inline>
+<script is:inline define:vars={{ readerRoutes }}>
 (function() {
   let gpsData = null;
   let currentTopic = null;
@@ -615,7 +616,7 @@ import Layout from '../layouts/Layout.astro';
 
     resultsGrid.innerHTML = `
       <div class="results-share-bar">
-        <button class="share-results-btn" onclick="shareGpsResults('${escHtml(topicId)}', '${escHtml(meta ? meta.en : topicId)}')">📤 Share</button>
+        <button type="button" class="share-results-btn">📤 Share</button>
         <a class="discuss-results-btn" href="/chat?topic=${encodeURIComponent('Torah GPS: ' + (meta ? meta.en : topicId))}" target="_blank">💬 Discuss in Chat</a>
       </div>
     ` + results.map((r, i) => {
@@ -628,41 +629,70 @@ import Layout from '../layouts/Layout.astro';
         ${r.he ? `<div class="card-he">${escHtml(r.he)}</div>` : ''}
         <div class="card-en">${escHtml(r.en)}</div>
         <div class="card-actions">
-          <a class="card-link" href="${escHtml(r.url)}">Read More &rarr;</a>
-          <button class="card-share-btn" onclick="shareGpsCard('${escHtml(bookName)}', '${escHtml(r.url)}')" title="Share this teaching" aria-label="Share this teaching">&#x1F517;</button>
+          ${teachingActions(r.url)}
         </div>
       </article>`;
     }).join('');
+
+    const shareButton = resultsGrid.querySelector('.share-results-btn');
+    const topicLabel = meta ? meta.en : topicId;
+    shareButton.addEventListener('click', () => {
+      const url = new URL('/torah-gps/', window.location.origin);
+      url.searchParams.set('topic', topicId);
+      shareGpsLink(shareButton, {
+        title: 'Torah GPS — ' + topicLabel,
+        text: 'Torah GPS: ' + topicLabel + ' — Find teachings for what you’re going through',
+        url: url.href,
+      }, '✓ Link Copied!');
+    });
 
     // Scroll to results
     resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  function shareGpsCard(bookTitle, readerUrl) {
-    const url = window.location.origin + readerUrl;
-    const text = bookTitle + ' — from Torah GPS on ajew.org';
-    if (navigator.share) {
-      navigator.share({ title: bookTitle, text: text, url: url }).catch(function(){});
-    } else {
-      navigator.clipboard.writeText(url).then(function() {
-        var btn = event.target.closest('.card-share-btn');
-        if (btn) { btn.textContent = '\u2713'; setTimeout(function() { btn.innerHTML = '\u{1F517}'; }, 2000); }
-      }).catch(function() { prompt('Copy this link:', url); });
-    }
+  function teachingActions(sourceAddress) {
+    // The catalog's legacy URL identifies the excerpt, not a public Reader page.
+    const route = Object.hasOwn(readerRoutes, sourceAddress) ? readerRoutes[sourceAddress] : null;
+    if (!route) return '<span class="card-link-unavailable">Reader link unavailable</span>';
+    return `<a class="card-link" href="${escHtml(route)}">Read More &rarr;</a>
+      <button type="button" class="card-share-btn" title="Share this teaching" aria-label="Share this teaching">&#x1F517;</button>`;
   }
 
-  function shareGpsResults(topicId, topicLabel) {
-    const url = window.location.origin + '/torah-gps?topic=' + encodeURIComponent(topicId);
-    const text = 'Torah GPS: ' + topicLabel + ' — Find teachings for what you\'re going through';
+  const shareFeedback = new WeakMap();
+  async function shareGpsLink(button, data, copiedLabel) {
     if (navigator.share) {
-      navigator.share({ title: 'Torah GPS — ' + topicLabel, text: text, url: url }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(url).then(() => {
-        const btn = document.querySelector('.share-results-btn');
-        if (btn) { btn.textContent = '✓ Link Copied!'; setTimeout(() => { btn.textContent = '📤 Share These Results'; }, 2000); }
-      }).catch(() => { prompt('Copy this link:', url); });
+      try { await navigator.share(data); } catch (error) {
+        if (error?.name !== 'AbortError') window.prompt('Copy this link:', data.url);
+      }
+      return;
     }
+    try {
+      await navigator.clipboard.writeText(data.url);
+    } catch {
+      window.prompt('Copy this link:', data.url);
+      return;
+    }
+    const previous = shareFeedback.get(button);
+    if (previous) clearTimeout(previous.timer);
+    const label = previous ? previous.label : button.textContent;
+    button.textContent = copiedLabel;
+    const timer = setTimeout(() => {
+      button.textContent = label;
+      shareFeedback.delete(button);
+    }, 2000);
+    shareFeedback.set(button, { label, timer });
   }
+
+  resultsGrid.addEventListener('click', (event) => {
+    const button = event.target.closest('.card-share-btn');
+    if (!button) return;
+    const card = button.closest('.result-card');
+    const url = card.querySelector('.card-link').href;
+    const title = card.querySelector('.card-ref')?.textContent.trim()
+      || card.querySelector('.card-book').textContent.trim()
+      || 'Torah GPS teaching';
+    shareGpsLink(button, { title, text: title + ' — from Torah GPS on ajew.org', url }, '✓');
+  });
 
   function buildRef(r) {
     const parts = [];
@@ -769,17 +799,17 @@ import Layout from '../layouts/Layout.astro';
     resultsCount.textContent = `${combined.length} teaching${combined.length !== 1 ? 's' : ''} found`;
 
     resultsGrid.innerHTML = combined.map((r, i) => {
-      const ref = buildRef(r);
+      const bookName = r.book || r.bookTitle || '';
+      const ref = r.title || buildRef(r);
       return `<article class="result-card" style="animation: fadeIn 0.3s ease ${i * 0.05}s both;">
         <div class="card-header">
-          <span class="card-book">${escHtml(r.bookTitle)}</span>
-          <span class="card-ref">${escHtml(ref)}</span>
+          <span class="card-book">${escHtml(bookName)}</span>
+          ${ref ? `<span class="card-ref">${escHtml(ref)}</span>` : ''}
         </div>
         ${r.he ? `<div class="card-he">${escHtml(r.he)}</div>` : ''}
         <div class="card-en">${escHtml(r.en)}</div>
         <div class="card-actions">
-          <a class="card-link" href="${escHtml(r.url)}">Read More &rarr;</a>
-          <button class="card-share-btn" onclick="shareGpsCard('${escHtml(r.bookTitle)}', '${escHtml(r.url)}')" title="Share this teaching" aria-label="Share this teaching">&#x1F517;</button>
+          ${teachingActions(r.url)}
         </div>
       </article>`;
     }).join('');
