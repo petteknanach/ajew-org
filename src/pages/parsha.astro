@@ -33,10 +33,13 @@ for (const [slug, data] of Object.entries(parshas)) {
   }
 }
 
-// Slug-to-English map for Hebcal matching
-const slugMap = {};
-for (const [slug, data] of Object.entries(parshas)) {
-  slugMap[data.en] = slug;
+// The reading starts at the opening verse in the existing portion inventory.
+const readerBooks = { bereishit: 'Genesis', shemos: 'Exodus', vayikra: 'Leviticus', bamidbar: 'Numbers', devarim: 'Deuteronomy' };
+function readingRoute(p) {
+  const ref = p.ref?.match(/^(.+) ([1-9]\d*):([1-9]\d*)-([1-9]\d*):([1-9]\d*)$/);
+  const book = readerBooks[p.book];
+  if (!ref || !book || (ref[1] === 'Deut.' ? 'Deuteronomy' : ref[1]) !== book || Number(ref[2]) !== p.ch?.[0] || Number(ref[4]) !== p.ch?.at(-1)) return null;
+  return { book, from: `${ref[2]}:${ref[3]}`, to: `${ref[4]}:${ref[5]}`, href: `/reader/tanach-${p.book}/1/${ref[2]}/#seg-${ref[3]}` };
 }
 
 const totalConnections = Object.values(parshas).reduce((s, p) => s + (p.totalConnections || 0), 0);
@@ -62,20 +65,22 @@ const totalConnections = Object.values(parshas).reduce((s, p) => s + (p.totalCon
       <!-- This week's parsha (loaded client-side) -->
       <div id="thisWeek" class="this-week-section" style="display:none;">
         <div class="this-week-card">
-          <span class="this-week-badge">This Week</span>
-          <div class="this-week-name">
-            <span class="tw-he" id="twHe"></span>
-            <span class="tw-en" id="twEn"></span>
-          </div>
-          <div class="this-week-meta">
-            <span id="twRef"></span>
-            <span id="twCount"></span>
-          </div>
-          <div class="this-week-actions">
-            <a id="twLink" href="#" class="tw-btn">View Teachings</a>
-            <a id="twRead" href="#" class="tw-btn tw-btn-alt">Read the Parsha</a>
-          </div>
+          <h2 class="this-week-badge">This Week</h2>
+          <div id="weeklyPortions"></div>
         </div>
+        <template id="weeklyPortion">
+          <div class="this-week-portion">
+            <div class="this-week-name">
+              <span class="tw-he" lang="he" dir="rtl"></span>
+              <span class="tw-en"></span>
+            </div>
+            <div class="this-week-meta"><span class="tw-ref"></span><span class="tw-count"></span></div>
+            <div class="this-week-actions">
+              <a class="tw-btn tw-teachings">View Teachings</a>
+              <a class="tw-btn tw-btn-alt tw-read">Read the Parsha</a>
+            </div>
+          </div>
+        </template>
       </div>
 
       <!-- All parshas by chumash -->
@@ -86,13 +91,18 @@ const totalConnections = Object.values(parshas).reduce((s, p) => s + (p.totalCon
             <span class="chumash-en">{chumash.en}</span>
           </div>
           <div class="parsha-grid">
-            {parshasByChumash[chumash.id].map(p => (
-              <a href={`/parsha/${p.slug}`} class="parsha-item" data-slug={p.slug}>
-                <span class="pi-he">{p.he}</span>
-                <span class="pi-en">{p.en}</span>
-                <span class="pi-count">{p.totalConnections} teachings</span>
-              </a>
-            ))}
+            {parshasByChumash[chumash.id].map(p => {
+              const reading = readingRoute(p);
+              return (
+                <a href={`/parsha/${p.slug}`} class="parsha-item" data-slug={p.slug}
+                  data-reading-book={reading?.book} data-reading-from={reading?.from} data-reading-to={reading?.to}
+                  data-reading-href={reading?.href} data-reading-ref={p.ref}>
+                  <span class="pi-he">{p.he}</span>
+                  <span class="pi-en">{p.en}</span>
+                  <span class="pi-count">{p.totalConnections} teachings</span>
+                </a>
+              );
+            })}
           </div>
         </div>
       ))}
@@ -100,80 +110,63 @@ const totalConnections = Object.values(parshas).reduce((s, p) => s + (p.totalCon
   </section>
 
   <script is:inline>
-  // Hebcal name -> slug mapping
-  const SLUG_MAP = JSON.parse(document.querySelector('[data-slugmap]')?.textContent || '{}');
+  (async function loadThisWeek() {
+    function weeklyPortionRows(torah, items) {
+      if (typeof torah !== 'string') return [];
+      // Hebcal uses commas and semicolons for additional readings and omits a
+      // repeated chapter number in a few single-chapter ranges.
+      const range = torah.split(/[;,]/, 1)[0].trim().match(/^(.+) ([1-9]\d*):([1-9]\d*)-(?:([1-9]\d*):)?([1-9]\d*)$/);
+      if (!range) return [];
+      const from = `${range[2]}:${range[3]}`;
+      const to = `${range[4] || range[2]}:${range[5]}`;
+      const starts = items.filter(item => item.dataset.readingBook === range[1] && item.dataset.readingFrom === from);
+      if (starts.length !== 1) return [];
+      const first = starts[0];
+      if (first.dataset.readingTo === to) return [first];
+      const pairs = new Map([['vayakhel','pekudei'], ['tazria','metzora'], ['acharei-mot','kedoshim'], ['behar','bechukotai'], ['chukat','balak'], ['matot','masei'], ['nitzavim','vayeilech']]);
+      const second = items[items.indexOf(first) + 1];
+      return second && second.dataset.slug === pairs.get(first.dataset.slug) && second.dataset.readingBook === range[1] && second.dataset.readingTo === to ? [first, second] : [];
+    }
 
-  // Name normalization for Hebcal -> our slugs
-  const NAME_TO_SLUG = {
-    'Bereishit': 'bereishit', 'Noach': 'noach', 'Lech-Lecha': 'lech-lecha',
-    'Vayera': 'vayeira', 'Vayeira': 'vayeira', 'Chayei Sara': 'chayei-sarah',
-    'Chayei Sarah': 'chayei-sarah', 'Toldot': 'toldot', 'Vayetzei': 'vayeitzei',
-    'Vayeitzei': 'vayeitzei', 'Vayishlach': 'vayishlach', 'Vayeshev': 'vayeishev',
-    'Vayeishev': 'vayeishev', 'Miketz': 'mikeitz', 'Mikeitz': 'mikeitz',
-    'Vayigash': 'vayigash', 'Vayechi': 'vayechi',
-    'Shemot': 'shemot', "Va'eira": 'vaeira', 'Vaera': 'vaeira', 'Bo': 'bo',
-    'Beshalach': 'beshalach', 'Yitro': 'yitro', 'Mishpatim': 'mishpatim',
-    'Terumah': 'terumah', 'Tetzaveh': 'tetzaveh', 'Ki Tisa': 'ki-tisa',
-    'Ki Tissa': 'ki-tisa', 'Vayakhel': 'vayakhel', 'Pekudei': 'pekudei',
-    'Vayikra': 'vayikra', 'Tzav': 'tzav', 'Shmini': 'shemini', 'Shemini': 'shemini',
-    'Tazria': 'tazria', 'Metzora': 'metzora', 'Achrei Mot': 'acharei-mot',
-    'Acharei Mot': 'acharei-mot', 'Kedoshim': 'kedoshim', 'Emor': 'emor',
-    'Behar': 'behar', 'Bechukotai': 'bechukotai',
-    'Bamidbar': 'bamidbar', 'Nasso': 'naso', 'Naso': 'naso',
-    "Beha'alotcha": 'behaalotcha', "Sh'lach": 'shelach', 'Shelach': 'shelach',
-    'Korach': 'korach', 'Chukat': 'chukat', 'Balak': 'balak',
-    'Pinchas': 'pinchas', 'Matot': 'matot', 'Masei': 'masei',
-    'Devarim': 'devarim', "Va'etchanan": 'vaetchanan', 'Vaetchanan': 'vaetchanan',
-    'Eikev': 'eikev', "Re'eh": 'reeh', 'Shoftim': 'shoftim',
-    'Ki Teitzei': 'ki-teitzei', 'Ki Tetze': 'ki-teitzei',
-    'Ki Tavo': 'ki-tavo', 'Nitzavim': 'nitzavim', 'Vayeilech': 'vayeilech',
-    "Ha'azinu": 'haazinu', 'Haazinu': 'haazinu',
-    "V'Zot HaBerachah": 'vezot-haberacha', "Vezot Haberacha": 'vezot-haberacha',
-  };
-
-  async function loadThisWeek() {
+    const section = document.getElementById('thisWeek');
+    const list = document.getElementById('weeklyPortions');
+    const template = document.getElementById('weeklyPortion');
+    const items = [...document.querySelectorAll('.parsha-page .parsha-item')];
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
     try {
-      const today = new Date();
-      const dateStr = today.toISOString().split('T')[0];
-      const res = await fetch(`https://www.hebcal.com/shabbat?cfg=json&geo=none&M=on&date=${dateStr}`);
+      const date = new Date().toISOString().split('T')[0];
+      const res = await fetch(`https://www.hebcal.com/shabbat?cfg=json&geo=none&M=on&date=${date}`, { signal: controller.signal });
+      if (!res.ok) return;
       const data = await res.json();
-      const parshaItem = data.items?.find(i => i.category === 'parashat');
-      if (!parshaItem) return;
-
-      const rawName = parshaItem.title.replace('Parashat ', '');
-      // Handle double parshas: "Matot-Masei" -> take first
-      const names = rawName.split('-').map(n => n.trim());
-      const slug = NAME_TO_SLUG[rawName] || NAME_TO_SLUG[names[0]] || rawName.toLowerCase().replace(/\s+/g, '-').replace(/'/g, '');
-
-      const el = document.querySelector(`[data-slug="${slug}"]`);
-      if (el) el.classList.add('this-week');
-
-      // Also handle double parshas - highlight both
-      if (names.length > 1) {
-        const slug2 = NAME_TO_SLUG[names[1]];
-        if (slug2) {
-          const el2 = document.querySelector(`[data-slug="${slug2}"]`);
-          if (el2) el2.classList.add('this-week');
-        }
-      }
-
-      // Show this week card
-      const section = document.getElementById('thisWeek');
-      const item = el || document.querySelector('.parsha-item');
-      if (!item) return;
-
-      document.getElementById('twHe').textContent = item.querySelector('.pi-he').textContent;
-      document.getElementById('twEn').textContent = 'Parashat ' + rawName;
-      document.getElementById('twRef').textContent = '';
-      document.getElementById('twCount').textContent = item.querySelector('.pi-count').textContent;
-      document.getElementById('twLink').href = '/parsha/' + slug;
-      // Read link
-      const readSlug = slug === 'bereishit' ? 'tanach-bereishit' : 'tanach-' + (slug.split('-')[0] === 'ki' || slug.split('-')[0] === 'chayei' || slug.split('-')[0] === 'lech' || slug.split('-')[0] === 'acharei' || slug.split('-')[0] === 'vezot' ? '' : '');
-      document.getElementById('twRead').href = '/parsha/' + slug;
+      const portions = Array.isArray(data.items) ? data.items.filter(i => i?.category === 'parashat') : [];
+      if (portions.length !== 1) return;
+      const selected = weeklyPortionRows(portions[0].leyning?.torah, items);
+      if (!selected.length) return;
+      const rows = selected.map(item => {
+        const row = template.content.firstElementChild.cloneNode(true);
+        const name = item.querySelector('.pi-en').textContent;
+        row.querySelector('.tw-he').textContent = item.querySelector('.pi-he').textContent;
+        row.querySelector('.tw-en').textContent = name;
+        row.querySelector('.tw-ref').textContent = item.dataset.readingRef;
+        row.querySelector('.tw-count').textContent = item.querySelector('.pi-count').textContent;
+        const teachings = row.querySelector('.tw-teachings');
+        teachings.href = item.href;
+        teachings.setAttribute('aria-label', `${teachings.textContent.trim()} for ${name}`);
+        const read = row.querySelector('.tw-read');
+        read.href = item.dataset.readingHref;
+        read.setAttribute('aria-label', `${read.textContent.trim()} for ${name}`);
+        return row;
+      });
+      list.replaceChildren(...rows);
+      selected.forEach(item => item.classList.add('this-week'));
       section.style.display = 'block';
-    } catch (e) { /* silently fail */ }
-  }
-  loadThisWeek();
+    } catch (_) {
+      // The complete portion directory remains available without calendar data.
+    } finally {
+      clearTimeout(timer);
+    }
+  })();
   </script>
 
   <style>
@@ -199,19 +192,9 @@ const totalConnections = Object.values(parshas).reduce((s, p) => s + (p.totalCon
       text-align: center;
       position: relative;
     }
-    .this-week-badge {
-      position: absolute;
-      top: 12px;
-      right: 16px;
-      background: #d69e2e;
-      color: #1a365d;
-      padding: 3px 12px;
-      border-radius: 12px;
-      font-size: 0.75em;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
+    .this-week-badge { font-size: 1rem; margin: 0 0 14px; }
+    .this-week-portion + .this-week-portion { border-top: 1px solid rgba(255,255,255,.55); margin-top: 20px; padding-top: 20px; }
+    .this-week-name { margin-bottom: 8px; }
     .tw-he { font-family: 'Frank Ruhl Libre', serif; font-size: 2.5em; display: block; margin-bottom: 4px; }
     .tw-en { font-size: 1.1em; display: block; opacity: 0.9; margin-bottom: 8px; }
     .this-week-meta { font-size: 0.85em; opacity: 0.7; margin-bottom: 16px; }
@@ -227,6 +210,8 @@ const totalConnections = Object.values(parshas).reduce((s, p) => s + (p.totalCon
       color: #1a365d;
     }
     .tw-btn-alt { background: rgba(255,255,255,0.15); color: white; }
+    .tw-btn { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; }
+    .tw-btn:focus-visible { outline: 2px solid white; outline-offset: 3px; }
 
     /* Chumash sections */
     .chumash-section { margin-bottom: 28px; }
