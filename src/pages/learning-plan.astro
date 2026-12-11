@@ -1,5 +1,38 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+// These filenames follow the Reader loaders. Keep a scheduled position even if
+// its source is missing, but do not offer a link to an empty Reader page.
+function range(book, p, first, last, sourcePattern, showPart = true) {
+  const unavailable = [];
+  for (let n = first; n <= last; n++) {
+    const source = sourcePattern.replace('{p}', String(p)).replace('{n}', String(n));
+    if (!existsSync(join(process.cwd(), 'public', 'reader', book, `${source}.json`))) unavailable.push(n);
+  }
+  return { p, first, last, base: `/reader/${book}/${p}/`, showPart, unavailable };
+}
+
+const singlePartLabels = new Set(['sichos-haran', 'meshivas-nefesh', 'sefer-hamidos', 'shivchay-haran']);
+const catalog = [
+  ["likutay-moharan", "likutay-moharan", "Likutay Moharan", [[1, 1, 285], [2, 1, 125]], "part-{p}/torah-{n}"],
+  ["kitzur-likutay-moharan", "kitzur-likutay-moharan", "Kitzur Likutay Moharan", [[1, 1, 289], [2, 1, 96]], "part-{p}/torah-{n}"],
+  ["sichos-haran", "sichos-haran", "Sichos HaRan", [[1, 1, 310]], "sicha-{n}"],
+  ["likutay-halachos", "likutay-halachos", "Likutay Halachos", [[1, 1, 55], [2, 1, 48], [3, 1, 80], [4, 1, 56], [5, 1, 86], [6, 1, 70], [7, 1, 103], [8, 1, 95]], "part-{p}/halacha-{n}"],
+  ["likutay-tefilos", "likutay-tefilos", "Likutay Tefilos", [[1, 0, 151], [2, 1, 59]], "part-{p}/prayer-{n}"],
+  ["likutay-eitzos", "likutay-eitzos", "Likutay Eitzos", [[1, 1, 65]], "topic-{n}"],
+  ["meshivas-nefesh", "meshivas-nefesh", "Meshivas Nefesh", [[1, 1, 183]], "section-{n}"],
+  ["sefer-hamidos", "sefer-hamidos", "Sefer HaMidos", [[1, 1, 108]], "topic-{n}"],
+  ["tanach-tehillim", "tanach-tehillim", "Tehillim", [[1, 1, 150]], "part-{p}/torah-{n}"],
+  ["ebay-hanachal", "ebay-hanachal", "Ebay HaNachal", [[1, 1, 121], [2, 1, 144]], "part-{p}/letter-{n}"],
+  ["shivchay-haran", "shivchay-haran", "Shivchay HaRan", [[1, 1, 63]], "section-{n}"],
+  ["hashtatfchus", "hashtatfchus-hanefesh", "Hashtatfchus HaNefesh", [[1, 1, 130]], "section-{n}"],
+];
+const books = catalog.map(([id, book, name, ranges, source]) => {
+  const parts = ranges.map(([p, first, last]) => range(book, p, first, last, source, !singlePartLabels.has(id)));
+  return { id, name, parts, total: parts.reduce((sum, part) => sum + part.last - part.first + 1, 0) };
+});
 ---
 
 <Layout title="Daily Learning Schedule Builder | ajew.org" description="Create a personalized daily Torah learning plan. Choose your books, set your pace, and track your progress through Breslov and Torah texts.">
@@ -60,10 +93,11 @@ import Layout from '../layouts/Layout.astro';
       gap: 8px;
       margin-bottom: 16px;
     }
-    .book-option {
+    .plan-page :global(.book-option) {
       display: flex;
       align-items: center;
       gap: 8px;
+      min-height: 44px;
       padding: 8px 12px;
       border: 1px solid #e0d6c2;
       border-radius: 8px;
@@ -72,10 +106,10 @@ import Layout from '../layouts/Layout.astro';
       font-size: 0.85em;
       transition: all 0.15s;
     }
-    .book-option:hover { border-color: #1a365d; }
-    .book-option.selected { border-color: #1a365d; background: #eef2f7; }
-    .book-option input { margin: 0; }
-    .book-pages { color: #888; font-size: 0.8em; }
+    .plan-page :global(.book-option:hover) { border-color: #1a365d; }
+    .plan-page :global(.book-option.selected) { border-color: #1a365d; background: #eef2f7; }
+    .plan-page :global(.book-option input) { margin: 0; }
+    .plan-page :global(.book-pages) { color: #888; font-size: 0.8em; }
 
     .pace-selector {
       display: flex;
@@ -107,13 +141,14 @@ import Layout from '../layouts/Layout.astro';
     .schedule { margin-top: 32px; }
     .schedule h2 { font-family: 'Frank Ruhl Libre', serif; font-size: 1.4em; color: #1a365d; margin: 0 0 8px; }
     .schedule-info { color: #666; font-size: 0.9em; margin-bottom: 16px; }
-    .schedule-table { width: 100%; border-collapse: collapse; }
-    .schedule-table th { background: #1a365d; color: white; padding: 10px 12px; text-align: left; font-size: 0.85em; }
-    .schedule-table td { padding: 8px 12px; border-bottom: 1px solid #e5e7eb; font-size: 0.85em; }
-    .schedule-table tr:nth-child(even) { background: #f9fafb; }
-    .schedule-table a { color: #1a365d; text-decoration: none; font-weight: 500; }
-    .schedule-table a:hover { text-decoration: underline; }
-    .today-row { background: #fef3c7 !important; font-weight: 600; }
+    .plan-page :global(.schedule-table) { width: 100%; border-collapse: collapse; }
+    .plan-page :global(.schedule-table th) { background: #1a365d; color: white; padding: 10px 12px; text-align: left; font-size: 0.85em; }
+    .plan-page :global(.schedule-table td) { padding: 8px 12px; border-bottom: 1px solid #e5e7eb; font-size: 0.85em; }
+    .plan-page :global(.schedule-table tr:nth-child(even)) { background: #f9fafb; }
+    .plan-page :global(.schedule-table a) { color: #1a365d; text-decoration: none; font-weight: 500; }
+    .plan-page :global(.schedule-table a:hover) { text-decoration: underline; }
+    .plan-page :global(.reading-unavailable) { color: #56565f; }
+    .plan-page :global(.today-row) { background: #fef3c7 !important; font-weight: 600; }
     .progress-bar { height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; margin-top: 8px; }
     .progress-fill { height: 100%; background: linear-gradient(90deg, #1a365d, #3b82f6); border-radius: 4px; transition: width 0.3s; }
     .save-btn { margin-top: 16px; padding: 10px 24px; background: #059669; color: white; border: none; border-radius: 8px; font-size: 0.9em; font-weight: 600; cursor: pointer; }
@@ -121,7 +156,7 @@ import Layout from '../layouts/Layout.astro';
     .reset-btn { margin-top: 16px; margin-left: 8px; padding: 10px 24px; background: #dc2626; color: white; border: none; border-radius: 8px; font-size: 0.9em; font-weight: 600; cursor: pointer; }
   </style>
 
-  <div class="plan-page">
+  <div class="plan-page" data-books={JSON.stringify(books)}>
     <div class="plan-header">
       <h1>Daily Learning Schedule</h1>
       <p>Choose a preset or build your own custom learning plan</p>
@@ -139,9 +174,9 @@ import Layout from '../layouts/Layout.astro';
         <div class="preset-duration">~450 days</div>
       </div>
       <div class="preset-card" onclick="selectPreset('tefilos-month')">
-        <div class="preset-name">Likutay Tefilos in 30 Days</div>
-        <div class="preset-desc">All 211 holy prayers of R' Nosson</div>
-        <div class="preset-duration">30 days (~7/day)</div>
+        <div class="preset-name">Likutay Tefilos in a Month</div>
+        <div class="preset-desc">211 readings: the introduction and prayers of R' Nosson</div>
+        <div class="preset-duration">31 days (7/day)</div>
       </div>
       <div class="preset-card" onclick="selectPreset('lh-year')">
         <div class="preset-name">Likutay Halachos in 1 Year</div>
@@ -187,20 +222,7 @@ import Layout from '../layouts/Layout.astro';
   </div>
 
   <script is:inline>
-    const BOOKS = [
-      { id: 'likutay-moharan', name: 'Likutay Moharan', parts: [{p:1,n:285,base:'/reader/likutay-moharan/1/'},{p:2,n:125,base:'/reader/likutay-moharan/2/'}], total: 410 },
-      { id: 'kitzur-likutay-moharan', name: 'Kitzur Likutay Moharan', parts: [{p:1,n:289,base:'/reader/kitzur-likutay-moharan/1/'},{p:2,n:96,base:'/reader/kitzur-likutay-moharan/2/'}], total: 385 },
-      { id: 'sichos-haran', name: 'Sichos HaRan', parts: [{p:0,n:310,base:'/reader/sichos-haran/sicha-',flat:true}], total: 310 },
-      { id: 'likutay-halachos', name: 'Likutay Halachos', parts: [1,2,3,4,5,6,7,8].map(p=>({p,n:[55,48,80,56,86,70,103,95][p-1],base:`/reader/likutay-halachos/${p}/`})), total: 593 },
-      { id: 'likutay-tefilos', name: 'Likutay Tefilos', parts: [{p:2,n:152,base:'/reader/likutay-tefilos/2/'},{p:3,n:59,base:'/reader/likutay-tefilos/3/'}], total: 211 },
-      { id: 'likutay-eitzos', name: 'Likutay Eitzos', parts: [{p:1,n:65,base:'/reader/likutay-eitzos/1/'}], total: 65 },
-      { id: 'meshivas-nefesh', name: 'Meshivas Nefesh', parts: [{p:0,n:183,base:'/reader/meshivas-nefesh/section-',flat:true}], total: 183 },
-      { id: 'sefer-hamidos', name: 'Sefer HaMidos', parts: [{p:0,n:108,base:'/reader/sefer-hamidos/topic-',flat:true}], total: 108 },
-      { id: 'tanach-tehillim', name: 'Tehillim', parts: [{p:1,n:150,base:'/reader/tanach-tehillim/1/'}], total: 150 },
-      { id: 'ebay-hanachal', name: 'Ebay HaNachal', parts: [{p:1,n:121,base:'/reader/ebay-hanachal/1/'},{p:2,n:144,base:'/reader/ebay-hanachal/2/'}], total: 265 },
-      { id: 'shivchay-haran', name: 'Shivchay HaRan', parts: [{p:0,n:63,base:'/reader/shivchay-haran/section-',flat:true}], total: 63 },
-      { id: 'hashtatfchus', name: 'Hashtatfchus HaNefesh', parts: [{p:1,n:130,base:'/reader/hashtatfchus-hanefesh/1/'}], total: 130 },
-    ];
+    const BOOKS = JSON.parse(document.querySelector('.plan-page').dataset.books);
 
     const PRESETS = {
       'lm-year': { books: ['likutay-moharan'], pace: 2 },
@@ -214,18 +236,20 @@ import Layout from '../layouts/Layout.astro';
     let selectedBooks = new Set();
 
     function initBookSelector() {
-      document.getElementById('bookSelector').innerHTML = BOOKS.map(b => `
-        <label class="book-option" data-id="${b.id}" onclick="toggleBook('${b.id}',this)">
+      const selector = document.getElementById('bookSelector');
+      selector.innerHTML = BOOKS.map(b => `
+        <label class="book-option" data-id="${b.id}">
           <input type="checkbox" value="${b.id}">
           <span>${b.name}</span>
           <span class="book-pages">(${b.total})</span>
         </label>
       `).join('');
-    }
-
-    function toggleBook(id, el) {
-      if (selectedBooks.has(id)) { selectedBooks.delete(id); el.classList.remove('selected'); el.querySelector('input').checked = false; }
-      else { selectedBooks.add(id); el.classList.add('selected'); el.querySelector('input').checked = true; }
+      selector.addEventListener('change', ({ target }) => {
+        if (!target.matches('input[type="checkbox"]')) return;
+        if (target.checked) selectedBooks.add(target.value);
+        else selectedBooks.delete(target.value);
+        target.closest('.book-option').classList.toggle('selected', target.checked);
+      });
     }
 
     function selectPreset(key) {
@@ -250,11 +274,10 @@ import Layout from '../layouts/Layout.astro';
       const allItems = [];
       for (const book of books) {
         for (const part of book.parts) {
-          for (let i = 1; i <= part.n; i++) {
+          for (let i = part.first; i <= part.last; i++) {
             allItems.push({
-              book: book.name,
-              label: `${book.name}${part.p ? ' Pt'+part.p : ''} #${i}`,
-              url: part.flat ? `${part.base}${i}` : `${part.base}${i}`,
+              label: i === 0 ? `${book.name} Pt1 — Introduction` : `${book.name}${part.showPart ? ' Pt'+part.p : ''} #${i}`,
+              url: part.unavailable.includes(i) ? null : `${part.base}${i}/`,
             });
           }
         }
@@ -282,7 +305,9 @@ import Layout from '../layouts/Layout.astro';
         const isToday = d === completedDays;
         const startIdx = d * pace;
         const dayItems = allItems.slice(startIdx, Math.min(startIdx + pace, allItems.length));
-        const links = dayItems.map(item => `<a href="${item.url}">${item.label}</a>`).join(', ');
+        const links = dayItems.map(item => item.url
+          ? `<a href="${item.url}">${item.label}</a>`
+          : `<span class="reading-unavailable">${item.label} (Reader link unavailable)</span>`).join(', ');
         html += `<tr class="${isToday ? 'today-row' : ''}"><td>Day ${d + 1}</td><td>${dateStr}${isToday ? ' (TODAY)' : ''}</td><td>${links || 'Complete!'}</td></tr>`;
       }
       html += '</tbody></table>';

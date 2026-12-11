@@ -71,9 +71,10 @@ const totalMinutes = Math.round(totalDuration / 60);
     <!-- Cards Grid -->
     <section class="saba-grid-section">
       <div class="container">
+        <p id="saba-share-status" class="sr-only" role="status"></p>
         <div class="saba-grid" id="sabaGrid">
           {manifest.map((clip: any) => (
-            <div class="saba-card" data-id={clip.id} data-text={clip.text} data-file={clip.file} data-duration={clip.duration}>
+            <div class="saba-card" id={`saba-clip-${clip.id}`} data-id={clip.id} data-text={clip.text} data-file={clip.file} data-duration={clip.duration}>
               <div class="card-text" dir="rtl">{clip.text}</div>
               <div class="card-bottom">
                 <button class="card-play-btn" aria-label={`Play clip ${clip.id}`}>
@@ -143,6 +144,35 @@ const totalMinutes = Math.round(totalDuration / 60);
       });
     }
 
+    const copyTimers = new WeakMap();
+    const shareStatus = document.getElementById('saba-share-status');
+
+    async function shareClip(card, button) {
+      const url = new URL('/saba-says/', window.location.origin);
+      url.hash = card.id;
+      const text = card.dataset.text;
+      const title = 'Saba Says';
+      shareStatus.textContent = '';
+      try {
+        if (typeof navigator.share === 'function') {
+          await navigator.share({ title, text, url: url.href });
+          return;
+        }
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+      }
+      const copyText = text + '\n\n' + url.href;
+      try {
+        await navigator.clipboard.writeText(copyText);
+        shareStatus.textContent = `Copied link for clip ${card.dataset.id}`;
+        clearTimeout(copyTimers.get(button));
+        button.classList.add('copied');
+        copyTimers.set(button, setTimeout(() => button.classList.remove('copied'), 1500));
+      } catch {
+        window.prompt('Copy the clip link:', url.href);
+      }
+    }
+
     // Card play buttons
     allCards.forEach(function(card) {
       var playBtn = card.querySelector('.card-play-btn');
@@ -154,24 +184,8 @@ const totalMinutes = Math.round(totalDuration / 60);
         if (audio.paused === false) logPlay(card.dataset.id, card.dataset.text);
       });
 
-      // Share
-      card.querySelector('.card-share-btn').addEventListener('click', function() {
-        var text = card.dataset.text;
-        var shareData = {
-          title: 'Saba Says',
-          text: text + '\n\nListen at ajew.org/saba-says',
-          url: 'https://ajew.org/saba-says'
-        };
-        if (navigator.share) {
-          navigator.share(shareData).catch(function(){});
-        } else {
-          navigator.clipboard.writeText(text + '\n\najew.org/saba-says').then(function() {
-            var btn = card.querySelector('.card-share-btn');
-            btn.classList.add('copied');
-            setTimeout(function() { btn.classList.remove('copied'); }, 1500);
-          }).catch(function(){});
-        }
-      });
+      const shareBtn = card.querySelector('.card-share-btn');
+      shareBtn.addEventListener('click', () => shareClip(card, shareBtn));
 
       // Progress tracking
       audio.addEventListener('timeupdate', function() {
@@ -237,8 +251,8 @@ const totalMinutes = Math.round(totalDuration / 60);
 
     // Search
     var searchInput = document.getElementById('searchInput');
-    searchInput.addEventListener('input', function() {
-      var q = this.value.trim().toLowerCase();
+    function filterClips() {
+      var q = searchInput.value.trim().toLowerCase();
       var visible = 0;
       allCards.forEach(function(card) {
         var text = card.dataset.text.toLowerCase();
@@ -251,6 +265,17 @@ const totalMinutes = Math.round(totalDuration / 60);
       });
       document.getElementById('clipCount').textContent = visible + ' clips';
       document.getElementById('noResults').style.display = visible === 0 ? '' : 'none';
+    }
+    searchInput.addEventListener('input', filterClips);
+
+    // A fragment opened while a search is active may name a hidden card.
+    // Recover only an exact clip target; never autoplay on a link arrival.
+    window.addEventListener('hashchange', () => {
+      const target = document.getElementById(location.hash.slice(1));
+      if (!target || !target.classList.contains('saba-card') || target.style.display !== 'none') return;
+      searchInput.value = '';
+      filterClips();
+      target.scrollIntoView({ block: 'start' });
     });
 
     // Shuffle
@@ -615,6 +640,21 @@ const totalMinutes = Math.round(totalDuration / 60);
     min-width: 2.5rem;
     text-align: center;
   }
+
+  #saba-share-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .saba-card[id] { scroll-margin-top: 7rem; }
+  .saba-card:target { outline: 2px solid var(--saba-gold-light); outline-offset: 3px; }
 
   .card-share-btn {
     width: 32px;
