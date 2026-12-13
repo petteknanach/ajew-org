@@ -9,7 +9,7 @@ export function getStaticPaths() {
   const paths = [];
   for (const entry of manifest.entries || []) {
     for (const img of entry.images || []) {
-      const slug = path.basename(img.path || img.archive_filename || '').replace(/\.[^.]+$/, '');
+      const slug = img.share_slug || path.basename(img.path || img.archive_filename || '').replace(/\.[^.]+$/, '');
       if (!slug) continue;
       paths.push({ params: { slug }, props: { entry, img, slug } });
     }
