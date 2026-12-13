@@ -13,7 +13,7 @@ const pesachTopics = [
       { book: 'otzar-hayirah', part: 1, torah: 22, title: 'Pesach, Sefira & Shavuos', snippet: 'On the night of Pesach the light of Ein Sof shines with a great light, and through this the Redemption was...' },
       { book: 'otzar-hayirah', part: 1, torah: 25, title: 'Pesach — Completion', snippet: 'After the first day of Pesach, one must draw close to Hashem gradually and in measure...' },
       { book: 'likutay-moharan', part: 1, torah: 21, title: 'LM I:21', snippet: 'The essential redemption depends on Torah learning, for Torah is the root of all deliverances.' },
-      { book: 'likutay-moharan', part: 2, torah: 4, title: 'LM II:4 - Tiku', snippet: 'Know that a person must cross a very narrow bridge — the main thing is not to fear at all.' },
+      { book: 'likutay-moharan', part: 2, torah: 48, readerHref: '/reader/likutay-moharan/2/48/#seg-2', title: 'Likutay Moharan II:48', snippet: 'Know that a person must cross a very narrow bridge — the main thing is not to fear at all.' },
       { book: 'meshivas-nefesh', part: 1, torah: 1, title: 'Meshivas Nefesh', snippet: 'Hashem always helps — there is always hope, always a path back. Never give up!' },
     ]
   },
@@ -154,7 +154,7 @@ const pesachTopics = [
                         <span class="teaching-read source-locator-note">Exact Reader link unavailable for this passage.</span>
                       </div>
                     ) : (
-                    <a href={`/reader/${teaching.book}/${teaching.part ? 'part-' + teaching.part : ''}/${teaching.torah ? 'torah-' + teaching.torah : ''}`} class="teaching-link">
+                    <a href={teaching.readerHref ?? `/reader/${teaching.book}/${teaching.part ? 'part-' + teaching.part : ''}/${teaching.torah ? 'torah-' + teaching.torah : ''}`} class="teaching-link">
                       <span class="teaching-title">{teaching.title}</span>
                       <span class="teaching-snippet">{teaching.snippet}</span>
                       <span class="teaching-read">Read in Reader</span>
