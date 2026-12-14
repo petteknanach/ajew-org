@@ -1,0 +1,31 @@
+---
+const externalVolumes = [
+  { volume: 7, hebrew: 'כרך ז׳', href: 'https://www.breslev.info/shishak/%D7%A9%D7%99%D7%97%20%D7%A9%D7%A8%D7%A4%D7%99%20%D7%A7%D7%95%D7%93%D7%A9%20%D7%91%D7%A8%D7%A1%D7%9C%D7%91%20-%20%D7%96%20%20%28%D7%A6%D7%99%D7%9C%D7%95%D7%9D%20%D7%9E%D7%94%D7%93%D7%95%D7%A8%D7%AA%20%D7%94%D7%93%D7%A4%D7%95%D7%A1%29.pdf' },
+  { volume: 8, hebrew: 'כרך ח׳', href: 'https://www.breslev.info/shishak/%D7%A9%D7%99%D7%97%20%D7%A9%D7%A8%D7%A4%D7%99%20%D7%A7%D7%95%D7%93%D7%A9%20%D7%91%D7%A8%D7%A1%D7%9C%D7%91%20-%20%D7%97%20%20%28%D7%A6%D7%99%D7%9C%D7%95%D7%9D%20%D7%9E%D7%94%D7%93%D7%95%D7%A8%D7%AA%20%D7%94%D7%93%D7%A4%D7%95%D7%A1%29.pdf' },
+];
+---
+<nav class="ssk-external-volumes" aria-label="Siach Sarfay Kodesh external volumes">
+  <p>Hosted by Breslev.info · <span lang="he" dir="rtl">קובצי PDF באתר חיצוני</span></p>
+  <ul>
+    {externalVolumes.map(({ volume, hebrew, href }) => (
+      <li>
+        <a class="ssk-external-pdf" href={href} rel="external">
+          <span>Volume {volume} — External PDF</span>
+          <span lang="he" dir="rtl">{hebrew}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+<style>
+  .ssk-external-volumes { margin: 12px 0 0; padding: 0 0 12px; }
+  .ssk-external-volumes p { margin: 0 0 6px; }
+  .ssk-external-volumes ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .ssk-external-volumes a.ssk-external-pdf {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    min-height: 44px; padding: 4px 10px; border: 1px solid currentColor;
+    border-radius: 8px; color: inherit; text-decoration: underline;
+    text-underline-offset: 0.2em; overflow-wrap: anywhere;
+  }
+  .ssk-external-volumes a.ssk-external-pdf:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+</style>

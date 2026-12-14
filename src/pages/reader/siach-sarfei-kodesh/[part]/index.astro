@@ -1,6 +1,7 @@
 ---
 import Layout from '../../../../layouts/Layout.astro';
 import ReaderDirectory from '../../../../components/ReaderDirectory.astro';
+import SiachSarfayExternalVolumes from '../../../../components/SiachSarfayExternalVolumes.astro';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -40,6 +41,7 @@ const volumes = series.parts.filter((volume) => Number.isSafeInteger(volume.part
       ))}
     </ul>
   </nav>
+  <div class="ssk-external-area"><SiachSarfayExternalVolumes /></div>
   <ReaderDirectory
     title="Siach Sarfei Kodesh"
     hebrewTitle="שיח שרפי קודש"
@@ -51,6 +53,7 @@ const volumes = series.parts.filter((volume) => Number.isSafeInteger(volume.part
 </Layout>
 
 <style>
+  .ssk-external-area { max-width: 1180px; margin: 0 auto; padding: 0 18px; }
   .ssk-volumes {
     max-width: 1180px;
     margin: 24px auto 0;

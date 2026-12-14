@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import '../../styles/reader-index.css';
+import SiachSarfayExternalVolumes from '../../components/SiachSarfayExternalVolumes.astro';
 
 // Load master catalog and all book indexes
 import fs from 'node:fs';
@@ -686,6 +687,7 @@ const directorySchema = {
                   </span>
                   <span class="book-directory-count">{row.totalPages}</span>
                 </a>
+                {book.id === 'siach-sarfei-kodesh' && <SiachSarfayExternalVolumes />}
               </li>
             );
           })}
