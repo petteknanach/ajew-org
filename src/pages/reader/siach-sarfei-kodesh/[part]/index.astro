@@ -24,8 +24,22 @@ try {
 } catch (e) { console.error(e); }
 
 const totalSections = indexData?.torahs?.length || 0;
+const series = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public/reader/siach-sarfei-kodesh/index.json'), 'utf8'));
+const volumes = series.parts.filter((volume) => Number.isSafeInteger(volume.part) && volume.part > 0 && volume.totalTorahs > 0);
 ---
 <Layout title={`${indexData?.title || "Siach Sarfei Kodesh"} — Part ${partNum} Index`} description={`Beautiful directory for Siach Sarfei Kodesh, part ${partNum}.`}>
+  <nav class="ssk-volumes" aria-label="Siach Sarfay Kodesh volumes">
+    <p><strong>Choose a volume</strong> · <span lang="he" dir="rtl">בחירת כרך</span></p>
+    <ul>
+      {volumes.map((volume) => (
+        <li>
+          <a href={`/reader/siach-sarfei-kodesh/${volume.part}/`} aria-current={volume.part === partNum ? 'page' : undefined}>
+            Volume {volume.part}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
   <ReaderDirectory
     title="Siach Sarfei Kodesh"
     hebrewTitle="שיח שרפי קודש"
@@ -35,3 +49,40 @@ const totalSections = indexData?.torahs?.length || 0;
     hrefBase={`/reader/siach-sarfei-kodesh/${partNum}/`}
   />
 </Layout>
+
+<style>
+  .ssk-volumes {
+    max-width: 1180px;
+    margin: 24px auto 0;
+    padding: 0 18px;
+  }
+  .ssk-volumes p {
+    margin: 0 0 8px;
+  }
+  .ssk-volumes ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .ssk-volumes a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+  .ssk-volumes a[aria-current='page'] {
+    font-weight: 700;
+    border-width: 2px;
+  }
+  .ssk-volumes a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+</style>
