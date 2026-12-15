@@ -117,8 +117,12 @@ test('absent document/anchor, invalid clock and API error are harmless and clean
 const tools = source.match(/<section class="tools">([\s\S]*?)<\/section>/)?.[1] ?? '';
 const grid = tools.match(/<div class="tools-grid">([\s\S]*?)\n    <\/div>/)?.[1] ?? '';
 const anchors = [...grid.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)].map(m => m[0]);
-test('source integration: eight primary tiles, seven original fields and safe no-JS fallback', () => {
-  assert.equal(anchors.length, 8);
+test('source integration: nine primary tiles, eight permanent links and safe no-JS fallback', () => {
+  assert.equal(anchors.length, 9);
+  assert.equal(anchors[0], `<a href="/name-overlay/" class="tool">
+        <span class="tool-icon" aria-hidden="true">✦</span>
+        <div><span class="tool-label">Divine Name Overlay</span><span class="tool-he" lang="he" dir="rtl">שם לנגד העיניים</span></div>
+      </a>`);
   const original = [
     ['/daily-study', '📅', 'Daily Study', 'לימוד יומי', 'tool'],
     ['/torah-gps', '🧭', 'Torah GPS', 'תורה GPS', 'tool'],
@@ -128,13 +132,13 @@ test('source integration: eight primary tiles, seven original fields and safe no
     ['/parsha', '📜', 'Parsha', 'פרשת שבוע', 'tool'],
     ['/reader/tikkun', '📖', 'Tikun Korim · Shnayim Mikra', 'תיקון קריאה · שניים מקרא ואחד תרגום', 'tool'],
   ];
-  original.forEach(([href, icon, label, he, cls], i) => assert.equal(anchors[i], `<a href="${href}" class="${cls}">\n        <span class="tool-icon">${icon}</span>\n        <div><span class="tool-label">${label}</span><span class="tool-he" lang="he" dir="rtl">${he}</span></div>\n      </a>`));
-  assert.match(anchors[7], /^<a href="\/resources" class="tool" id="home-seasonal-shortcut">/);
-  assert.match(anchors[7], /<span class="tool-icon">✨<\/span>/);
-  assert.match(anchors[7], /<span class="tool-label">All Resources<\/span><span class="tool-he" lang="he" dir="rtl">כל האוצרות<\/span>/);
+  original.forEach(([href, icon, label, he, cls], i) => assert.equal(anchors[i + 1], `<a href="${href}" class="${cls}">\n        <span class="tool-icon">${icon}</span>\n        <div><span class="tool-label">${label}</span><span class="tool-he" lang="he" dir="rtl">${he}</span></div>\n      </a>`));
+  assert.match(anchors[8], /^<a href="\/resources" class="tool" id="home-seasonal-shortcut">/);
+  assert.match(anchors[8], /<span class="tool-icon">✨<\/span>/);
+  assert.match(anchors[8], /<span class="tool-label">All Resources<\/span><span class="tool-he" lang="he" dir="rtl">כל האוצרות<\/span>/);
   assert.equal((source.match(/id="home-seasonal-shortcut"/g) ?? []).length, 1);
 });
-test('source integration: permanent direct Shavuos link is outside the eight-card grid', () => {
+test('source integration: permanent direct Shavuos link is outside the nine-card grid', () => {
   const tail = tools.slice(tools.indexOf(grid) + grid.length);
   assert.match(tail, /<p class="section-sub"><a class="home-yearround-shavuos" href="\/shavuos">Shavuos \/ שבועות<\/a><\/p>/);
   assert.doesNotMatch(grid, /home-yearround-shavuos/);

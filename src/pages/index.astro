@@ -80,7 +80,7 @@ const pageJsonLd = {
     <p class="hero-subtitle">The Factory of Judaism — all his teachings and books in <span class="no-break">English &amp; Hebrew&nbsp;—&nbsp;free.</span></p>
     <div class="hero-search">
       <form action="/search-enhanced" method="get">
-        <input type="text" name="q" placeholder="What are you looking for? / ?מה אתה מחפש" dir="auto" autocomplete="off" aria-label="Search Torah" />
+        <input type="text" name="q" placeholder="Search Torah / חיפוש בתורה" dir="auto" autocomplete="off" aria-label="Search Torah" />
         <button type="submit" aria-label="Search">🔍</button>
       </form>
     </div>
@@ -565,10 +565,9 @@ const pageJsonLd = {
     direction: rtl;
     margin-bottom: 1rem;
     animation: fireFlicker 1.5s ease-in-out infinite, fireRise 2s ease-in-out infinite;
-    background: linear-gradient(180deg, #ffee88 0%, #ff8800 40%, #ff4400 70%, #cc0000 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    /* Keep the gold letterforms opaque in front of the flickering halo. */
+    color: #ffd273;
+    -webkit-text-fill-color: currentColor;
     filter: drop-shadow(0 0 8px rgba(255, 100, 0, 0.7));
   }
   .hero-huaish-sheli {
@@ -663,12 +662,16 @@ const pageJsonLd = {
     padding: 0.85rem 1.25rem;
     font-size: 1rem;
     border: none;
-    outline: none;
     background: rgba(255,255,255,0.95);
     color: var(--navy, #1a365d);
     direction: auto;
   }
-  .hero-search input::placeholder { color: #999; }
+  .hero-search input::placeholder { color: #525e6e; opacity: 1; }
+  .hero-search form:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; }
+  /* Inset the control ring so the pill's overflow cannot clip it. */
+  .hero-search :is(input, button):focus-visible { outline: 2px solid #1a365d; outline-offset: -5px; }
+  .hero-search input:focus-visible { border-radius: 50px 0 0 50px; }
+  .hero-search button:focus-visible { border-radius: 0 50px 50px 0; }
   .hero-search button {
     padding: 0.85rem 1.25rem;
     background: var(--gold, #d4a017);
@@ -1136,6 +1139,14 @@ const pageJsonLd = {
   .home-prayers-cta { justify-self: stretch; min-height: 44px; display: flex; align-items: center; justify-content: center; }
 }
 
+/* Leave room for fixed navigation when tabbing through the splash. */
+@media (max-width: 1023px) {
+  :global(html):has(.hero :focus-visible) { scroll-behavior: auto; }
+  .hero :global(a), .hero-search :is(input, button) {
+    scroll-margin-block: 72px calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* Splash polish: preserve the scene while making its geometry deliberate. */
 @media (min-width: 1181px) {
   .hero-content { width: min(700px, calc(100% - 3rem)); }
@@ -1171,11 +1182,17 @@ const pageJsonLd = {
 @media (prefers-reduced-motion: reduce) {
   .hero-nanach,
   .hero-huaish-sheli,
-  .huaish-sheli-img {
+  .huaish-sheli-img,
+  .hero > .hero-holy-figure,
+  .hero > .hero-holy-figure::before,
+  .hero > .hero-holy-figure::after {
     animation: none !important;
   }
-  .hero-huaish-sheli {
+  .hero-huaish-sheli,
+  .hero > .hero-holy-figure {
     transition: none;
   }
+  .hero-huaish-sheli:hover,
+  .hero > .hero-holy-figure:hover { transform: none; }
 }
 </style>
