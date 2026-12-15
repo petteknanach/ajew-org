@@ -41,20 +41,28 @@ const items = (indexData?.torahs || []).map(item =>
     items={items}
     hrefBase={`/reader/ebay-hanachal/${partNum}/`}
   >
-    <nav slot="part-navigation" class="ebay-parts" aria-label="Parts of Ebay HaNachal">
-      {partNumbers.map(number => (
-        <a href={`/reader/ebay-hanachal/${number}/`} aria-current={number === partNum ? 'page' : undefined}>
-          {partLabels[number]}
-        </a>
-      ))}
-    </nav>
+    <div slot="part-navigation">
+      <nav class="ebay-parts" aria-label="Parts of Ebay HaNachal">
+        {partNumbers.map(number => (
+          <a href={`/reader/ebay-hanachal/${number}/`} aria-current={number === partNum ? 'page' : undefined}>
+            {partLabels[number]}
+          </a>
+        ))}
+      </nav>
+      {partNum === 2 && (
+        <nav class="ebay-parts" aria-label="Letters sharing a page">
+          <a href="/reader/ebay-hanachal/2/91/#seg-4">Letter 91 <span lang="he" dir="rtl">צא</span></a>
+          <a href="/reader/ebay-hanachal/2/109/#seg-5">Letter 110 <span lang="he" dir="rtl">קי</span></a>
+        </nav>
+      )}
+    </div>
   </ReaderDirectory>
 </Layout>
 
 <style>
   .ebay-parts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 4px 18px; }
   .ebay-parts a {
-    display: inline-flex; align-items: center; min-height: 44px;
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
     padding: 7px 14px; border: 1px solid #a58147; border-radius: 999px;
     background: #fff8e8; color: #14345d; font-weight: 700;
   }

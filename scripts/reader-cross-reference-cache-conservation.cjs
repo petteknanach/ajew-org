@@ -82,7 +82,25 @@ function beforeLh18Template(relative, bytes) {
   if (relative !== 'src/pages/reader/likutay-halachos/[part]/[torah].astro') return bytes;
   return require('./reader-lh18-citation-qa.cjs').beforeLh18Reader(relative, bytes);
 }
+// Admit the exact presentation delta without rewriting the historical query proof.
+const ebayReaderPath = 'src/pages/reader/ebay-hanachal/[part]/[torah].astro';
+function restoreEbayHeading(relative, bytes) {
+  if (relative !== ebayReaderPath || !Buffer.isBuffer(bytes) || sha(bytes) !== 'fce9639322543c94f63fc0423ea9c0443d6ac2885d6b7bf9ba608bd33b94a1d0') return bytes;
+  const additions = [
+    ["const repeatedHebrewTitle = torahData?.hebrewTitle && torahData.hebrewTitle.trim() === torahData.title?.trim();\nconst numeral = repeatedHebrewTitle && torahData.hebrewTitle.trim().match(/^([א-ת]{1,3})\\.$/)?.[1];\nconst numeralLetters = 'אבגדהוזחטיכלמנסעפצקרשת';\nconst numeralValues = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400];\nconst printedLetterNumber = numeral && [...numeral].reduce((sum, letter) => sum + numeralValues[numeralLetters.indexOf(letter)], 0);\nconst heading = printedLetterNumber ? `${itemName} ${printedLetterNumber}` : torahData?.title;\nconst hebrewHeadingOnly = repeatedHebrewTitle && !printedLetterNumber;\n", ''],
+    ["        {torahData.hebrewTitle && !hebrewHeadingOnly && (\n          <div class=\"hebrew-title\" lang=\"he\" dir=\"rtl\">{torahData.hebrewTitle}</div>\n        )}\n        {hebrewHeadingOnly ? <h1 class=\"hebrew-title\" lang=\"he\" dir=\"rtl\">{heading}</h1> : <h1>{heading}</h1>}\n", "        {torahData.hebrewTitle && <div class=\"hebrew-title\">{torahData.hebrewTitle}</div>}\n        <h1>{torahData.title}</h1>\n"],
+  ];
+  let text = bytes.toString('utf8');
+  for (const [after, before] of additions) {
+    assert.equal(text.split(after).length, 2, 'EBAY_HEADER_UNIQUE_DELTA');
+    text = text.replace(after, () => before);
+  }
+  const predecessor = Buffer.from(text);
+  assert.equal(sha(predecessor), '6743fa0f4d148734562062a893ea387bd50d801a9915cb6d90de7de7d98a434d', 'EBAY_HEADER_WHOLE_INVERSE');
+  return predecessor;
+}
 function restore(relative, bytes) {
+  bytes = restoreEbayHeading(relative, bytes);
   bytes = beforeLh18Template(relative, bytes);
   bytes = restoreSichosSiman(relative, bytes);
   bytes = restoreShimosReader(relative, bytes);
@@ -100,6 +118,7 @@ function restore(relative, bytes) {
   return before;
 }
 function requireCurrent(relative, bytes) {
+  bytes = restoreEbayHeading(relative, bytes);
   bytes = beforeLh18Template(relative, bytes);
   bytes = restoreSichosSiman(relative, bytes);
   bytes = restoreShimosReader(relative, bytes);
@@ -142,8 +161,9 @@ if (require.main === module) (async () => {
   let negativeControls = 0;
   for (const relative of paths) {
     const currentBody = fs.readFileSync(path.join(root, relative));
-    let b = beforeLh18Template(relative, currentBody);
-    const lh18 = b !== currentBody;
+    const beforeEbay = restoreEbayHeading(relative, currentBody);
+    let b = beforeLh18Template(relative, beforeEbay);
+    const lh18 = b !== beforeEbay;
     if (pointingPins[relative]) {
       const current = restoreShimosReader(relative, b);
       assert.equal(sha(current), shoorook.paths[relative].after, 'SHOOROOK_REQUIRED_CURRENT:' + relative);
@@ -177,6 +197,14 @@ if (require.main === module) (async () => {
     }
     assert.equal(restore('unselected/source',b), b); negativeControls++;
     assert.deepEqual(requireCurrent(relative,b), old, 'FRESH_QUERY_POSITIVE');
+    if (relative === ebayReaderPath) {
+      assert.notEqual(beforeEbay, currentBody, 'EBAY_CURRENT_HEADER_REQUIRED');
+      assert.deepEqual(requireCurrent(relative, currentBody), old, 'EBAY_CURRENT_HEADER_POSITIVE');
+      const altered = Buffer.concat([currentBody, Buffer.from(' ')]);
+      assert.equal(restore(relative, altered), altered, 'EBAY_UNKNOWN_TEMPLATE_UNCHANGED');
+      assert.throws(() => requireCurrent(relative, altered), assert.AssertionError);
+      negativeControls++;
+    }
     if (lh18) {
       assert.deepEqual(requireCurrent(relative, currentBody), old, 'LH18_CURRENT_TEMPLATE_POSITIVE');
       const extra = Buffer.concat([currentBody, Buffer.from(' ')]);

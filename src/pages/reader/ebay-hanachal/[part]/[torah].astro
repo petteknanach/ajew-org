@@ -54,6 +54,13 @@ if (torahData) {
 const bookName = 'Ebay HaNachal - Blossoms of the Stream';
 const bookHebrew = 'אבי הנחל';
 const itemName = 'Letter';
+const repeatedHebrewTitle = torahData?.hebrewTitle && torahData.hebrewTitle.trim() === torahData.title?.trim();
+const numeral = repeatedHebrewTitle && torahData.hebrewTitle.trim().match(/^([א-ת]{1,3})\.$/)?.[1];
+const numeralLetters = 'אבגדהוזחטיכלמנסעפצקרשת';
+const numeralValues = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400];
+const printedLetterNumber = numeral && [...numeral].reduce((sum, letter) => sum + numeralValues[numeralLetters.indexOf(letter)], 0);
+const heading = printedLetterNumber ? `${itemName} ${printedLetterNumber}` : torahData?.title;
+const hebrewHeadingOnly = repeatedHebrewTitle && !printedLetterNumber;
 
 const pageTitle = torahData
   ? `${torahData.hebrewTitle || torahData.title} - Ebay HaNachal - Blossoms of the Stream`
@@ -227,10 +234,10 @@ const structuredData = torahData ? JSON.stringify({
       </div>
 
       <div class="reader-header">
-        {torahData.hebrewTitle && torahData.hebrewTitle.trim() !== torahData.title?.trim() && (
+        {torahData.hebrewTitle && !hebrewHeadingOnly && (
           <div class="hebrew-title" lang="he" dir="rtl">{torahData.hebrewTitle}</div>
         )}
-        <h1>{torahData.title}</h1>
+        {hebrewHeadingOnly ? <h1 class="hebrew-title" lang="he" dir="rtl">{heading}</h1> : <h1>{heading}</h1>}
         <p style="color: var(--reader-text-secondary); font-size: 0.9em; font-family: 'Open Sans', sans-serif;">
           אבי הנחל - Ebay HaNachal - Blossoms of the Stream
         </p>

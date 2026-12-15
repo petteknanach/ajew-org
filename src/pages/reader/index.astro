@@ -183,6 +183,7 @@ function bookDirectoryUrl(book) {
   if (book.id === 'yemei-hatlaos') return yimaiDirectory.url;
   if (book.id === 'chayey-moharan') return '/reader/chayey-moharan/';
   if (book.id === 'likutay-nanach') return '/reader/likutay-nanach/';
+  if (book.id === 'ebay-hanachal') return '/reader/ebay-hanachal/';
   const firstPart = book.parts[0];
   if (!firstPart) return '/reader/';
   const partNumber = firstPart.part || 1;

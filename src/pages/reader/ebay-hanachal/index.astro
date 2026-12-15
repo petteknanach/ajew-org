@@ -1,0 +1,17 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import ReaderDirectory from '../../../components/ReaderDirectory.astro';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const book = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public/reader/ebay-hanachal/index.json'), 'utf8'));
+const items = book.parts.map(part => ({
+  number: part.part,
+  title: part.part === 2 ? 'Part 2 — Additional Letters' : `Part ${part.part}`,
+  hebrewTitle: part.hebrewTitle,
+  url: `/reader/ebay-hanachal/${part.part}/`,
+}));
+---
+<Layout title="Ebay HaNachal — All Parts" description="Read all three parts of Ebay HaNachal by Rabbi Yisroel Dov Odesser, including the additional letters in Part 2.">
+  <ReaderDirectory title={book.title} hebrewTitle={book.hebrewTitle} subtitle={book.author} countLabel={`${items.length} parts`} items={items} />
+</Layout>
