@@ -139,7 +139,8 @@ const { compact = false, showFilters = true, autoFocus = true, showAdvancedOptio
     query: '',
     filters: { type: [], category: [], language: '', author: '' },
     advancedOptions: {
-      books: [],
+      // null is unrestricted (including index-only books); [] searches no books.
+      books: null as string[] | null,
       searchType: 'google',
       proximity: 5,
       acronymOrder: 'consecutive',
@@ -147,10 +148,6 @@ const { compact = false, showFilters = true, autoFocus = true, showAdvancedOptio
     },
     isLoading: false
   };
-
-  // Empty books filter means search all books.  Do not prefill this with legacy
-  // category ids; the light search index uses actual reader book ids.
-  searchState.advancedOptions.books = [];
 
   let searchInput: HTMLInputElement;
   let searchForm: HTMLFormElement;
@@ -160,10 +157,16 @@ const { compact = false, showFilters = true, autoFocus = true, showAdvancedOptio
   let proximityDistanceGroup: HTMLElement | null;
   let proximityDistance: HTMLInputElement | null;
   let totalWordsCount: HTMLElement | null;
+  let hasLinkedBookScope = false;
 
   document.addEventListener('DOMContentLoaded', () => {
     searchInput = document.getElementById('searchInput') as HTMLInputElement;
     searchForm = document.getElementById('searchForm') as HTMLFormElement;
+
+    document.addEventListener('search-book-selection-change', () => {
+      hasLinkedBookScope = false;
+      syncBookSelection();
+    });
 
     // Form submission
     searchForm.addEventListener('submit', (e) => {
@@ -295,7 +298,7 @@ const { compact = false, showFilters = true, autoFocus = true, showAdvancedOptio
     const bookFilter = document.getElementById('bookFilter') as HTMLSelectElement;
     if (bookFilter) {
       bookFilter.addEventListener('change', () => {
-        searchState.advancedOptions.books = bookFilter.value ? [bookFilter.value] : [];
+        searchState.advancedOptions.books = bookFilter.value ? [bookFilter.value] : null;
         if (searchState.query) performSearch();
       });
     }
@@ -342,20 +345,8 @@ const { compact = false, showFilters = true, autoFocus = true, showAdvancedOptio
     if (!query) return;
     
     searchState.query = query;
+    syncBookSelection();
     updateUrl(query);
-    
-    // Read selected books from AdvancedSearchOptions checkboxes
-    const selectedBookCheckboxes = document.querySelectorAll('input[name="searchBook"]:checked');
-    const allBookCheckboxes = document.querySelectorAll('input[name="searchBook"]');
-    if (allBookCheckboxes.length > 0) {
-      // If every book is checked, leave the filter empty so new/index-only books
-      // are also searched. Only apply a filter when the user narrowed it.
-      searchState.advancedOptions.books = selectedBookCheckboxes.length === allBookCheckboxes.length
-        ? []
-        : Array.from(selectedBookCheckboxes).map((cb: any) => cb.value);
-    } else {
-      searchState.advancedOptions.books = [];
-    }
     
     // Dispatch search event
     document.dispatchEvent(new CustomEvent('enhanced-search', {
@@ -365,6 +356,16 @@ const { compact = false, showFilters = true, autoFocus = true, showAdvancedOptio
         advancedOptions: searchState.advancedOptions
       }
     }));
+  }
+
+  function syncBookSelection() {
+    // The picker is not an ownership catalog. Keep the link's scope until an
+    // explicit picker action, including Deselect All on already-clear boxes.
+    if (hasLinkedBookScope) return;
+    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="searchBook"]'));
+    if (!boxes.length) return;
+    const checked = boxes.filter(box => box.checked);
+    searchState.advancedOptions.books = checked.length === boxes.length ? null : checked.map(box => box.value);
   }
 
   function updateUrl(query: string) {
@@ -390,10 +391,14 @@ const { compact = false, showFilters = true, autoFocus = true, showAdvancedOptio
     } else {
       url.searchParams.delete('minWords');
     }
-    if (searchState.advancedOptions.books.length === 1) {
-      url.searchParams.set('book', searchState.advancedOptions.books[0]);
-    } else {
+    const books = searchState.advancedOptions.books;
+    if (books?.length === 0) {
+      url.searchParams.set('scope', 'none');
       url.searchParams.delete('book');
+    } else {
+      url.searchParams.delete('scope');
+      if (books?.length === 1) url.searchParams.set('book', books[0]);
+      else url.searchParams.delete('book');
     }
     window.history.replaceState({}, '', url);
   }
@@ -402,14 +407,13 @@ const { compact = false, showFilters = true, autoFocus = true, showAdvancedOptio
     const params = new URLSearchParams(window.location.search);
     const query = params.get('q');
     const book = params.get('book');
-    if (book) {
-      const boxes = Array.from(document.querySelectorAll('input[name="searchBook"]')) as HTMLInputElement[];
-      let matched = false;
-      boxes.forEach((box) => {
-        box.checked = box.value === book;
-        if (box.checked) matched = true;
-      });
-      if (matched) searchState.advancedOptions.books = [book];
+    const noBooks = params.get('scope') === 'none';
+    if (noBooks || book) {
+      const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="searchBook"]'));
+      boxes.forEach(box => { box.checked = !noBooks && box.value === book; });
+      searchState.advancedOptions.books = noBooks ? [] : [book!];
+      hasLinkedBookScope = !noBooks;
+      (window as any).updateSelectedCount?.(hasLinkedBookScope && !boxes.some(box => box.checked));
     }
     if (query) {
       searchInput.value = query;

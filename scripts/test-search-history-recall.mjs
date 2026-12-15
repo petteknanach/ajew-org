@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import {setImmediate as immediate} from 'node:timers/promises';
 import * as core from '../src/lib/search-mode-core.mjs';
 import {displayBookLabel} from '../src/lib/search-book-labels.mjs';
-import {qualifiedSearchAnchor} from '../src/lib/qualified-search-arrival.mjs';
+import {qualifiedSearchAnchor, qualifiedSearchLocation} from '../src/lib/qualified-search-arrival.mjs';
 
 // Dependencies resolve relative to this portable test; sparse private runs may
 // explicitly supply NODE_PATH. Canonical unset-NODE_PATH is a separate gate.
@@ -69,15 +69,15 @@ function saveReceipt(h,label,extra={}) {
   if(process.env.TEST_EVIDENCE_DIR){const dir=process.env.TEST_EVIDENCE_DIR;mkdirSync(dir,{recursive:true});const id=String(++receiptId).padStart(2,'0');writeFileSync(dir+'/'+id+'-'+label+'.json',JSON.stringify(row,null,2)+'\n');writeFileSync(dir+'/'+id+'-'+label+'-history.html',h.els.searchHistoryBox.innerHTML);writeFileSync(dir+'/'+id+'-'+label+'-results.html',h.els.resultsList.innerHTML);}
   return row;
 }
-function harness({initial=[],selected=[true,true],options={},bundled=false,held=false,reverse=false}={}) {
+function harness({initial=[],selected=[true,true],picker=docs.map(d=>d.c),options={},bundled=false,held=false,reverse=false,search='?nojev=1&keep=original'}={}) {
   const els=Object.fromEntries(['welcomeMessage','loading','resultsContainer','resultsList','resultsCount','noResults','noResultsMessage','clearResults','copySearchLink','resultsSection','searchInput','searchHistoryBox','search-book-labels','searchForm'].map(id=>[id,new Element({hidden:['loading','resultsContainer','noResults'].includes(id)})]));
   els['search-book-labels'].textContent=JSON.stringify({[DOC1.c]:DOC1.c,[LM.c]:LM.c});
-  const boxes=selected.map((checked,i)=>Object.assign(new Element(),{value:docs[i].c,checked}));
+  const boxes=picker.map((value,i)=>Object.assign(new Element(),{value,checked:selected[i]}));
   const events=new Map(),calls=[],errors=[],timers=new Map(),dispatched=[],storage=new Map([['ajew-search-history',JSON.stringify(initial)]]);
   let timerId=0,release,holding=held;
   const waiting=new Promise(resolve=>release=resolve);
   const document={getElementById:id=>els[id]||null,createElement:()=>new Element(),querySelectorAll:selector=>{if(selector==='input[name="searchBook"]')return boxes;if(selector==='input[name="searchBook"]:checked')return boxes.filter(b=>b.checked);return [];},addEventListener:(type,fn)=>{const a=events.get(type)||[];a.push(fn);events.set(type,a);},dispatchEvent:event=>{dispatched.push({type:event.type,detail:event.detail?json(event.detail):null});for(const fn of events.get(event.type)||[])fn(event);return true;}};
-  const window={location:{origin:'https://fixture.invalid',search:'?nojev=1&keep=original',href:'https://fixture.invalid/search-enhanced?nojev=1&keep=original'},history:{replaceState:(_,__,url)=>{window.location.href=String(url);window.location.search=new URL(window.location.href).search;}}};
+  const window={location:{origin:'https://fixture.invalid',search,href:'https://fixture.invalid/search-enhanced'+search},history:{replaceState:(_,__,url)=>{window.location.href=String(url);window.location.search=new URL(window.location.href).search;}}};
   const shard={};docs.forEach((d,id)=>{for(const w of new Set(d.n.split(' ').filter(Boolean))) (shard[w]||=[]).push(id);});
   const fetch=async url=>{
     const path=String(url).split('?')[0];calls.push({url:String(url),path});
@@ -87,7 +87,7 @@ function harness({initial=[],selected=[true,true],options={},bundled=false,held=
     const match=path.match(/^\/reader-search\/docs\/(\d+)\.json$/);if(match){if(holding)await waiting;return response(json(docs[Number(match[1])]));}
     throw new Error('forbidden/unexpected network or provider request: '+path);
   };
-  const ctx=vm.createContext({...core,displayBookLabel,qualifiedSearchAnchor,document,window,fetch,URL,URLSearchParams,AbortController,TextEncoder,DataView,CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts?.detail;}},queueMicrotask,localStorage:{getItem:key=>{assert.equal(key,'ajew-search-history');return storage.get(key)??null;},setItem:(key,value)=>{assert.equal(key,'ajew-search-history');storage.set(key,value);}},navigator:{},console:{warn(){},error:(...a)=>errors.push(a.map(String))},setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id)});
+  const ctx=vm.createContext({...core,displayBookLabel,qualifiedSearchAnchor,qualifiedSearchLocation,document,window,fetch,URL,URLSearchParams,AbortController,TextEncoder,DataView,CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts?.detail;}},queueMicrotask,localStorage:{getItem:key=>{assert.equal(key,'ajew-search-history');return storage.get(key)??null;},setItem:(key,value)=>{assert.equal(key,'ajew-search-history');storage.set(key,value);}},navigator:{},console:{warn(){},error:(...a)=>errors.push(a.map(String))},setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id)});
   if(bundled)vm.runInContext(bundleCode,ctx,{filename:'actual-Astro-extracted-esbuild-client-modules.js',timeout:4000});
   else {for(const code of reverse?[componentCode,pageCode]:[pageCode,componentCode])vm.runInContext(code,ctx,{filename:code===pageCode?String(sourcePath):String(componentPath),timeout:4000});}
   assert.equal(events.get('DOMContentLoaded').length,2,'both complete initialized script paths');
@@ -95,7 +95,7 @@ function harness({initial=[],selected=[true,true],options={},bundled=false,held=
   for(const [id,t]of timers)if(t.ms===0){timers.delete(id);t.fn();}
   document.dispatchEvent({type:'advanced-search-options',detail:options});
   assert.equal(window.searchState,undefined,'no global component-private searchState');
-  return {els,window,calls,errors,dispatched,boxes,topology:bundled?'actual Astro extraction + esbuild distinct modules':'separate IIFEs per complete extracted script (never shared top-level bindings)',history:()=>JSON.parse(storage.get('ajew-search-history')),state:()=>window.__recallState(),submit:q=>{els.searchInput.value=q;els.searchForm.fire('submit',{preventDefault(){}});},clear:()=>els.clearResults.fire('click'),release:()=>{holding=false;release();},searchEvents:()=>dispatched.filter(e=>e.type==='enhanced-search'),visible:()=>!els.resultsContainer.classList.contains('hidden'),cards:()=>all(els.resultsList.fragment).filter(n=>cls(n,'result-item'))};
+  return {els,window,calls,errors,dispatched,boxes,topology:bundled?'actual Astro extraction + esbuild distinct modules':'separate IIFEs per complete extracted script (never shared top-level bindings)',history:()=>JSON.parse(storage.get('ajew-search-history')),state:()=>window.__recallState(),submit:q=>{els.searchInput.value=q;els.searchForm.fire('submit',{preventDefault(){}});},pickerChange:()=>document.dispatchEvent({type:'search-book-selection-change'}),clear:()=>els.clearResults.fire('click'),release:()=>{holding=false;release();},searchEvents:()=>dispatched.filter(e=>e.type==='enhanced-search'),visible:()=>!els.resultsContainer.classList.contains('hidden'),cards:()=>all(els.resultsList.fragment).filter(n=>cls(n,'result-item'))};
 }
 
 // Actual compiler extraction corroborates the full-init isolated model. No
@@ -142,15 +142,22 @@ for(const [label,query,options,selected]of configurations)test('ISOLATED full-in
   await recall(h,query,label);
   const recalled={state:json(h.window.enhancedSearch.getState()),event:h.searchEvents().at(-1),url:h.window.location.href,results:json(h.state().lastSearchResults),visible:h.visible(),cards:h.cards().length,request:h.state().activeSearchRequest};
   assert.deepEqual(recalled.event.detail.filters,{type:['reader'],category:[],language:'he',author:'preserved-filter'});
-  assert.deepEqual(recalled.state.advancedOptions.books,selected.every(Boolean)?[]:selected.flatMap((checked,i)=>checked?[docs[i].c]:[]));
-  // Compare from identical fresh preconditions, not after Clear reordered q
-  // or a previous search changed books before the unchanged URL serializer.
+  assert.deepEqual(recalled.state.advancedOptions.books,selected.every(Boolean)?null:selected.flatMap((checked,i)=>checked?[docs[i].c]:[]));
+  // Compare from identical fresh preconditions, before Clear can reorder q.
   const form=harness({initial:[query],options,selected});await settle();
   const formFilters=form.window.enhancedSearch.getState().filters;formFilters.language='he';formFilters.author='preserved-filter';formFilters.type.push('reader');
   form.submit(query);await settle();
   assert.deepEqual(json(form.window.enhancedSearch.getState()),recalled.state);assert.deepEqual(form.searchEvents().at(-1),recalled.event);assert.equal(form.window.location.href,recalled.url);assert.deepEqual(json(form.state().lastSearchResults),recalled.results);assert.equal(form.visible(),recalled.visible);assert.equal(form.cards().length,recalled.cards);
   assert.equal(new URL(recalled.url).searchParams.get('keep'),'original');assert.equal(new URL(recalled.url).searchParams.has('nojev'),true);
   if(label==='ordinary'||label==='quoted'||label==='pointed-source'||label==='exact-narrowed'){assert.ok(recalled.visible);assert.equal(recalled.cards,1,'real source slice renders via verification, not helper renderer');}
+  if(label==='no-books-selected'){
+    assert.equal(recalled.visible,false);
+    assert.equal(recalled.cards,0);
+    assert.equal(new URL(recalled.url).searchParams.get('scope'),'none');
+    assert.equal(new URL(recalled.url).searchParams.has('book'),false);
+    assert.match(h.els.noResultsMessage.textContent,/No books selected/);
+    assert.equal(h.calls.some(c=>!c.path.endsWith('/meta.json')),false,'no postings or documents for the empty history chip');
+  }
   if(label==='proximity')assert.equal(new URL(recalled.url).searchParams.get('proximity'),'7');
   if(label==='any-minwords')assert.equal(new URL(recalled.url).searchParams.get('minWords'),'2');
   if(options.acronymOrder)assert.equal(new URL(recalled.url).searchParams.get('acronymOrder'),'any');
@@ -167,6 +174,52 @@ for(const bundled of [false,true])test((bundled?'ASTRO/ESBUILD MODULE':'ISOLATED
 });
 test('ISOLATED full-init component-first registration preserves recall contract',async()=>{
   const h=harness({initial:['obstacles'],reverse:true});await recall(h,'obstacles','component-first');assert.ok(h.visible());assert.equal(h.cards().length,1);
+});
+test('legacy recovery GET book= remains unrestricted, while scope=none is empty',async()=>{
+  const all=harness({search:'?nojev=1&book=&q=obstacles',bundled:true}); await settle();
+  assert.ok(all.boxes.every(box=>box.checked));
+  assert.equal(all.window.enhancedSearch.getState().advancedOptions.books,null);
+  assert.equal(all.cards().length,1);
+  for(const extra of ['', '&book='+DOC1.c]){
+    const h=harness({search:'?nojev=1&q=obstacles&scope=none'+extra,bundled:true});await settle();
+    assert.equal(h.boxes.filter(box=>box.checked).length,0);
+    assert.deepEqual(json(h.window.enhancedSearch.getState().advancedOptions.books),[]);
+    assert.equal(h.els.noResults.classList.contains('hidden'),false);
+    assert.match(h.els.noResultsMessage.textContent,/No books selected/);
+    assert.equal(h.visible(),false);
+    assert.equal(h.calls.some(c=>!c.path.endsWith('/meta.json')),false);
+  }
+});
+test('unlisted linked book is restrictive on startup, first submit and recall until the picker changes',async()=>{
+  const h=harness({picker:[LM.c],search:'?nojev=1&book='+DOC1.c,bundled:true});
+  assert.equal(h.boxes[0].checked,false);
+  h.submit('obstacles'); await settle();
+  assert.deepEqual(h.searchEvents().at(-1).detail.advancedOptions.books,[DOC1.c]);
+  assert.equal(new URL(h.window.location.href).searchParams.get('book'),DOC1.c);
+  assert.equal(h.cards().length,1);
+  h.clear(); await recall(h,'obstacles','linked-unlisted');
+  assert.deepEqual(h.searchEvents().at(-1).detail.advancedOptions.books,[DOC1.c]);
+  assert.equal(h.cards().length,1);
+  h.pickerChange(); // Deselect All even though the visible box is already unchecked.
+  h.submit('obstacles'); await settle();
+  assert.deepEqual(h.searchEvents().at(-1).detail.advancedOptions.books,[]);
+  assert.equal(new URL(h.window.location.href).searchParams.get('scope'),'none');
+  assert.match(h.els.noResultsMessage.textContent,/No books selected/);
+  h.boxes[0].checked=true; h.pickerChange(); h.submit('obstacles'); await settle();
+  assert.equal(h.searchEvents().at(-1).detail.advancedOptions.books,null);
+  assert.equal(new URL(h.window.location.href).searchParams.has('scope'),false);
+  assert.equal(h.cards().length,1);
+});
+test('unknown nonempty book cannot broaden startup or first submit',async()=>{
+  const book='unavailable-fixture-book';
+  const h=harness({search:'?nojev=1&q=obstacles&book='+book,bundled:true}); await settle();
+  assert.deepEqual(json(h.window.enhancedSearch.getState().advancedOptions.books),[book]);
+  h.submit('obstacles'); await settle();
+  assert.deepEqual(h.searchEvents().at(-1).detail.advancedOptions.books,[book]);
+  assert.equal(new URL(h.window.location.href).searchParams.get('book'),book);
+  assert.match(h.els.noResultsMessage.textContent,/No results for/);
+  assert.equal(h.visible(),false);
+  assert.equal(h.calls.some(c=>c.path.includes('/docs/')),false);
 });
 test('ASTRO/ESBUILD MODULE full-init preserves narrowed options and filters',async()=>{
   const h=harness({initial:['obstacles'],bundled:true,selected:[true,false],options:{searchType:'exact',proximity:9}});h.window.enhancedSearch.getState().filters.author='retained';await recall(h,'obstacles','bundled-narrowed');assert.equal(h.searchEvents().at(-1).detail.filters.author,'retained');assert.deepEqual(h.searchEvents().at(-1).detail.advancedOptions.books,[DOC1.c]);assert.equal(new URL(h.window.location.href).searchParams.get('searchType'),'exact');assert.ok(h.visible());

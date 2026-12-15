@@ -155,7 +155,7 @@ for (const cat of categories) {
   <div class="options-header">
     <h4 class="options-title">📚 Search in specific books / חיפוש בספרים מסוימים</h4>
     <div class="header-actions">
-      <span class="selected-count" id="selectedCount">All {allBooks.length} books selected</span>
+      <span class="selected-count" id="selectedCount" role="status">All {allBooks.length} books selected</span>
       <button type="button" class="options-toggle" id="toggleBooksPanel">
         <span class="toggle-text">Select / Deselect</span>
         <span class="toggle-icon">▼</span>
@@ -183,7 +183,7 @@ for (const cat of categories) {
           <div class="book-category">
             {cat.books!.map(book => (
               <label class="book-checkbox">
-                <input type="checkbox" name="searchBook" value={book.id} checked onchange="updateSelectedCount()" />
+                <input type="checkbox" name="searchBook" value={book.id} checked onchange="bookSelectionChanged()" />
                 <span class="book-name">{kabalaNames.get(book.id) || hebrewNames[book.id] || book.id}</span>
                 <span class="book-count">{book.count}</span>
               </label>
@@ -358,14 +358,14 @@ for (const cat of categories) {
     var allChecked = Array.from(boxes).every(function(b) { return b.checked; });
     boxes.forEach(function(b) { b.checked = !allChecked; });
     btn.textContent = allChecked ? 'All' : 'None';
-    updateSelectedCount();
+    bookSelectionChanged();
   };
 
   window.selectAllBooks = function(select) {
     document.querySelectorAll('input[name="searchBook"]').forEach(function(cb) {
       cb.checked = select;
     });
-    updateSelectedCount();
+    bookSelectionChanged();
   };
 
   window.selectBreslovOnly = function() {
@@ -374,7 +374,7 @@ for (const cat of categories) {
       var isBreslov = cb.value === 'liroas-biebay-hanachal' || breslovPrefixes.some(function(p) { return cb.value.startsWith(p); });
       cb.checked = isBreslov;
     });
-    updateSelectedCount();
+    bookSelectionChanged();
   };
 
   window.filterBooks = function(query) {
@@ -392,12 +392,19 @@ for (const cat of categories) {
     });
   };
 
-  window.updateSelectedCount = function() {
+  window.bookSelectionChanged = function() {
+    updateSelectedCount();
+    panel.dispatchEvent(new Event('search-book-selection-change', { bubbles: true }));
+  };
+
+  window.updateSelectedCount = function(unlistedBook) {
     var total = document.querySelectorAll('input[name="searchBook"]').length;
     var checked = document.querySelectorAll('input[name="searchBook"]:checked').length;
     var el = document.getElementById('selectedCount');
     if (el) {
-      el.textContent = checked === total ? 'All ' + total + ' books selected' : checked + ' of ' + total + ' books selected';
+      el.textContent = unlistedBook ? 'One book from the link (not in this list)' :
+        total > 0 && checked === 0 ? 'No books selected' :
+        checked === total ? 'All ' + total + ' books selected' : checked + ' of ' + total + ' books selected';
     }
   };
 
