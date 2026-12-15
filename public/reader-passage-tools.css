@@ -1,0 +1,97 @@
+/* Only bars adopted by reader-passage-tools.js leave the reading flow. */
+.reader-container { --reader-passage-tools: ready; }
+
+.reader-container[data-reader-passage-ready] .reader-passage-hint {
+  display: none;
+  margin: .45rem 0 .75rem;
+  padding-inline: .5rem;
+  color: var(--reader-text, #243449);
+  font: .875rem/1.4 system-ui, sans-serif;
+  user-select: none;
+}
+.reader-container[data-reader-passage-ready]:has([data-reader-passage-row]) .reader-passage-hint { display: block; }
+.reader-container .reader-passage-hint .reader-passage-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .reader-container .reader-passage-hint .reader-passage-click { display: none; }
+  .reader-container .reader-passage-hint .reader-passage-touch { display: inline; }
+}
+@media (max-width: 768px) {
+  /* Clear the floating Reader navigation trigger on the left edge. */
+  .reader-container[data-reader-passage-ready] .reader-passage-hint { padding-inline-start: 2.5rem; }
+}
+.reader-container [data-reader-passage-row] { position: relative; }
+
+.reader-container [data-reader-passage-row] > .reader-passage-trigger {
+  position: absolute;
+  inset-block-start: var(--passage-focus-top, 0px);
+  inset-inline-start: .5rem;
+  z-index: 2;
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  border-radius: .35rem;
+  background: var(--reader-bg, #fffdf7);
+  color: var(--reader-text, #243449);
+  font: 600 .875rem/1.25 system-ui, sans-serif;
+  white-space: nowrap;
+  user-select: none;
+}
+.reader-container .reader-passage-trigger:not(:focus) {
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.reader-container .reader-passage-trigger:focus { min-block-size: 44px; padding-inline: .65rem; }
+.reader-container .reader-passage-trigger::after { content: 'Passage actions'; }
+
+.reader-container [data-reader-passage-row] > .ajew-segment-actions[data-reader-passage-bar]:not(:popover-open) {
+  display: none !important;
+}
+.reader-container [data-reader-passage-row] > .ajew-segment-actions[data-reader-passage-bar]:popover-open {
+  position: fixed;
+  inset: auto;
+  top: var(--passage-top, 8px);
+  left: var(--passage-left, 8px);
+  width: max-content !important;
+  max-width: min(25rem, var(--passage-max-width, calc(100vw - 16px)));
+  max-height: var(--passage-max-height, calc(100vh - 16px));
+  box-sizing: border-box;
+  overflow: auto;
+  margin: 0 !important;
+  padding: .35rem !important;
+  border: 1px solid var(--reader-border, #a79981);
+  border-radius: .5rem;
+  background: var(--reader-bg, #fffdf7);
+  color: var(--reader-text, #243449);
+  box-shadow: 0 4px 18px rgb(0 0 0 / .23);
+  user-select: none;
+}
+.reader-container [data-reader-passage-bar] > .ajew-segment-action-btn {
+  box-sizing: border-box;
+  min-block-size: 44px !important;
+  max-inline-size: 100%;
+  padding-inline: .65rem !important;
+  font-size: .875rem !important;
+  direction: ltr; /* These original action labels are English, even in an RTL Reader. */
+  overflow-wrap: anywhere;
+  user-select: none;
+}
+.reader-container :is(.reader-passage-trigger, [data-reader-passage-bar] > .ajew-segment-action-btn):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.reader-container .reader-passage-trigger:focus-visible { outline-offset: 2px; }
+
+/* Sefer HaMidos has its own modes for hiding Reader additions. */
+body:is(.reader-immersive,.reader-teachings-only) .reader-container:has(#btn-teachings-only)
+  :is(.reader-passage-hint,.reader-passage-trigger,.ajew-segment-actions[data-reader-passage-bar]) {
+  display: none !important;
+}
+@media print {
+  .reader-container :is(.reader-passage-hint,.reader-passage-trigger,.ajew-segment-actions[data-reader-passage-bar]) {
+    display: none !important;
+  }
+}

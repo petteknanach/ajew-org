@@ -1,0 +1,164 @@
+/* Folio typography and note clearance for the ordinary Reader's source rows.
+   Optional material and separately composed reading surfaces are out of scope. */
+
+/* Pointed/bare Hebrew source paragraphs carry the source string verbatim.
+   Honor its line endings without preserving indentation or template spaces.
+   Leave explicit <br> markup alone; English imports also use newlines around
+   inline emphasis, so whitespace there is not evidence of a source break. */
+:is(.reader-container:not(:where(.kb-reader)) > .reader-content,
+    .reader-container:not(:where(.kb-reader)) > .reader-content > .reader-content-original)
+  > .reader-segment-pair > .reader-segment.segment-he > p[data-nikud]:not(:has(br)),
+.reader-container > .reader-content .reader-segment-pair > .reader-segment.segment-en > p[data-folio-paragraphs] {
+  white-space: pre-line;
+}
+
+@media screen {
+  /* The title sits above a quiet printer's rule, not another panel. */
+  .reader-container:not(:where(.kb-reader, .immerse-mode)):has(> .reader-content > :is(.reader-segment-pair, .reader-content-original)) > .reader-header {
+    max-inline-size: min(100%, 46rem);
+  }
+
+  .reader-container:not(:where(.kb-reader, .immerse-mode)):has(> .reader-content > :is(.reader-segment-pair, .reader-content-original)) > .reader-header > :is(h1, .hebrew-title) {
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+
+  .reader-container:not(:where(.kb-reader, .immerse-mode)):has(> .reader-content > :is(.reader-segment-pair, .reader-content-original)) > .reader-header::after {
+    content: "";
+    inline-size: clamp(3rem, 10vw, 7rem);
+    block-size: 0;
+    border-block-start: 3px double var(--reader-border);
+    margin: .55em auto 0;
+    opacity: 1;
+  }
+
+  .reader-container:not(:where(.kb-reader, .immerse-mode)) > .reader-content
+    :is(.reader-content-original, .reader-content-aligned) > .reader-segment-pair > .reader-segment > p,
+  .reader-container:not(:where(.kb-reader, .immerse-mode)) > .reader-content
+    > .reader-segment-pair > .reader-segment > p {
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  .reader-container:not(:where(.kb-reader, .immerse-mode)) > .reader-content
+    :is(.reader-content-original, .reader-content-aligned) > .reader-segment-pair > .reader-segment > p + p,
+  .reader-container:not(:where(.kb-reader, .immerse-mode)) > .reader-content
+    > .reader-segment-pair > .reader-segment > p + p {
+    margin-block-start: .6em;
+  }
+
+  /* Ordinary source locators sit in the first line's reading margin, without
+     occupying a line of their own or sitting on top of the opening glyphs.
+     Retain edition-specific badges and the aligned view's own locator layout. */
+  :is(.reader-container:not(:where(.kb-reader, .immerse-mode)) > .reader-content,
+      .reader-container:not(:where(.kb-reader, .immerse-mode)) > .reader-content > .reader-content-original)
+    > .reader-segment-pair > .reader-segment > .segment-number:not(:where(.segment-number-he)) {
+    position: static;
+    float: inline-start;
+    margin: 0;
+    margin-block-start: .57em;
+    margin-inline-end: .8em;
+    max-inline-size: 100%;
+    line-height: 1.2;
+    opacity: 1;
+    font-variant-numeric: tabular-nums;
+    unicode-bidi: isolate;
+  }
+
+  /* Book measure and cadence belong to actual source rows, not individual
+     sentences in Align. The existing modes still own visibility. A row's box
+     also gives its existing fragment, user highlight and TTS a visible target. */
+  :is(.reader-container:not(:where(.kb-reader, .immerse-mode)) > .reader-content:is(.mode-hebrew, .mode-english),
+      .reader-container:not(:where(.kb-reader, .immerse-mode)) > .reader-content:is(.mode-hebrew, .mode-english) > .reader-content-original)
+    > .reader-segment-pair:not(:where([hidden], .segment-note, .segment-intro, .segment-summary)) {
+    display: block;
+    max-inline-size: 34em;
+    margin-inline: auto;
+  }
+
+  :is(.reader-container:not(:where(.kb-reader, .immerse-mode)) > .reader-content:is(.mode-hebrew, .mode-english),
+      .reader-container:not(:where(.kb-reader, .immerse-mode)) > .reader-content:is(.mode-hebrew, .mode-english) > .reader-content-original)
+    > .reader-segment-pair:not(:where(.segment-note, .segment-intro, .segment-summary)) > .reader-segment {
+    margin-block-end: 0;
+    padding: .24em .4em;
+    border-block-end-color: transparent;
+  }
+
+  :is(.reader-container:not(:where(.kb-reader, .immerse-mode)) > .reader-content:is(.mode-hebrew, .mode-english),
+      .reader-container:not(:where(.kb-reader, .immerse-mode)) > .reader-content:is(.mode-hebrew, .mode-english) > .reader-content-original)
+    > .reader-segment-pair + .reader-segment-pair:not(:where(.segment-note, .segment-intro, .segment-summary)) {
+    margin-block-start: .38em;
+  }
+
+  /* Keep the existing Notes button on its passage, with a 44px target in
+     every mode. Derive its lane from the same size as the actual hit box. */
+  .reader-container:not(.immerse-mode) > .reader-content
+    .reader-segment-pair[data-reader-passage-row]:has(> .note-indicator:is(.empty, .has-note)) {
+    --folio-note-target: 44px;
+    --folio-note-gap: 4px;
+    min-block-size: var(--folio-note-target);
+  }
+
+  .reader-container:not(.immerse-mode) > .reader-content
+    .reader-segment-pair[data-reader-passage-row] > .note-indicator:is(.empty, .has-note) {
+    position: absolute;
+    inset: 0 0 auto auto;
+    box-sizing: border-box;
+    min-width: var(--folio-note-target);
+    min-height: var(--folio-note-target);
+    width: var(--folio-note-target);
+    height: var(--folio-note-target);
+    font-size: .875rem;
+    line-height: 1;
+    transform: none;
+  }
+
+  .reader-container:not(.immerse-mode) > .reader-content
+    .reader-segment-pair[data-reader-passage-row] > .note-indicator:is(.empty, .has-note):focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--reader-accent);
+    outline-offset: 2px;
+  }
+}
+
+@media screen and (max-width: 1024px) {
+  /* Both stacks Hebrew first at this breakpoint. Clear only the lines near
+     the button, not the whole measure. A flow root keeps the float in its side. */
+  .reader-container:not(.immerse-mode) > .reader-content:is(.mode-hebrew, .mode-both)
+    .reader-segment-pair[data-reader-passage-row]:has(> .note-indicator:is(.empty, .has-note)) > .reader-segment.segment-he,
+  .reader-container:not(.immerse-mode) > .reader-content.mode-english
+    .reader-segment-pair[data-reader-passage-row]:has(> .note-indicator:is(.empty, .has-note)) > .reader-segment.segment-en {
+    display: flow-root;
+
+    &::before {
+      content: "";
+      float: right;
+      inline-size: calc(var(--folio-note-target) + var(--folio-note-gap));
+      block-size: calc(var(--folio-note-target) + var(--folio-note-gap));
+    }
+  }
+}
+
+@media screen and (hover: none) {
+  /* Touch readers cannot reveal empty notes by hovering. Keep the plus
+     visible without adding a field of solid circles beside the source. */
+  .reader-container:not(.immerse-mode) > .reader-content
+    .reader-segment-pair[data-reader-passage-row] > .note-indicator.empty:not(:focus-visible) {
+    background: transparent;
+    opacity: 1;
+  }
+}
+
+@media screen and (width > 1024px) {
+  /* Reuse the commentary gutter when present; otherwise reserve only the
+     width of the outside target and its gap. The reading column stays clear. */
+  body:not(:has(.commentary-sidebar-handle)) .reader-container:not(.immerse-mode)
+    > .reader-content:has([data-reader-passage-row] > .note-indicator:is(.empty, .has-note)) {
+    padding-right: 48px;
+  }
+
+  .reader-container:not(.immerse-mode) > .reader-content
+    .reader-segment-pair[data-reader-passage-row] > .note-indicator:is(.empty, .has-note) {
+    right: calc(-1 * (var(--folio-note-target) + var(--folio-note-gap)));
+  }
+}

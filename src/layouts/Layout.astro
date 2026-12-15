@@ -73,6 +73,8 @@ const hasYouTubeReader = Boolean(readerPlainMatch) || /^\/reader\/chayey-moharan
     <meta name="googlebot" content={noindexFollow ? "noindex, follow" : noindex ? "noindex, nofollow" : "index, follow"} />
     <link rel="canonical" href={canonicalURL} />
     {isReaderPage && <link rel="stylesheet" href="/reader-mobile.css?v=98689cd02f1e" />}
+    {isReaderPage && <link rel="stylesheet" href="/reader-folio.css?v=ee7c4357cdd8" />}
+    {isReaderPage && <link rel="stylesheet" href="/reader-passage-tools.css?v=42f25824ca15" />}
     <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png?v=nanach-petek-20260707" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico?v=nanach-petek-20260707" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=nanach-petek-20260707" />
@@ -268,6 +270,7 @@ const hasYouTubeReader = Boolean(readerPlainMatch) || /^\/reader\/chayey-moharan
     <script src="/audio-player.js?v=20261105-exact-track-r1" defer></script>
     <script src="/name-overlay.js?v=20261015-2" is:inline defer></script>
     {isReaderPage && <script src="/reader-mobile.js?v=20260928-focus" is:inline defer></script>}
+    {isReaderPage && <script src="/reader-passage-tools.js?v=cc988db5af08" is:inline defer></script>}
     {hasYouTubeReader && <script src="/reader-youtube-links.js?v=20261014-4" is:inline defer></script>}
     {readerPlainAccess && <script src="/reader-plain-access.js?v=20261023-1" is:inline defer></script>}
 
