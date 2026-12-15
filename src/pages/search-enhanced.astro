@@ -851,10 +851,10 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
         if (requestId !== activeSearchRequest) return null;
         const order = advanced?.acronymOrder || 'consecutive';
         const useLastLetter = mode === 'endletters';
-        const allowed = new Set(advanced?.books || []);
+        const allowed = advanced?.books == null ? null : new Set(advanced.books);
         let ids = await idsForLetterMode(query, mode, order);
         if (requestId !== activeSearchRequest) return null;
-        if (allowed.size) ids = ids.filter(id => allowed.has(bookIdFromSearchItem(meta.items[id])));
+        if (allowed) ids = ids.filter(id => allowed.has(bookIdFromSearchItem(meta.items[id])));
         // Letter-mode postings have no relevance ordering — verify
         // highest-priority works (Likutay Moharan first) before anything else
         // so the first visible page is not left to raw postings order.
@@ -886,7 +886,7 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
 
         const meta = await loadReaderMeta();
         if (requestId !== activeSearchRequest) return null;
-        const allowed = new Set(advanced?.books || []);
+        const allowed = advanced?.books == null ? null : new Set(advanced.books);
         let keys;
         let terms = [];
         if (searchType === 'endsWith') keys = ['e'];
@@ -922,7 +922,7 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
           if (requestId !== activeSearchRequest) return null;
           ids = idsForMode(shards, query, searchType, advanced?.minWords || 0, meta.items.length);
         }
-        if (allowed.size) ids = ids.filter(id => allowed.has(bookIdFromSearchItem(meta.items[id])));
+        if (allowed) ids = ids.filter(id => allowed.has(bookIdFromSearchItem(meta.items[id])));
 
         // Candidate ordering from postings is intentional relevance ordering.
         // Book preference is a score boost after verification, never a rewrite
@@ -975,7 +975,11 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
         jevPCount = 0;
         // Controls reuse their options object/books array. Each dispatched
         // query and its verifier must keep the settings it started with.
-        advanced = { ...advanced, books: [...(advanced?.books || [])] };
+        advanced = { ...advanced, books: advanced?.books == null ? null : [...advanced.books] };
+        if (advanced.books?.length === 0) {
+          showNoResults(query, 'לא נבחרו ספרים / No books selected. Select at least one book to search.');
+          return;
+        }
         showLoading();
         saveSearchHistory(query);
         
@@ -1223,6 +1227,7 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
 
       function showNoResults(query: string, msg?: string) {
         noResultsMessage.textContent = msg || `No results for "${query}". Try different terms or fewer filters.`;
+        loading.classList.add('hidden');
         noResults.classList.remove('hidden');
         resultsContainer.classList.add('hidden');
         welcomeMessage.classList.add('hidden');

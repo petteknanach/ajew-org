@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import vm from 'node:vm';
 import * as core from '../src/lib/search-mode-core.mjs';
 import {displayBookLabel} from '../src/lib/search-book-labels.mjs';
-import {qualifiedSearchAnchor} from '../src/lib/qualified-search-arrival.mjs';
+import {qualifiedSearchAnchor, qualifiedSearchLocation} from '../src/lib/qualified-search-arrival.mjs';
 
 // Execute the entire actual page script and DOMContentLoaded scheduling.
 // Only remove imports (supplied below) and append lexical observation hooks;
@@ -82,7 +82,7 @@ function harness({count = 240, nojev = true, gates = [], initial = null, fail = 
     throw new Error('unexpected fixture URL: ' + path);
   };
   const window = {location: {origin: 'https://fixture.invalid', search: nojev ? '?nojev=1&q=alpha' : '?q=alpha', href: 'https://fixture.invalid/search-enhanced?q=alpha'}, history: {replaceState: (_, __, url) => { window.location.href = String(url); }}, enhancedSearch: initial ? {getState: () => initial} : undefined};
-  const ctx = vm.createContext({...core, displayBookLabel, qualifiedSearchAnchor, document: doc, window, fetch, URL, URLSearchParams, AbortController, TextEncoder, DataView, queueMicrotask, localStorage: {getItem: () => null, setItem() {}}, navigator: {}, console: {warn() {}, error() {}}, setTimeout: fn => { const id = ++timerId; timers.set(id, fn); return id; }, clearTimeout: id => timers.delete(id)});
+  const ctx = vm.createContext({...core, displayBookLabel, qualifiedSearchAnchor, qualifiedSearchLocation, document: doc, window, fetch, URL, URLSearchParams, AbortController, TextEncoder, DataView, queueMicrotask, localStorage: {getItem: () => null, setItem() {}}, navigator: {}, console: {warn() {}, error() {}}, setTimeout: fn => { const id = ++timerId; timers.set(id, fn); return id; }, clearTimeout: id => timers.delete(id)});
   vm.runInContext(code, ctx, {filename: String(sourcePath)});
   events.get('DOMContentLoaded')();
   return {
@@ -177,6 +177,25 @@ test('advanced options and books are dispatch snapshots across awaits and contin
   advanced.minWords = 2; advanced.books.splice(0, 1, 'excluded'); g.resolve(); await settle();
   assert.equal(h.state().lastSearchResults.length, 96, 'original minimum/books must verify');
   await h.more().fire('click'); await settle(); assert.equal(h.state().lastSearchResults.length, 144);
+});
+test('explicit empty book scope cancels old documents without starting a new lookup', async () => {
+  const g = gate(path => path.includes('/docs/'));
+  const h = harness({gates: [g]});
+  h.search('alpha', {books: null}); await settle(); assert.ok(g.used);
+  const before = h.calls.length;
+  for (const searchType of ['google', 'exact', 'acronym', 'endletters']) {
+    h.search('beta', {searchType, books: []}); await settle();
+    assert.equal(h.calls.length, before);
+    assert.equal(h.els.loading.classList.contains('hidden'), true);
+    assert.equal(h.els.noResults.classList.contains('hidden'), false);
+    assert.match(h.els.noResultsMessage.textContent, /No books selected/);
+  }
+  g.resolve(); await settle();
+  assert.equal(h.calls.length, before);
+  assert.equal(h.state().lastSearchResults.length, 0);
+  assert.equal(h.state().activeContinuation, null);
+  assert.equal(h.els.resultsContainer.classList.contains('hidden'), true);
+  h.search('alpha', {books: null}); await settle(); h.visibleQuery('alpha');
 });
 test('optional Jev failures fall back to current lexical results', async () => {
   const h = harness({nojev: false, fail: path => path.startsWith('/jev')});
