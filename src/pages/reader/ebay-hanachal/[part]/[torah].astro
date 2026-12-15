@@ -227,7 +227,9 @@ const structuredData = torahData ? JSON.stringify({
       </div>
 
       <div class="reader-header">
-        {torahData.hebrewTitle && <div class="hebrew-title">{torahData.hebrewTitle}</div>}
+        {torahData.hebrewTitle && torahData.hebrewTitle.trim() !== torahData.title?.trim() && (
+          <div class="hebrew-title" lang="he" dir="rtl">{torahData.hebrewTitle}</div>
+        )}
         <h1>{torahData.title}</h1>
         <p style="color: var(--reader-text-secondary); font-size: 0.9em; font-family: 'Open Sans', sans-serif;">
           אבי הנחל - Ebay HaNachal - Blossoms of the Stream

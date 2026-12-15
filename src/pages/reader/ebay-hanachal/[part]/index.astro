@@ -11,11 +11,14 @@ export function getStaticPaths() {
     const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
     parts = idx.parts || [];
   } catch (e) {}
-  return parts.map(p => ({ params: { part: String(p.part) } }));
+  const partNumbers = parts.map(p => p.part);
+  return partNumbers.map(number => ({ params: { part: String(number) }, props: { partNumbers } }));
 }
 
 const { part } = Astro.params;
 const partNum = parseInt(part);
+const { partNumbers } = Astro.props;
+const partLabels: Record<number, string> = { 1: 'Part 1', 2: 'Part 2 — Additional Letters', 3: 'Part 3' };
 
 let indexData = null;
 try {
@@ -25,15 +28,38 @@ try {
   console.error('Error loading index:', e);
 }
 
-const totalSections = indexData?.torahs?.length || 0;
+const items = (indexData?.torahs || []).map(item =>
+  item.title?.trim() === item.hebrewTitle?.trim() ? { ...item, hebrewTitle: undefined } : item
+);
 ---
-<Layout title={`${indexData?.title || "Ebay HaNachal"} — Part ${partNum} Index`} description={`Beautiful directory for Ebay HaNachal, part ${partNum}.`}>
+<Layout title={`Ebay HaNachal — ${partLabels[partNum]} Index`} description={`Read Ebay HaNachal, part ${partNum}, by Rabbi Yisroel Dov Odesser.`}>
   <ReaderDirectory
     title="Ebay HaNachal"
     hebrewTitle="אבי הנחל"
-    subtitle={`Letters and teachings of Saba, Rabbi Yisroel Dov Odesser · Part ${partNum}`}
-    countLabel={`${totalSections} sections`}
-    items={indexData?.torahs || []}
+    subtitle={`Letters and teachings of Saba, Rabbi Yisroel Dov Odesser · ${partLabels[partNum]}`}
+    countLabel={`${items.length} sections`}
+    items={items}
     hrefBase={`/reader/ebay-hanachal/${partNum}/`}
-  />
+  >
+    <nav slot="part-navigation" class="ebay-parts" aria-label="Parts of Ebay HaNachal">
+      {partNumbers.map(number => (
+        <a href={`/reader/ebay-hanachal/${number}/`} aria-current={number === partNum ? 'page' : undefined}>
+          {partLabels[number]}
+        </a>
+      ))}
+    </nav>
+  </ReaderDirectory>
 </Layout>
+
+<style>
+  .ebay-parts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 4px 18px; }
+  .ebay-parts a {
+    display: inline-flex; align-items: center; min-height: 44px;
+    padding: 7px 14px; border: 1px solid #a58147; border-radius: 999px;
+    background: #fff8e8; color: #14345d; font-weight: 700;
+  }
+  .ebay-parts a[aria-current="page"] { border: 2px solid currentColor; text-decoration: none; }
+  .ebay-parts a:focus-visible { outline: 2px solid #14345d; outline-offset: 2px; }
+  :global(body.dark-mode) .ebay-parts a { background: #25283d; color: #ffe0a4; }
+  :global(body.dark-mode) .ebay-parts a:focus-visible { outline-color: #ffe0a4; }
+</style>
