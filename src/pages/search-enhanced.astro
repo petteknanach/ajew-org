@@ -60,6 +60,14 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
           <div id="resultsList" class="results-list"></div>
         </div>
 
+        <div id="externalResults" class="results-container external-results hidden">
+          <div class="results-header">
+            <h3 id="externalResultsCount"></h3>
+          </div>
+          <p class="external-results-note">Siach Sarfei Kodesh volumes 7–8 are hosted by Breslev.info. Each result shows a short preview and opens the original PDF there in a new tab.</p>
+          <div id="externalResultsList" class="results-list"></div>
+        </div>
+
         <div id="noResults" class="no-results hidden">
           <div class="no-results-icon">🔍</div>
           <h3>לא נמצאו תוצאות / No results found</h3>
@@ -86,6 +94,12 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
   <script>
     import { displayBookLabel } from '../lib/search-book-labels.mjs';
     import { qualifiedSearchAnchor, qualifiedSearchLocation } from '../lib/qualified-search-arrival.mjs';
+    import {
+      SIACH_EXTERNAL_INDEX_URL,
+      prepareSiachIndex,
+      searchSiachExternal,
+      siachExternalEligible,
+    } from '../lib/siach-external-search.mjs';
     import {
       acronymMatch,
       booleanCandidateIds,
@@ -123,6 +137,9 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
       const resultsContainer = document.getElementById('resultsContainer');
       const resultsList = document.getElementById('resultsList');
       const resultsCount = document.getElementById('resultsCount');
+      const externalResults = document.getElementById('externalResults');
+      const externalResultsCount = document.getElementById('externalResultsCount');
+      const externalResultsList = document.getElementById('externalResultsList');
       const noResults = document.getElementById('noResults');
       const noResultsMessage = document.getElementById('noResultsMessage');
       const clearResults = document.getElementById('clearResults');
@@ -788,6 +805,97 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
         return url.pathname + url.search + url.hash;
       }
 
+      // External Siach Sarfei Kodesh volumes 7-8 stay hosted by Breslev.info.
+      // They are a separate result lane: never local counts, share or Jev.
+      let siachExternalPrepared = null;
+      let siachExternalPromise = null;
+
+      async function loadSiachExternalIndex() {
+        if (siachExternalPrepared) return siachExternalPrepared;
+        if (!siachExternalPromise) {
+          siachExternalPromise = fetch(SIACH_EXTERNAL_INDEX_URL, {
+            cache: 'no-cache',
+            headers: { Accept: 'application/json' },
+          })
+            .then(r => {
+              if (!r.ok) throw new Error('external siach index ' + r.status);
+              return r.json();
+            })
+            .then(payload => (siachExternalPrepared = prepareSiachIndex(payload)))
+            .catch(err => {
+              siachExternalPromise = null;
+              throw err;
+            });
+        }
+        return siachExternalPromise;
+      }
+
+      async function searchSiachExternalFor(query, filters, advanced) {
+        try {
+          // Page-script VM harnesses strip imports; the production bundle always
+          // supplies these bindings. Keep old harnesses inert instead of throwing.
+          if (typeof siachExternalEligible !== 'function' || typeof searchSiachExternal !== 'function'
+            || typeof prepareSiachIndex !== 'function') return { query: '', total: 0, results: [] };
+          if (!siachExternalEligible(query, filters, advanced)) return { query: '', total: 0, results: [] };
+          const index = await loadSiachExternalIndex();
+          return searchSiachExternal(index, query, advanced, filters);
+        } catch (err) {
+          console.warn('External Siach search skipped:', err);
+          return { query: '', total: 0, results: [] };
+        }
+      }
+
+      function hideExternalResults() {
+        externalResults?.classList.add('hidden');
+        if (externalResultsList) externalResultsList.innerHTML = '';
+      }
+
+      function displayExternalResults(payload, query) {
+        const rows = payload?.results || [];
+        if (!rows.length || !externalResults || !externalResultsList || !externalResultsCount) {
+          hideExternalResults();
+          return false;
+        }
+        const displayQuery = effectiveSearch(query, 'google').query;
+        const total = payload.total || rows.length;
+        externalResultsCount.textContent = `${rows.length < total ? `Top ${rows.length} of ${total}` : total} תוצאות חיצוניות / external results for "${displayQuery}" — Siach Sarfei Kodesh vols. 7–8`;
+        externalResultsList.innerHTML = rows.map((result: any) => {
+          const title = highlightQuery(result.title || 'Siach Sarfei Kodesh', displayQuery);
+          const hebrewTitle = result.hebrewTitle ? highlightQuery(result.hebrewTitle, displayQuery) : '';
+          const snippet = highlightQuery(result.snippet || '', displayQuery);
+          const url = escapeAttr(result.url || '#');
+          const extraInfo = escapeAttr(result.extraInfo || '');
+          return `
+            <div class="result-item external-result">
+              <div class="result-top">
+                <h4 class="result-title">
+                  <a href="${url}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${title}${hebrewTitle ? ` <span class="result-he-title">${hebrewTitle}</span>` : ''}</a>
+                </h4>
+                <div class="result-tags">
+                  ${extraInfo ? `<span class="result-match-info">${extraInfo}</span>` : ''}
+                  <span class="result-external-badge">External · Breslev.info</span>
+                </div>
+              </div>
+              <p class="result-snippet" dir="rtl" lang="he">${snippet}</p>
+              <div class="result-footer">
+                <a href="${url}" class="view-link" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">פתח ב־Breslev.info / Open on Breslev.info →</a>
+              </div>
+            </div>
+          `;
+        }).join('');
+        externalResults.classList.remove('hidden');
+        return true;
+      }
+
+      function showExternalOnly(payload, query) {
+        loading.classList.add('hidden');
+        welcomeMessage.classList.add('hidden');
+        resultsContainer.classList.add('hidden');
+        noResults.classList.add('hidden');
+        displayExternalResults(payload, query);
+        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
       let lastSearchResults = [];
       let activeSearchRequest = 0;
       let activeContinuation = null;
@@ -982,6 +1090,7 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
         }
         showLoading();
         saveSearchHistory(query);
+        const externalPromise = searchSiachExternalFor(query, filters || {}, advanced);
         
         const loadPromise = Promise.resolve();
 
@@ -1049,8 +1158,13 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
           }
 
           if (requestId !== activeSearchRequest) return;
+          const externalPayload = await externalPromise;
+          if (requestId !== activeSearchRequest) return;
           if (finalResults.length > 0 || page.hasMore) {
             displayResults(finalResults, query, page.total, page.hasMore, page.checked, page.candidateTotal);
+            displayExternalResults(externalPayload, query);
+          } else if (externalPayload?.results?.length) {
+            showExternalOnly(externalPayload, query);
           } else {
             showNoResults(query);
           }
@@ -1221,6 +1335,7 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
         loading.classList.remove('hidden');
         resultsContainer.classList.add('hidden');
         noResults.classList.add('hidden');
+        hideExternalResults();
         // Scroll to results section
         resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
@@ -1231,6 +1346,7 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
         noResults.classList.remove('hidden');
         resultsContainer.classList.add('hidden');
         welcomeMessage.classList.add('hidden');
+        hideExternalResults();
         resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
@@ -1257,6 +1373,7 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
         loading.classList.add('hidden');
         resultsContainer.classList.add('hidden');
         noResults.classList.add('hidden');
+        hideExternalResults();
         renderSearchHistory();
       }
 
@@ -1567,6 +1684,26 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
     .result-relevance {
       background: #ecfdf5;
       color: #059669;
+    }
+
+    .external-results {
+      margin-top: 1rem;
+      border-top: 2px dashed #d8cbb0;
+    }
+
+    .external-results-note {
+      margin: 0 0 0.75rem;
+      font-size: 0.82rem;
+      color: #6b7280;
+    }
+
+    .result-external-badge {
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: #ede9fe;
+      color: #5b21b6;
     }
 
     .result-snippet {
