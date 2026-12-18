@@ -1,0 +1,228 @@
+---
+import Layout from '../layouts/Layout.astro';
+import mentions from '../data/asara-betevet-mentions.json';
+const breslov = mentions.filter(g => g.category === 'Breslov');
+const wider = mentions.filter(g => g.category === 'Wider library');
+const breslovTotal = breslov.reduce((n, g) => n + g.links.length, 0);
+const widerTotal = wider.reduce((n, g) => n + g.links.length, 0);
+const total = mentions.reduce((n, g) => n + g.links.length, 0);
+const searchHref = '/search-enhanced/?q=' + encodeURIComponent('עשרה בטבת') + '&searchType=exact';
+---
+<Layout title="10 Tevet in Breslov — Asara B'Tevet and the Hillula of Rabbi Nosson" description="The fast of 10 Tevet and the hillula of Rabbi Nosson in Breslov literature: teachings, letters, customs and source index.">
+  <article class="festival">
+    <header class="festival-head">
+      <svg viewBox="0 0 180 96" width="144" height="77" aria-hidden="true" focusable="false">
+        <path d="M22 50c14-8 38-8 52 0v30c-14-8-38-8-52 0Zm104 0c-14-8-38-8-52 0v30c14-8 38-8 52 0Z" fill="#122c45" stroke="#e6ba6d" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M74 50c4-2 10-2 14 0M88 50v30" fill="none" stroke="#e6ba6d" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M84 38c-7-9 1-16 3-25 7 9 13 15 6 25-2 3-7 3-9 0Z" fill="#ffc04a" stroke="#ffdc86" stroke-width="2"/>
+        <path d="M84 35c-3-5 1-9 3-14 3 5 4 9 1 14-1 2-3 2-4 0Z" fill="#fff0b8"/>
+        <path d="M18 86h144M31 59c12-5 30-5 42 0M33 66c11-4 27-4 38 0M108 59c12-5 30-5 42 0M111 66c11-4 27-4 38 0" fill="none" stroke="#e6ba6d" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
+      </svg>
+      <p class="holiday-he" lang="he" dir="rtl">עשרה בטבת · הילולת רבי נתן</p>
+      <h1>10 Tevet in Breslov</h1>
+      <p>The fast of the Tenth of Tevet and the hillula of Rabbi Nosson — the day, his final words, and what the Breslov library says about it.</p>
+      <p class="this-year">10 Tevet 5787 begins Saturday night, 19 December 2026; the fast is observed Sunday, 20 December.</p>
+      <nav aria-label="10 Tevet study sections"><a href="#fast">The Fast</a><a href="#yahrzeit">Reb Noson</a><a href="#customs">Customs</a><a href="#letters">Letters</a><a href="#library">Library</a></nav>
+    </header>
+
+    <div class="facts" aria-label="10 Tevet at a glance">
+      <div><p class="fact-label">The fast</p><p>The Tenth of Tevet marks the beginning of the Babylonian siege of Jerusalem; it is observed from dawn to nightfall.</p></div>
+      <div><p class="fact-label">The hillula</p><p>Reb Noson left the world on Friday, erev Shabbos, 10 Tevet 5605, at the age of sixty-five.</p></div>
+      <div><p class="fact-label">One page</p><p>Reb Noson said: one page of Rebbe’s books will uproot all evil from the world.</p></div>
+    </div>
+
+    <section id="fast" aria-labelledby="fast-title">
+      <p class="kicker">The fast <span aria-hidden="true">·</span> <span lang="he" dir="rtl">צום עשרה בטבת</span></p>
+      <h2 id="fast-title">The fast of the Tenth of Tevet</h2>
+      <p>10 Tevet is one of the winter fasts of the Jewish year. It commemorates the day Nebuchadnezzar, king of Babylon, laid siege to Jerusalem — the beginning of the destruction of the First Temple.</p>
+      <p>In Breslov sources the fast is read together with the three troubles that befell Israel in Tevet — the death of Ezra the Scribe, the translation of the Torah into Greek, and the beginning of the Temple’s destruction — and with the passing of Reb Noson on that very day.</p>
+
+      <article class="quote-card">
+        <p class="kicker"><a href="/reader/likutay-halachos/1/32/#seg-4000222">Likutay Halachos · Hilchos Kreyas Shima 4 · 1:32</a></p>
+        <blockquote class="quote-pair">
+          <p lang="he" dir="rtl">וְזֶהוּ בְּחִינַת עֲשָׂרָה בְּטֵבֵת בְּחִינַת הַשָּׁלֹשׁ צָרוֹת שֶׁאֵרְעוּ בְּטֵבֵת... שֶׁמֵּת עֶזְרָא הַסּוֹפֵר וְנִכְתְּבָה הַתּוֹרָה יְוָנִית בִּימֵי תַּלְמַי הַמֶּלֶךְ וְהִתְחִיל חֻרְבַּן בֵּית הַמִּקְדָּשׁ, כִּי כֻּלָּם הֵם בְּחִינָה אַחַת...</p>
+          <p lang="en">“This is the aspect of the Tenth of Tevet — the aspect of the three troubles that befell Israel in Tevet... Ezra the Scribe died; the Torah was translated into Greek in the days of King Ptolemy; and the destruction of the Temple began — for all of them are a single aspect.”</p>
+        </blockquote>
+        <a class="source-link" href="/reader/likutay-halachos/1/32/#seg-4000222">Read the full teaching in Likutay Halachos</a>
+      </article>
+
+      <article class="quote-card">
+        <p class="kicker"><a href="/reader/parparos-lechochma/1/49/#seg-36">Parparos LeChochma · 1:49 · paragraph 36</a></p>
+        <h3 class="quote-title">Three troubles, one root</h3>
+        <blockquote class="quote-pair">
+          <p lang="he" dir="rtl">מה היו השלשה צרות שאירעו לישראל בחודש טבת... כבר מבואר בענין זה בחידושיי שכל הג' צרות הם מבחינה אחת... על ידי פגם אמונת חכמים... וסיים אך על כל זאת אתה מרום לעולם ה', כי עלה אחת ודף אחד של החיבורים והספרים הקדושים שנתחברו על ידי הצדיקי אמת בעלי אמונת חכמים בשלימות יכריע ויעמוד נגד כל החיבורים הרעים שנתחברו על ידי המלעיגים על דברי חכמים על כן למען השם תראו להתחזק ולהתאמץ בזה בכל האפשר להדפיס את הספרים קדושים הנ״ל.</p>
+          <p lang="en">“What were the three troubles that befell Israel in the month of Tevet?... All three troubles are one aspect... through damage to faith in the sages... One leaf, one page, of the holy books written by true tzaddikim, masters of complete faith in the sages, will outweigh and stand against all the harmful compositions... Therefore, for God’s sake, strengthen yourselves and do all you can to print the holy books.”</p>
+        </blockquote>
+        <p class="source-note">Reb Noson said this close to his passing, on Friday, 10 Tevet 5605. Parparos LeChochma records his question to those standing before him and his call to print the holy books.</p>
+        <a class="source-link" href="/reader/parparos-lechochma/1/49/#seg-36">Read the passage in Parparos LeChochma</a>
+      </article>
+      <p class="more-link">See also <a href="/reader/michtevay-shmuel/1/2/#seg-8">Michtevay Shmuel 1:2</a>, where Rabbi Shmuel Horowitz joins the fast of 10 Tevet, Ezra the Scribe, and the passing of the tzaddik.</p>
+    </section>
+
+    <section id="yahrzeit" aria-labelledby="yahrzeit-title">
+      <p class="kicker">The hillula <span aria-hidden="true">·</span> <span lang="he" dir="rtl">הילולת רבי נתן</span></p>
+      <h2 id="yahrzeit-title">Reb Noson’s yahrzeit</h2>
+      <p>Rabbi Nosson Sternhartz — Reb Noson — was Rabbi Nachman’s closest disciple, the scribe and publisher of his teachings, and the leader of the Breslov community after Rabbi Nachman’s passing. He left the world on Friday, erev Shabbos kodesh, parshas Vayigash, 10 Tevet 5605, at the age of sixty-five (<a href="/reader/siach-sarfei-kodesh/3/161/#seg-1">Siach Sarfei Kodesh 3:161</a>).</p>
+
+      <article class="quote-card">
+        <p class="kicker"><a href="/reader/alim-litrufa/3/1">Alim LiTerufah · Letter 3:1 · Breslov to Techehrin</a></p>
+        <blockquote class="quote-pair">
+          <p lang="he" dir="rtl">הוֹי עַל שִׁבְרֵנוּ, כִּי נִשְׁאַרְנוּ כְּתֹרֶן בְּרֹאשׁ הָהָר וּכְנֵס עַל הַגִּבְעָה, כִּי נִטַּל מֵאִתָּנוּ בַּחֲטָאֵנוּ הֲדַר עֻזֵּנוּ, עֲטֶרֶת רֹאשֵׁנוּ, מַחְמַד נַפְשֵׁנוּ, אֲדוֹנֵנוּ מוֹרֵנוּ וְרַבֵּנוּ רַבִּי נָתָן, זֵכֶר צַדִּיק לִבְרָכָה, הֲרֵינוּ כַּפָּרַת מִשְׁכָּבוֹ, בְּיוֹם ו׳ עֶרֶב־שַׁבַּת־קֹדֶשׁ עֲשָׂרָה בְּטֵבֵת, פָּרָשַׁת וַיִּגַּשׁ...</p>
+          <p lang="en">“Woe to us for our breaking, for we are left like a mast on the mountaintop and a banner on the hill; for there has been taken from us... Rabbi Nosson... We are his atonement — on Friday, erev Shabbos kodesh, 10 Tevet, parshas Vayigash...”</p>
+        </blockquote>
+        <a class="source-link" href="/reader/alim-litrufa/3/1">Read the community letter in Alim LiTerufah</a>
+      </article>
+
+      <article class="quote-card">
+        <p class="kicker"><a href="/reader/siach-sarfei-kodesh/1/200/#seg-1">Siach Sarfei Kodesh · 1:200 · paragraph 1</a></p>
+        <h3 class="quote-title">Attached to Torah until the final moment</h3>
+        <blockquote class="quote-pair">
+          <p lang="he" dir="rtl">כִּי זֹאת רָאִינוּ עַיִן בְּעַיִן, שֶׁמֹּחוֹ הָיָה דָּבוּק בְּהַתּוֹרָה עַד הָרֶגַע הָאַחֲרוֹנָה שֶׁל הִסְתַּלְּקוּתוֹ שֶׁנִּסְתַּלֵּק בְּיוֹם ו׳ עֶרֶב־שַׁבַּת־קֹדֶשׁ פָּרָשַׁת וַיִּגַּשׁ עֲשָׂרָה בְּטֵבֵת שְׁנַת תר״ה... עוֹד כִּמְעַט בָּרֶגַע הָאַחֲרוֹנָה שֶׁל הִסְתַּלְּקוּתוֹ שָׁמַעְנוּ מִמֶּנּוּ חִדּוּשֵׁי תוֹרָה.</p>
+          <p lang="en">“We saw with our own eyes that his mind remained attached to Torah until the final moment of his passing — Friday, erev Shabbos kodesh, parshas Vayigash, 10 Tevet 5605. Even in the last moment of his passing we heard from him words of Torah.”</p>
+        </blockquote>
+        <a class="source-link" href="/reader/siach-sarfei-kodesh/1/200/#seg-1">Read the eyewitness account in Siach Sarfei Kodesh</a>
+      </article>
+
+      <h3 class="subhead">His final words</h3>
+      <article class="quote-card">
+        <p class="kicker"><a href="/reader/saba-tape-transcripts/1/113-a/#seg-4">Saba tape 113a · paragraph 4</a></p>
+        <blockquote class="quote-pair">
+          <p lang="he" dir="rtl">רבי נתן אמר לפני ההסתלקות, ביום שישי, בעשרה בטבת, אמר: דף אחד מספרי רבינו, יעקר כל הרע מן העולם...</p>
+          <p lang="en">“Reb Noson said before his passing, on Friday, 10 Tevet: One page of Rebbe’s books will uproot all evil from the world.”</p>
+        </blockquote>
+        <a class="source-link" href="/reader/saba-tape-transcripts/1/113-a/#seg-4">Listen to the source in the Saba transcripts</a>
+      </article>
+
+      <article class="quote-card">
+        <p class="kicker"><a href="/reader/ebay-hanachal/1/28/#seg-9">Ebay HaNachal · 1:28 · paragraph 9</a></p>
+        <blockquote class="quote-pair">
+          <p lang="he" dir="rtl">רַבִּי נָתַן זַ״ל בְּיוֹם הִסְתַּלְּקוּתוֹ בַּעֲשָׂרָה בְּטֵבֵת אָמַר לַאֲנָשָׁיו בְּזֶה הַלָּשׁוֹן: אֲפִלּוּ מֶאן זָאל זַיְין דֶּער עֶרְגְסְטֵיר בַּעַל עֲבֵרָה, אָבִּיא מֶען הָאלְט זִיךְ אָן רֶבִּין וֶועט מֶען בְּוַדַּאי תְּשׁוּבָה טָאן אֶן מֶען וֶועט הָאבִּין הַתִּקּוּן!</p>
+          <p lang="en">“Rebbe Nosson said on the day of his passing, 10 Tevet: Even if a person is the worst sinner — as long as he holds fast to Rebbe, he will certainly do teshuvah and receive a tikkun!”</p>
+        </blockquote>
+        <a class="source-link" href="/reader/ebay-hanachal/1/28/#seg-9">Read the passage in Ebay HaNachal</a>
+      </article>
+    </section>
+
+    <section id="customs" aria-labelledby="customs-title">
+      <p class="kicker">Marking the day <span aria-hidden="true">·</span> <span lang="he" dir="rtl">מנהגי היום</span></p>
+      <h2 id="customs-title">How Breslov marked 10 Tevet</h2>
+      <p>Yimay Shmuel describes 10 Tevet in Jerusalem as a day of fasting, gathering, learning, dancing and acts of kindness for the public. The night of the hillula was filled with words of Rebbe Nachman and Reb Noson until midnight, and youths spent the night at Rachel’s tomb.</p>
+
+      <article class="quote-card">
+        <p class="kicker"><a href="/reader/yimay-shmuel/1/15/#seg-10">Yimay Shmuel · 1:15 · paragraph 10</a></p>
+        <blockquote class="quote-pair">
+          <p lang="he" dir="rtl">ונטלנו ידינו לסעודה ואכלנו יחד הסעודה, ודברנו הרבה דיבורים מרבינו ז״ל ומהרנ״ת ז״ל ורקדנו הרבה בזמירות וריקודים הרבה, וכן בלינו עד חצות הלילה.</p>
+          <p lang="en">“We washed our hands for the meal and ate the meal together; we spoke many words of Rebbe and of Reb Noson, and danced much with songs and dances, and we stayed awake until midnight.”</p>
+        </blockquote>
+        <a class="source-link" href="/reader/yimay-shmuel/1/15/#seg-10">Read the account in Yimay Shmuel</a>
+      </article>
+
+      <article class="quote-card">
+        <p class="kicker"><a href="/reader/siach-sarfei-kodesh/6/173/#seg-1">Siach Sarfei Kodesh · 6:173 · paragraph 1</a></p>
+        <blockquote class="quote-pair">
+          <p lang="he" dir="rtl">הָיוּ בֵּין אַנְשֵׁי־שְׁלוֹמֵנוּ שֶׁבָּעִיר בְּרֶסְלֶב... שֶׁכְּשֶׁהָיָה רַבִּי נַפְתָּלִי הֶערְץ... מְחַלֵּק לְאַנְשֵׁי־שְׁלוֹמֵנוּ הַמִּתְאַסְּפִים בְּלֵיל עֲשָׂרָה בְּטֵבֵת (יוֹם הִסְתַּלְּקוּתוֹ שֶׁל סָבוֹ מוֹהַרְנַ״ת זַ״ל) צַלַּחַת תַּפּוּחֵי אֲדָמָה וַחֲתִיכַת לֶחֶם הָיוּ שְׂמֵחִים בָּזֶה כְּשִׂמְחַת סְעוּדָה דְּשֵׁנָה.</p>
+          <p lang="en">“There were among our fellowship in Breslov people so poor that when Rabbi Naftali Hertz... distributed to the fellowship gathered on the night of 10 Tevet — the yahrzeit of his grandfather Reb Noson — a plate of potatoes and a piece of bread, they rejoiced in it like a lavish festive meal.”</p>
+        </blockquote>
+        <a class="source-link" href="/reader/siach-sarfei-kodesh/6/173/#seg-1">Read the memory in Siach Sarfei Kodesh</a>
+      </article>
+
+      <article class="quote-card">
+        <p class="kicker"><a href="/reader/likutay-nanach/3/1/#seg-244">Likutay Nanach · 3:1 · paragraph 244</a></p>
+        <blockquote class="quote-pair">
+          <p lang="he" dir="rtl">וּמִכָּאן יֵשׁ סְמַךְ לְמִנְהָג שֶׁל הַרְבֵּה נַנָּחִים, כַּאֲשֶׁר הוֹלְכִים לְצִיּוּן רַבִּי נָתָן בִּבְרֶסְלֶב לְרֶגֶל הַהִילּוּלָא שֶׁלּוֹ בַּעֲשָׂרָה בְּטֵבֶת, שֶׁטּוֹבְלִים בִּנְהַר בּוּג שָׁם...</p>
+          <p lang="en">“From here there is support for the custom of many Nanachs: when they travel to the tziyun of Reb Noson in Breslov for his hillula on 10 Tevet, they immerse in the Bug River there...”</p>
+        </blockquote>
+        <a class="source-link" href="/reader/likutay-nanach/3/1/#seg-244">Read the passage in Likutay Nanach</a>
+      </article>
+
+      <article class="quote-card">
+        <p class="kicker"><a href="/reader/likutay-nanach/5/1/#seg-907">Likutay Nanach · 5:1 · paragraph 907</a></p>
+        <blockquote class="quote-pair">
+          <p lang="he" dir="rtl">ואילו רבי נתן ענה להם: ביום שאסלק מן העולם.. כוס מים לא תשתו! וכך קרה.. רבי נתן נפטר בצום עשרה בטבת.</p>
+          <p lang="en">“Reb Noson answered them: ‘On the day I am taken from the world, you will not drink a cup of water!’ And so it was: Reb Noson passed away on the fast of 10 Tevet.”</p>
+        </blockquote>
+        <a class="source-link" href="/reader/likutay-nanach/5/1/#seg-907">Read the passage in Likutay Nanach</a>
+      </article>
+
+      <p class="more-link">On another year, Rabbi Shmuel Horowitz sent his eldest son with the Breslov youths who spent the night of 10 Tevet at Rachel’s tomb, while he stayed with the hillula gathering in the Old City (<a href="/reader/yimay-shmuel/1/15/#seg-1">Yimay Shmuel 1:15</a>). Even while fasting that day he crossed Jerusalem repeatedly to clarify a kashrus question affecting many households (<a href="/reader/yimay-shmuel/1/16/#seg-8">Yimay Shmuel 1:16</a>).</p>
+    </section>
+
+    <section id="letters" aria-labelledby="letters-title">
+      <p class="kicker">Letters <span aria-hidden="true">·</span> <span lang="he" dir="rtl">עלים לתרופה</span></p>
+      <h2 id="letters-title">Letters written on 10 Tevet</h2>
+      <p>Reb Noson’s letters preserve several 10 Tevet datelines. They show the day inside his life: weakness and bedbound prayer in 5594, a letter from Breslov in 5601, and another in 5603.</p>
+
+      <article class="quote-card">
+        <p class="kicker"><a href="/reader/alim-litrufa/2/128/">Alim LiTerufah · Letter 2:128</a></p>
+        <blockquote class="quote-pair">
+          <p lang="he" dir="rtl">בָּרוּךְ־הַשֵּׁם, יוֹם א׳ עֲשָׂרָה בְּטֵבֵת תקצ״ד לפ״ק... וְהִנֵּה אֲנִי כָּעֵת חָלוּשׁ קְצָת, וְכָל הַיּוֹם הָיִיתִי מֻטֶּה עַל מִטָּתִי וְגַם הִתְפַּלַּלְתִּי כֵּן... וּמֵאֵלֶיךָ תָּבִין שֶׁאֵין לִי כֹּחַ לְהַאֲרִיךְ כְּלָל...</p>
+          <p lang="en">“With God’s help, Sunday, 10 Tevet 5594... I am now somewhat weak; all day I lay on my bed, and I prayed as well... You can understand that I have no strength to write at length...”</p>
+        </blockquote>
+        <a class="source-link" href="/reader/alim-litrufa/2/128/">Read the letter in Alim LiTerufah</a>
+      </article>
+
+      <ul class="letter-list">
+        <li><a href="/reader/alim-litrufa/2/332/">Alim LiTerufah 2:332</a> — dated 10 Tevet 5601, Breslov.</li>
+        <li><a href="/reader/alim-litrufa/2/406/">Alim LiTerufah 2:406</a> — dated 10 Tevet 5603.</li>
+      </ul>
+      <p class="more-link">The <a href="/asara-betevet/references/">full reference index</a> lists all the letters and other passages that mention 10 Tevet.</p>
+    </section>
+
+    <section id="library" aria-labelledby="library-title">
+      <p class="kicker" lang="he" dir="rtl">מאוצר ספרי ברסלב</p>
+      <h2 id="library-title">10 Tevet across the Breslov library</h2>
+      <p>These {breslovTotal} passages in Breslov collections explicitly name 10 Tevet. Open a collection to see its links, or browse the <a href="/asara-betevet/references/">full reference index</a> for snippets from all {total} passages — including {widerTotal} in the wider library — and <a href={searchHref}>search the library</a> for <span lang="he" dir="rtl">עשרה בטבת</span>.</p>
+      {breslov.map(group => <details class="book"><summary>{group.title} <span class="count">{group.links.length}</span></summary><ul>{group.links.map(link => <li><a href={link.url} dir="auto">{link.label}</a></li>)}</ul></details>)}
+      <p class="more-link">Also cited in the wider collection: {wider.map((group, i) => <span>{i > 0 ? ' · ' : ''}<a href={group.links[0].url}>{group.title.replace('Kabbalah — ', '')}</a></span>)}.</p>
+      <div class="cta-row">
+        <a class="cta" href="/asara-betevet/references/">Browse all {total} source passages</a>
+        <a class="cta cta-secondary" href={searchHref}>Search for עשרה בטבת</a>
+      </div>
+      <p class="more-link">The season’s homepage doorway now points here; the <a href="/chanuka/">Chanuka in Breslov</a> study page remains available year-round.</p>
+    </section>
+  </article>
+</Layout>
+<style>
+.festival { --ink:#182f45; --paper:#fffaf0; --edge:#c5a978; max-width:58rem; margin:1rem auto 4rem; padding:0 clamp(.75rem,3vw,2rem); color:var(--ink); }
+.festival-head { text-align:center; background:radial-gradient(ellipse at top,#2d4d6a,#102337 72%); color:#fff7df; border-radius:1.25rem; border:1px solid #ba975a; padding:clamp(1.75rem,5vw,3.2rem) 1.15rem; }
+.festival-head svg { display:block; margin:0 auto .5rem; }
+.holiday-he { color:#ffdf9a; margin:0; font-size:1.5rem; }
+h1, h2, h3, .chapters a { font-family:Georgia,serif; }
+.festival-head h1 { font-size:clamp(2.35rem,6vw,4.3rem); color:#fff7df; margin:.28rem 0 .6rem; line-height:1.08; }
+.festival-head > p:last-of-type { max-width:34rem; margin:0 auto; line-height:1.6; color:#f2eee5; }
+.festival-head .this-year { max-width:34rem; margin:.75rem auto 0; padding:.35rem .8rem; border:1px solid #dfbb7150; border-radius:.45rem; color:#ffe5ab; font-size:.93rem; line-height:1.5; }
+.festival nav { display:flex; flex-wrap:wrap; justify-content:center; gap:.6rem; margin:1.2rem 0 0; }
+.festival nav a { display:inline-flex; align-items:center; min-height:44px; padding:.35rem 1rem; border:1px solid #dfbb71; border-radius:2rem; color:#ffe5ab; }
+.facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr)); gap:.85rem; margin:1rem 0; }
+.facts > div { background:#172a3c; border:1px solid #ba975a; border-radius:.75rem; padding:1rem 1.05rem; color:#fff2d7; }
+.facts p { margin:0; line-height:1.55; }
+.facts .fact-label { color:#ffdf9a; font:700 1.05rem/1.3 Georgia,serif; margin-bottom:.3rem; }
+.festival section { scroll-margin-top:6rem; background:var(--paper); padding:clamp(1rem,3vw,2rem); border:1px solid var(--edge); border-radius:.85rem; margin:1.1rem 0; }
+.kicker { color:#805017; font-weight:650; margin:0; text-align:start; width:fit-content; }
+.kicker a, .more-link a, .source-link, .cta { color:#174a74; text-decoration:underline; text-underline-offset:.15em; }
+.festival h2 { color:var(--ink); font-size:clamp(1.65rem,4vw,2.4rem); line-height:1.17; margin:.3rem 0 .8rem; }
+.festival h3 { color:var(--ink); font-size:clamp(1.25rem,2.8vw,1.55rem); line-height:1.25; margin:.2rem 0 .6rem; }
+.subhead { margin:1.7rem 0 .5rem !important; border-top:1px solid var(--edge); padding-top:1.25rem; }
+.quote-card { border-top:1px solid var(--edge); padding:1rem 0 .55rem; }
+.quote-title { margin-top:.15rem; }
+.quote-pair { margin:.55rem 0 .4rem; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.4rem; line-height:1.65; }
+.quote-pair p { margin:0; text-align:start; }
+.quote-pair [lang=he] { font-family:var(--ds-font-hebrew,serif); font-size:1.12em; grid-column:2; grid-row:1; }
+.quote-pair [lang=en] { grid-column:1; grid-row:1; color:#2c455c; }
+.source-note { font-size:.96rem; line-height:1.55; margin:.55rem 0 .4rem; color:#4b5d6d; }
+.source-link { display:inline-flex; align-items:center; min-height:44px; font-size:.95rem; }
+.more-link { line-height:1.6; margin:1rem 0 0; }
+.book { border-top:1px solid var(--edge); } .book summary { min-height:44px; padding:.8rem .25rem; font-weight:700; cursor:pointer; } .count { color:#685432; font-weight:500; font-size:.9em; margin-inline-start:.35rem; }
+.book ul { padding:0 0 .8rem; list-style:none; display:flex; flex-wrap:wrap; gap:.4rem; margin:0; } .book a { color:#174a74; display:inline-flex; align-items:center; min-height:44px; padding:.4rem .65rem; border:1px solid var(--edge); border-radius:.35rem; overflow-wrap:anywhere; }
+.letter-list { line-height:1.8; padding-inline-start:1.4rem; margin:.7rem 0 0; }
+.cta-row { display:flex; flex-wrap:wrap; gap:.65rem; margin:1.3rem 0 0; }
+.cta { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:.55rem 1rem; border:1px solid #174a74; border-radius:.45rem; background:#174a74; color:#fffaf0 !important; text-decoration:none !important; font-weight:650; }
+.cta-secondary { background:transparent; color:#174a74 !important; }
+.festival :is(a,summary):focus-visible { outline:3px solid #0084b9; outline-offset:2px; } .festival a:hover { text-decoration:underline; }
+@media (max-width:620px) { .quote-pair { grid-template-columns:1fr; gap:.65rem; } .quote-pair p[lang] { grid-column:auto; grid-row:auto; } }
+:global([data-theme=night]) .festival, :global(body.dark-mode) .festival { --paper:#172a3c; --ink:#fff6e5; --edge:#87764f; }
+:global([data-theme=night]) .festival :is(.book a,.more-link a,.source-link,.kicker,.kicker a,.count), :global(body.dark-mode) .festival :is(.book a,.more-link a,.source-link,.kicker,.kicker a,.count) { color:#ffe3a9; }
+:global([data-theme=night]) .quote-pair [lang=en], :global(body.dark-mode) .quote-pair [lang=en] { color:#fff2d7; }
+:global([data-theme=night]) .source-note, :global(body.dark-mode) .source-note { color:#d9d0bb; }
+:global([data-theme=night]) .cta-secondary, :global(body.dark-mode) .cta-secondary { color:#ffe3a9 !important; border-color:#ffe3a9; }
+</style>
