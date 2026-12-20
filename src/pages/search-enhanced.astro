@@ -454,8 +454,14 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
         return smallest.filter(id => restSets.every(set => set.has(id)));
       }
 
+      function cleanHebrewQuery(query) {
+        // Pasted direction/join marks inside Hebrew words are not separators.
+        // Leave real whitespace, punctuation, and other writing systems intact.
+        return String(query || '').replace(/([\u05d0-\u05ea][\u0591-\u05bd\u05bf\u05c1-\u05c2\u05c4-\u05c5\u05c7]*)[\u200c-\u200f]+(?=[\u05d0-\u05ea])/gu, '$1');
+      }
+
       function effectiveSearch(query, requestedMode) {
-        const trimmed = String(query || '').trim();
+        const trimmed = cleanHebrewQuery(query).trim();
         const pairs = [['"', '"'], ['“', '”'], ["'", "'"], ['‘', '’'], ['״', '״']];
         for (const [open, close] of pairs) {
           if (trimmed.length > 2 && trimmed.startsWith(open) && trimmed.endsWith(close)) {
@@ -850,7 +856,7 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
             || typeof prepareSiachIndex !== 'function') return { query: '', total: 0, results: [] };
           if (!siachExternalEligible(query, filters, advanced)) return { query: '', total: 0, results: [] };
           const index = await loadSiachExternalIndex();
-          return searchSiachExternal(index, query, advanced, filters);
+          return searchSiachExternal(index, cleanHebrewQuery(query), advanced, filters);
         } catch (err) {
           console.warn('External Siach search skipped:', err);
           return null; // Distinguish an unavailable source from zero verified matches.

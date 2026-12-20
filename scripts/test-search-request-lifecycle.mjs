@@ -48,7 +48,7 @@ class Element {
   querySelectorAll() { return []; }
   scrollIntoView() {}
 }
-function harness({count = 240, nojev = true, gates = [], initial = null, fail = null, external = false} = {}) {
+function harness({count = 240, nojev = true, gates = [], initial = null, fail = null, external = false, phrase = 'alpha beta'} = {}) {
   const els = Object.fromEntries(['welcomeMessage','loading','resultsContainer','resultsList','resultsCount','noResults','noResultsMessage','clearResults','copySearchLink','resultsSection','searchInput','searchHistoryBox','search-book-labels','externalResults','externalResultsList','externalResultsCount'].map(id => [id, new Element(['loading','resultsContainer','noResults','externalResults'].includes(id))]));
   els['search-book-labels'].textContent = '{}';
   const events = new Map(), calls = [], timers = new Map(); let timerId = 0;
@@ -63,7 +63,7 @@ function harness({count = 240, nojev = true, gates = [], initial = null, fail = 
     ids.forEach((id, i) => { const at = i * (key == null ? 4 : 8); if (key != null) view.setUint32(at, hash(key), true); view.setUint32(at + (key == null ? 0 : 4), id, true); });
     return buffer;
   };
-  function resultDoc(id) { return {t: 'Document ' + id, p: '/reader/fixture/' + id, c: 'fixture', n: 'alpha beta', en: 'alpha beta', m: []}; }
+  function resultDoc(id) { return {t: 'Document ' + id, p: '/reader/fixture/' + id, c: 'fixture', n: phrase, en: phrase, m: []}; }
   const fetch = async (url, opts = {}) => {
     const path = String(url).split('?')[0]; calls.push({path, opts});
     const gate = gates.find(g => !g.used && g.match(path, opts));
@@ -71,7 +71,7 @@ function harness({count = 240, nojev = true, gates = [], initial = null, fail = 
     if (fail?.(path, opts)) throw new Error('fixture network failure');
     if (path === '/reader-search/meta.json') return {ok: true, json: async () => meta};
     if (path.startsWith('/reader-search/shards/')) return {ok: true, json: async () => shard};
-    if (path.startsWith('/reader-search/phrases/')) return {ok: true, arrayBuffer: async () => binary('alpha beta')};
+    if (path.startsWith('/reader-search/phrases/')) return {ok: true, arrayBuffer: async () => binary(phrase)};
     if (path.startsWith('/reader-search/letters/')) return {ok: true, arrayBuffer: async () => binary(path.includes('/bigrams/') ? (path.includes('/first/') ? 'a\0b' : 'a\0a') : null)};
     if (path.startsWith('/reader-search/docs/')) return {ok: true, json: async () => resultDoc(Number(path.match(/(\d+)\.json/)[1]))};
     if (external && path === siach.SIACH_EXTERNAL_INDEX_URL) return {ok: true, json: async () => JSON.parse(readFileSync(new URL('../public/search-external/siach-sarfei-kodesh-7-8.json', import.meta.url), 'utf8'))};
@@ -126,6 +126,32 @@ test('exact Reader results appear before the supplemental fetch finishes', async
   stalled.resolve();
   await settle();
   h.visibleQuery('alpha beta');
+});
+
+test('pasted invisible marks do not split Hebrew words in exact search', async () => {
+  const phrase = 'חנון המרבה';
+  const h = harness({count: 2, phrase});
+  for (const query of [phrase, ...['\u200c', '\u200d', '\u200e', '\u200f', '\u200e\u200d'].map(mark => `חנו${mark}ן המרבה`), '“חַנּוּ\u200eן המרבה”']) {
+    h.search(query, {searchType: 'exact'});
+    await settle();
+    assert.equal(h.els.resultsContainer.classList.contains('hidden'), false, JSON.stringify(query));
+    assert.equal(h.els.noResults.classList.contains('hidden'), true);
+    assert.equal(h.state().lastSearchResults.length, 2);
+    assert.doesNotMatch(h.els.resultsCount.textContent, /[\u200c-\u200f]/u);
+  }
+  h.search('חנו ן המרבה', {searchType: 'exact'});
+  await settle();
+  assert.equal(h.els.noResults.classList.contains('hidden'), false, 'real whitespace is still a word boundary');
+});
+
+test('exact supplemental search applies the same Hebrew paste cleanup', async () => {
+  const h = harness({count: 0, external: true});
+  for (const query of ['המחשבה יש לה כח גדול', 'המחש\u200fבה יש לה כח גדול']) {
+    h.search(query, {searchType: 'exact'});
+    await settle();
+    assert.equal(h.els.externalResults.classList.contains('hidden'), false);
+    assert.match(h.els.externalResultsList.innerHTML, /#page=3/);
+  }
 });
 
 test('supplemental-only hits still appear, but never after Clear', async () => {
