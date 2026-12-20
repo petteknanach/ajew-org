@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import * as core from '../src/lib/search-mode-core.mjs';
 import {displayBookLabel} from '../src/lib/search-book-labels.mjs';
 import {qualifiedSearchAnchor, qualifiedSearchLocation} from '../src/lib/qualified-search-arrival.mjs';
+import * as siach from '../src/lib/siach-external-search.mjs';
 
 // Execute the entire actual page script and DOMContentLoaded scheduling.
 // Only remove imports (supplied below) and append lexical observation hooks;
@@ -47,8 +48,8 @@ class Element {
   querySelectorAll() { return []; }
   scrollIntoView() {}
 }
-function harness({count = 240, nojev = true, gates = [], initial = null, fail = null} = {}) {
-  const els = Object.fromEntries(['welcomeMessage','loading','resultsContainer','resultsList','resultsCount','noResults','noResultsMessage','clearResults','copySearchLink','resultsSection','searchInput','searchHistoryBox','search-book-labels'].map(id => [id, new Element(['loading','resultsContainer','noResults'].includes(id))]));
+function harness({count = 240, nojev = true, gates = [], initial = null, fail = null, external = false} = {}) {
+  const els = Object.fromEntries(['welcomeMessage','loading','resultsContainer','resultsList','resultsCount','noResults','noResultsMessage','clearResults','copySearchLink','resultsSection','searchInput','searchHistoryBox','search-book-labels','externalResults','externalResultsList','externalResultsCount'].map(id => [id, new Element(['loading','resultsContainer','noResults','externalResults'].includes(id))]));
   els['search-book-labels'].textContent = '{}';
   const events = new Map(), calls = [], timers = new Map(); let timerId = 0;
   const doc = {addEventListener: (type, fn) => events.set(type, fn), getElementById: id => els[id] || null, createElement: () => new Element()};
@@ -73,6 +74,7 @@ function harness({count = 240, nojev = true, gates = [], initial = null, fail = 
     if (path.startsWith('/reader-search/phrases/')) return {ok: true, arrayBuffer: async () => binary('alpha beta')};
     if (path.startsWith('/reader-search/letters/')) return {ok: true, arrayBuffer: async () => binary(path.includes('/bigrams/') ? (path.includes('/first/') ? 'a\0b' : 'a\0a') : null)};
     if (path.startsWith('/reader-search/docs/')) return {ok: true, json: async () => resultDoc(Number(path.match(/(\d+)\.json/)[1]))};
+    if (external && path === siach.SIACH_EXTERNAL_INDEX_URL) return {ok: true, json: async () => JSON.parse(readFileSync(new URL('../public/search-external/siach-sarfei-kodesh-7-8.json', import.meta.url), 'utf8'))};
     if (path === '/jev-config.json') return {ok: true, json: async () => ({jevRank: true})};
     if (path === '/jev/rank') return {ok: true, json: async () => {
       const bodyGate = gates.find(g => !g.used && g.match('rank-body', opts));
@@ -82,7 +84,7 @@ function harness({count = 240, nojev = true, gates = [], initial = null, fail = 
     throw new Error('unexpected fixture URL: ' + path);
   };
   const window = {location: {origin: 'https://fixture.invalid', search: nojev ? '?nojev=1&q=alpha' : '?q=alpha', href: 'https://fixture.invalid/search-enhanced?q=alpha'}, history: {replaceState: (_, __, url) => { window.location.href = String(url); }}, enhancedSearch: initial ? {getState: () => initial} : undefined};
-  const ctx = vm.createContext({...core, displayBookLabel, qualifiedSearchAnchor, qualifiedSearchLocation, document: doc, window, fetch, URL, URLSearchParams, AbortController, TextEncoder, DataView, queueMicrotask, localStorage: {getItem: () => null, setItem() {}}, navigator: {}, console: {warn() {}, error() {}}, setTimeout: fn => { const id = ++timerId; timers.set(id, fn); return id; }, clearTimeout: id => timers.delete(id)});
+  const ctx = vm.createContext({...core, ...(external ? {...siach, siachExternalEligible: () => true} : {}), displayBookLabel, qualifiedSearchAnchor, qualifiedSearchLocation, document: doc, window, fetch, URL, URLSearchParams, AbortController, TextEncoder, DataView, queueMicrotask, localStorage: {getItem: () => null, setItem() {}}, navigator: {}, console: {warn() {}, error() {}}, setTimeout: (fn, delay) => { const id = ++timerId; timers.set(id, {fn, delay}); return id; }, clearTimeout: id => timers.delete(id)});
   vm.runInContext(code, ctx, {filename: String(sourcePath)});
   events.get('DOMContentLoaded')();
   return {
@@ -93,6 +95,13 @@ function harness({count = 240, nojev = true, gates = [], initial = null, fail = 
     ready: detail => events.get('enhanced-search-ready')({detail}),
     state: () => window.probe.state(),
     visibleQuery: q => assert.match(els.resultsCount.textContent, new RegExp('"' + q + '"')),
+    expire: delay => {
+      const candidates = [...timers].filter(([, timer]) => timer.delay === delay);
+      assert.equal(candidates.length, 1, `expected one ${delay} ms deadline`);
+      const [[id, timer]] = candidates;
+      timers.delete(id);
+      timer.fn();
+    },
   };
 }
 function gate(match) { return {...deferred(), match: typeof match === 'string' ? path => path === match : match}; }
@@ -104,6 +113,60 @@ function welcome(h) {
   assert.equal(h.state().lastSearchResults.length, 0, 'cleared result cache');
   assert.equal(h.state().jevPCount, 0, 'cleared query ranking');
 }
+test('exact Reader results appear before the supplemental fetch finishes', async () => {
+  const stalled = gate(siach.SIACH_EXTERNAL_INDEX_URL);
+  const h = harness({count: 2, external: true, gates: [stalled]});
+  h.search('alpha beta', {searchType: 'exact'});
+  await settle();
+  assert.ok(stalled.used);
+  assert.equal(h.calls.filter(c => c.path.includes('/docs/')).length, 2);
+  assert.equal(h.els.resultsContainer.classList.contains('hidden'), false);
+  assert.equal(h.els.loading.classList.contains('hidden'), true);
+  h.visibleQuery('alpha beta');
+  stalled.resolve();
+  await settle();
+  h.visibleQuery('alpha beta');
+});
+
+test('supplemental-only hits still appear, but never after Clear', async () => {
+  const phrase = 'המחשבה יש לה כח גדול';
+  for (const clear of [false, true]) {
+    const stalled = gate(siach.SIACH_EXTERNAL_INDEX_URL);
+    const h = harness({count: 0, external: true, gates: [stalled]});
+    h.search(phrase, {searchType: 'exact'});
+    await settle();
+    assert.ok(stalled.used);
+    assert.equal(h.els.loading.classList.contains('hidden'), false);
+    assert.equal(h.els.noResults.classList.contains('hidden'), true);
+    if (clear) h.clear();
+    stalled.resolve();
+    await settle();
+    assert.equal(h.els.externalResults.classList.contains('hidden'), clear);
+    if (clear) welcome(h);
+    else assert.match(h.els.externalResultsList.innerHTML, /#page=3/);
+  }
+});
+
+test('a supplemental timeout is explicit and the lane can retry', async () => {
+  const phrase = 'המחשבה יש לה כח גדול';
+  const stalled = gate(siach.SIACH_EXTERNAL_INDEX_URL);
+  const h = harness({count: 0, external: true, gates: [stalled]});
+  h.search(phrase, {searchType: 'exact'});
+  await settle();
+  h.expire(5000);
+  await settle();
+  assert.equal(h.els.loading.classList.contains('hidden'), true);
+  assert.equal(h.els.noResults.classList.contains('hidden'), false);
+  assert.match(h.els.noResultsMessage.textContent, /supplemental.*unavailable/i);
+  h.search(phrase, {searchType: 'exact'});
+  await settle();
+  assert.equal(h.calls.filter(c => c.path === siach.SIACH_EXTERNAL_INDEX_URL).length, 2);
+  assert.equal(h.els.externalResults.classList.contains('hidden'), false);
+  stalled.resolve();
+  await settle();
+  assert.equal(h.els.externalResults.classList.contains('hidden'), false);
+});
+
 for (const boundary of ['meta', 'shard', 'docs']) {
   test(`Clear cancels pending ${boundary} and state publication`, async () => {
     const g = gate(path => boundary === 'meta' ? path.endsWith('meta.json') : path.includes('/' + (boundary === 'shard' ? 'shards' : 'docs') + '/'));
