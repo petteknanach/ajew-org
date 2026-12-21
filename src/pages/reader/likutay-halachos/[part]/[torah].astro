@@ -4,7 +4,9 @@ import Comments from '../../../../components/Comments.astro';
 import TeachingVideo from '../../../../components/TeachingVideo.astro';
 import LhPublication from '../../../../components/LhPublication.astro';
 import { bindLh18Teaching, isLh18Teaching, lh18PlainEdition } from '../../../../lib/lh18-edition.js';
-import { bindLh20Teaching, isLh20Teaching, lh20PlainEdition, lh20Transport } from '../../../../lib/lh20-edition.js';
+import { bindLh20Teaching, isLh20Teaching, lh20ProjectionSHA256, lh20Transport } from '../../../../lib/lh20-edition.js';
+import { lh20PlainEdition } from '../../../../lib/reader-plain-availability.mjs';
+import lh20ExportBinding from '../../../../data/lh20-plain-exports.json';
 import '../../../../styles/reader.css';
 import '../../../../styles/reader-v2.css';
 import fs from 'node:fs';
@@ -110,7 +112,7 @@ const structuredData = torahData ? JSON.stringify({
 }) : '';
 ---
 
-<Layout title={pageTitle} description={pageDesc} readerPlainEdition={volume18 ? lh18PlainEdition(volume18) : volume20 ? lh20PlainEdition(volume20) : undefined}>
+<Layout title={pageTitle} description={pageDesc} readerPlainEdition={volume18 ? lh18PlainEdition(volume18) : volume20 ? lh20PlainEdition(lh20ExportBinding, volume20, lh20ProjectionSHA256) : undefined}>
   {torahData && structuredData && (
     <script type="application/ld+json" set:html={structuredData} slot="head" />
   )}
