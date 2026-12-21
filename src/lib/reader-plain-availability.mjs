@@ -6,6 +6,26 @@ import { fileURLToPath } from 'node:url';
 const numericReader = /^\/reader\/[^/]+\/\d+\/[^/]+\/?$/;
 const defaultPublicDir = fileURLToPath(new URL('../../public/', import.meta.url));
 const buildResolvers = new Map();
+const formats = ['index.html', 'index.txt', 'index.md', 'index.json'];
+const digestPattern = /^[a-f0-9]{64}$/;
+
+/** Pass only for a current V20 Reader route, with the independently pinned projection digest. */
+export function lh20PlainEdition(binding, route, projectionSHA256) {
+  const sourcePath = route?.url;
+  const match = typeof sourcePath === 'string' && sourcePath.match(/^\/reader\/likutay-halachos\/4\/([1-9][0-9]*)$/);
+  const row = match && binding?.sections?.[match[1]];
+  const sectionPath = match ? `/reader-plain/likutay-halachos/4/${match[1]}/` : null;
+  if (binding?.schema !== 'lh20-plain-binding-v1' || typeof projectionSHA256 !== 'string' ||
+      !digestPattern.test(projectionSHA256) || binding.projectionSHA256 !== projectionSHA256 ||
+      !match || !Array.isArray(binding.routes) || !binding.routes.includes(Number(match[1])) || !row || row.sourceUrl !== sourcePath ||
+      row.url !== sectionPath || !Number.isSafeInteger(row.segments) || row.segments < 1 ||
+      row.segments !== route?.segments?.length || !formats.every(name =>
+        typeof row.sectionSHA256?.[name] === 'string' && digestPattern.test(row.sectionSHA256[name]))) {
+    return { volume: 20, projectionSHA256: '', sourcePath: null, sectionPath: null, segments: 0, sectionSHA256: {} };
+  }
+  return { volume: 20, projectionSHA256, sourcePath, sectionPath, segments: row.segments,
+    sectionSHA256: { ...row.sectionSHA256 } };
+}
 
 // Admit before URL normalization: WHATWG URL would otherwise erase traversal.
 // Catalog metadata (bookId/part/torah) is deliberately not a routing authority.
@@ -94,16 +114,20 @@ export function createReaderPlainAvailability({ publicDir = defaultPublicDir, si
       throw error;
     }
     const target = entry?.target;
-    const formats = ['index.html', 'index.txt', 'index.md', 'index.json'];
+    // An older Reader caller must not advertise reviewed Volume 20 bodies.
+    if (entry?.row.editionVolume === 20 && edition?.volume !== 20) return unavailable;
     if (!target || !formats.every(name => regularFile(target + name, !edition))) return unavailable;
     if (edition) {
       const { row, multiple } = entry;
       if (multiple || row.editionProjectionSHA256 !== edition.projectionSHA256 || row.segments !== edition.segments ||
           target !== edition.sectionPath) return unavailable;
+      if (edition.volume === 20 && (row.editionVolume !== 20 ||
+          source.replace(/\/$/, '') !== edition.sourcePath || row.sourceUrl !== edition.sourcePath)) return unavailable;
       try {
         if (!formats.every(name => {
           const hash = row.sectionSHA256?.[name];
           return typeof hash === 'string' && /^[a-f0-9]{64}$/.test(hash) &&
+            (edition.volume !== 20 || hash === edition.sectionSHA256?.[name]) &&
             createHash('sha256').update(readFileSync(join(root, target, name))).digest('hex') === hash;
         })) return unavailable;
       } catch { return unavailable; }

@@ -155,6 +155,27 @@ test('real Layout passes the edition intact and selects the site or request orig
   }
 });
 
+test('real Layout labels Volume 20 section access separately and leaves the reading slot on refusal', async () => {
+  const path = '/reader/likutay-halachos/4/19';
+  const sectionPath = '/reader-plain/likutay-halachos/4/19/';
+  const container = await Container.create();
+  const section = Object.fromEntries(Object.entries({ html: '', txt: 'index.txt', markdown: 'index.md', json: 'index.json' })
+    .map(([kind, suffix]) => [kind, origin + sectionPath + suffix]));
+  const slot = '<article id="verified-teaching">Reading survives</article>';
+  for (const available of [true, false]) {
+    const Layout = compileLayout(() => ({ state: available ? 'available' : 'unavailable', source: origin + path,
+      section: available ? section : null, work: { html: null, txt: null, markdown: null } }));
+    const html = await container.renderToString(Layout, { request: new Request(origin + path),
+      props: { title: 'Volume 20 fixture', readerPlainEdition: { volume: 20, sectionPath } }, slots: { default: slot } });
+    const $ = load(html);
+    assert.equal($('#verified-teaching').text(), 'Reading survives');
+    assert.equal($('details[data-lh18-plain-access]').length, 0);
+    assert.equal($('details[data-lh20-plain-access] > summary').text(), available ? 'Volume 20 text downloads & AI access' : '');
+    assert.equal($('head link[rel="alternate"][href^="' + origin + sectionPath + '"]').length, available ? 4 : 0);
+    assert.equal($('a[href$="/full.txt"]').length, 0);
+  }
+});
+
 // The missing generated catalog remains a hard SSR prerequisite failure.
 test('real Layout numeric SSR propagates catalog prerequisite error instead of advertising guessed paths', async t => {
   const root = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'plain-layout-missing-'));

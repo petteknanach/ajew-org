@@ -27,8 +27,26 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def before_lh20_export(current):
+    """Accept only the complete reviewed V20 change, then replay older guards."""
+    if sha(current) != 'e9d08696d31a97f812bb7355725aef6a2be13f7a77a9835dd1798dbe4ef990ad':
+        return current
+    for indent, label in ((4, b'plain export integration'), (8, b'plain section writer'),
+                          (12, b'aggregate order'), (12, b'exact aggregate bytes')):
+        start = b' ' * indent + b'# BEGIN Volume 20 ' + label + b'\n'
+        end = b' ' * indent + b'# END Volume 20 ' + label + b'\n'
+        require(current.count(start) == current.count(end) == 1, 'Volume 20 unique producer edit')
+        a, b = current.index(start), current.index(end)
+        require(a < b, 'Volume 20 producer edit order')
+        current = current[:a] + current[b + len(end):]
+    require(sha(current) == '0348ed2bee711937d899568a9a221d7aa2ba2a7261a95ea9f6cf544581531e43',
+            'Volume 20 complete producer inverse')
+    return current
+
+
 def before_lh18_app_aliases(current):
     """Undo the reviewed app-alias exclusion in the whole producer (PR #136)."""
+    current = before_lh20_export(current)
     if sha(current) != '0348ed2bee711937d899568a9a221d7aa2ba2a7261a95ea9f6cf544581531e43':
         return current
     edits = (

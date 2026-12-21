@@ -540,6 +540,17 @@ def main() -> None:
     if lh_part3.exists() or lh_part3.is_symlink():
         lh18 = _load_sibling('lh18_plain_exports')
         lh18_bindings, lh18_app_aliases = lh18.preflight(ROOT, READER_DIR, infer_ids, collect_segments, SKIP_DIRS)
+    # BEGIN Volume 20 plain export integration
+    lh20 = None
+    lh20_bindings, lh20_aliases = {}, set()
+    if any(p.exists() or p.is_symlink() for p in (ROOT / 'src/data/lh20-reader.json', ROOT / 'src/data/lh20-plain-exports.json')):
+        from types import SimpleNamespace
+        lh20 = _load_sibling('lh20_plain_exports')
+        producer = SimpleNamespace(READER_DIR=READER_DIR, SKIP_DIRS=SKIP_DIRS,
+                                   infer_ids=infer_ids, collect_segments=collect_segments, _navigation=_navigation)
+        lh20_bindings, lh20_aliases = lh20.preflight(ROOT, producer)
+    lh20_source_paths = {path.as_posix() for path in lh20_bindings}
+    # END Volume 20 plain export integration
     if OUT_DIR.exists():
         shutil.rmtree(OUT_DIR)
     OUT_DIR.mkdir(parents=True)
@@ -550,6 +561,17 @@ def main() -> None:
     aitzoas_edition = None
     for path in sorted(READER_DIR.rglob("*.json")):
         rel = path.relative_to(READER_DIR)
+        # BEGIN Volume 20 plain section writer
+        if rel in lh20_aliases:
+            continue
+        if lh20 is not None and rel in lh20_bindings:
+            prepared = lh20_bindings[rel]
+            source = register_output_owner(path, lh20.BOOK, lh20.PART, prepared[1]['torah'], output_owners)
+            entry = lh20.write_section(OUT_DIR, prepared)
+            entry_sources[id(entry)] = source
+            entries.append(entry)
+            continue
+        # END Volume 20 plain section writer
         if rel in lh18_app_aliases:
             continue  # App JSON stays public; only the authenticated owner writes plain output.
         if lh18 is not None and rel in lh18_bindings:
@@ -693,6 +715,10 @@ def main() -> None:
             rows = _lh_publication.reading_order(rows, READER_DIR)
             if lh18 is not None:
                 rows = lh18.aggregate(rows, entry_sources)
+            # BEGIN Volume 20 aggregate order
+            if lh20 is not None:
+                rows = lh20.aggregate(rows)
+            # END Volume 20 aggregate order
         if book == "yisroel-karduner":
             rows = sorted(rows, key=lambda r: int(r["torah"]))
             if [r["url"] for r in rows] != [f"/reader-plain/{book}/1/{n}/" for n in range(1, 26)]:
@@ -716,6 +742,12 @@ def main() -> None:
             sec_md = (OUT_DIR / r["url"].strip("/") .replace("reader-plain/", "") / "index.md")
             if book == AITZOAS_BOOK and (not sec_txt.is_file() or not sec_md.is_file()):
                 raise ValueError("Missing canonical Aitzoas plain section in full-book assembly")
+            # BEGIN Volume 20 exact aggregate bytes
+            if r.get('editionVolume') == 20 and entry_sources.get(id(r)) in lh20_source_paths:
+                full_txt += [f"\n\n# {r['title']}", f"URL: https://ajew.org{r['url']}\n", sec_txt.read_bytes().decode('utf-8')]
+                full_md += [f"\n\n# {r['title']}", f"\nURL: https://ajew.org{r['url']}\n", sec_md.read_bytes().decode('utf-8')]
+                continue
+            # END Volume 20 exact aggregate bytes
             if sec_txt.exists():
                 full_txt += [f"\n\n# {r['title']}", f"URL: https://ajew.org{r['url']}\n", sec_txt.read_bytes().decode("utf-8") if book == AITZOAS_BOOK or r["url"] in {"/reader-plain/sichos-haran/reviewed/301-308/","/reader-plain/sichos-haran/reviewed/291-300/","/reader-plain/sichos-haran/reviewed/281-290/","/reader-plain/sichos-haran/reviewed/271-280/","/reader-plain/chayey-moharan/reviewed/14-58/", "/reader-plain/alim-litrufa/reviewed/part-2-17-62-63/", "/reader-plain/reviewed/wrapup-18-19-92-209/"} else sec_txt.read_text(encoding="utf-8")]
             if sec_md.exists():
