@@ -21,6 +21,8 @@ from pathlib import Path
 from reader_search_routes import discover_routed_sources
 from reader_segment_order import in_reading_order
 from lh18_search import PROJECTION as LH18_PROJECTION, load_documents as load_lh18_documents, wanted as lh18_wanted
+from lh20_search import (PROJECTION as LH20_PROJECTION, checked_light_catalogs as lh20_checked_light_catalogs,
+                         load_documents as load_lh20_documents, scoped as lh20_scoped)
 
 ROOT = Path(__file__).resolve().parents[1]
 READER = ROOT / "public" / "reader"
@@ -158,6 +160,7 @@ def audit(output: Path) -> dict:
     source_for_route = {}
     routed_sources = canonical_sources()
     lh18 = load_lh18_documents(ROOT) if lh18_wanted(ROOT, (r.route for r in routed_sources)) else {}
+    lh20 = load_lh20_documents(ROOT, routed_sources)
     for routed in routed_sources:
         source = routed.source.relative_to(ROOT)
         if routed.route in lh18:
@@ -166,6 +169,9 @@ def audit(output: Path) -> dict:
             data = {"segments": lh18[routed.route].segments}
             if not routed.route.endswith('/81'):
                 source = LH18_PROJECTION
+        elif routed.route in lh20:
+            data = {"segments": lh20[routed.route].segments}
+            source = LH20_PROJECTION
         else:
             data = json.loads(routed.source.read_text(encoding="utf-8"))
         he, en = canonical_text(data, routed.source)
@@ -178,9 +184,23 @@ def audit(output: Path) -> dict:
         }
         source_for_route[routed.route] = str(source)
 
-    light_he = {doc.get("l"): doc for doc in load_gzip("light-search-index-he.json.gz") if doc.get("l")}
-    light_en = {doc.get("l"): doc for doc in load_gzip("light-search-index-en.json.gz") if doc.get("l")}
+    for route, doc in lh20.items():
+        if doc.source_path is None:
+            he, en = canonical_text({'segments': doc.segments}, ROOT / LH20_PROJECTION)
+            canonical[route] = {'book': 'likutay-halachos', 'he': normalize(he), 'en': normalize(en)}
+            source_for_route[route] = str(LH20_PROJECTION)
+
+    he_catalog = load_gzip("light-search-index-he.json.gz")
+    en_catalog = load_gzip("light-search-index-en.json.gz")
+    lh20_checked_light_catalogs(ROOT, he_catalog, en_catalog, lh20)
+    light_he = {doc.get("l"): doc for doc in he_catalog if doc.get("l")}
+    light_en = {doc.get("l"): doc for doc in en_catalog if doc.get("l")}
+    del he_catalog, en_catalog
     meta = json.loads((SEARCH / "meta.json").read_text(encoding="utf-8"))
+    scoped_items = lh20_scoped(meta.get("items") or [], lh20, 'p')
+    if (len(scoped_items) != len(lh20) or {item.get('p') for item in scoped_items} != lh20.keys()
+            or any(item != lh20[item['p']].shard_item() for item in scoped_items)):
+        raise ValueError('Volume 20 missing, duplicate, foreign or stale shard metadata')
     shard_ids = {item.get("p"): item_id for item_id, item in enumerate(meta.get("items") or []) if item.get("p")}
 
     per_book = defaultdict(lambda: {
@@ -228,6 +248,11 @@ def audit(output: Path) -> dict:
                 stats["shardMissingRoutes"].append(route)
             else:
                 doc = json.loads((SEARCH / "docs" / f"{item_id}.json").read_text(encoding="utf-8"))
+                if route in lh20:
+                    bound = lh20[route]
+                    identity = dict(bound.shard_item(), id=item_id, m=bound.locations, he=bound.he, en=bound.en)
+                    if any(json.dumps(doc.get(k)) != json.dumps(v) for k, v in identity.items()):
+                        raise ValueError(f'Volume 20 stale shard document: {route}')
                 actual_he, actual_en = normalize(doc.get("he", "")), normalize(doc.get("en", ""))
                 if actual_he != expected["he"]:
                     stats["shardHebrewMismatches"].append(route)

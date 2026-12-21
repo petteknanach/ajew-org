@@ -3,12 +3,22 @@ import Layout from '../layouts/Layout.astro';
 import EnhancedSearch from '../components/EnhancedSearch.astro';
 import fs from 'node:fs';
 import path from 'node:path';
+import lh20SearchData from '../data/lh20-search-binding.json';
+const lh20SearchBinding: { schema?: string; projectionSHA256?: string; routes?: Record<string, unknown> } = lh20SearchData;
 // Reuse approved catalog titles verbatim; never display internal book slugs.
 const searchBookLabels = Object.fromEntries(
   JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public/reader/catalog.json'), 'utf8')).books
     .map(book => [book.id, [book.title, book.hebrewTitle].filter(Boolean).join(' · ')])
 );
 const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u003c');
+const hasLh20Reader = fs.existsSync(path.join(process.cwd(), 'src/data/lh20-reader.json'));
+if (hasLh20Reader !== (lh20SearchBinding.schema === 'lh20-search-binding-v1') ||
+    (!hasLh20Reader && Object.keys(lh20SearchBinding).length)) {
+  throw new Error('Volume 20 Reader projection and search binding must be admitted together');
+}
+const lh20SearchJSON = JSON.stringify({
+  pin: lh20SearchBinding.projectionSHA256, routes: lh20SearchBinding.routes,
+}).replace(/</g, '\\u003c');
 ---
 
 <Layout
@@ -91,6 +101,7 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
   </div>
 
   <script type="application/json" id="search-book-labels" set:html={searchBookLabelsJSON} />
+  <script type="application/json" id="lh20-search-binding" set:html={lh20SearchJSON} />
   <script>
     import { displayBookLabel } from '../lib/search-book-labels.mjs';
     import { qualifiedSearchAnchor, qualifiedSearchLocation } from '../lib/qualified-search-arrival.mjs';
@@ -115,6 +126,7 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
 
     document.addEventListener('DOMContentLoaded', function() {
       const bookLabels = JSON.parse(document.getElementById('search-book-labels')?.textContent || '{}');
+      const lh20Search = JSON.parse(document.getElementById('lh20-search-binding')?.textContent || '{}');
       // Preserve the original dates widget/listeners, but keep it in normal
       // document flow so it cannot cover search counts, snippets or controls.
       const dates = document.getElementById('search-dates') as HTMLDetailsElement;
@@ -313,8 +325,32 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
         return Number(String(path || '').match(/^\/reader\/likutay-halachos\/3\/(6[6-9]|7[0-9]|8[01])\/?$/)?.[1] || 0);
       }
 
+      function lh20Route(path) {
+        const key = String(path || '').replace(/\/+$/, '');
+        return lh20Search.routes && Object.hasOwn(lh20Search.routes, key) ? lh20Search.routes[key] : null;
+      }
+
+      function admissibleLh20Doc(id, item, doc, bound) {
+        if (!bound || !lh20Search.pin || item.v20 !== lh20Search.pin || doc.v20 !== lh20Search.pin
+            || doc.id !== id || item.p !== doc.p || doc.p.endsWith('/')
+            || item.c !== 'likutay-halachos' || doc.c !== item.c
+            || ['t', 'h', 'a'].some(key => item[key] !== bound[key] || doc[key] !== bound[key])
+            || typeof doc.he !== 'string' || typeof doc.en !== 'string'
+            || !Array.isArray(doc.m) || doc.m.length !== bound.m.length) return false;
+        return bound.m.every((expected, index) => {
+          const row = doc.m[index];
+          if (!Array.isArray(row) || row.length !== 6 || !expected.every((value, col) => value === row[col])) return false;
+          return index === doc.m.length - 1
+            ? row[3] === doc.he.length && row[5] === doc.en.length
+            : doc.he[row[3]] === ' ' && doc.en[row[5]] === ' ';
+        });
+      }
+
       function admissibleSearchDoc(id, doc) {
         const item = readerMeta?.items?.[id];
+        const current = lh20Route(item?.p);
+        if (current) return admissibleLh20Doc(id, item, doc, current);
+        if (lh20Route(doc.p) || item?.v20 !== undefined || doc.v20 !== undefined) return false;
         const number = lh18RouteNumber(item?.p);
         if (!number) return !lh18RouteNumber(doc.p) && !doc.v18;
         if (item.v18 !== lh18Projection || doc.v18 !== lh18Projection || id !== doc.id
@@ -711,10 +747,11 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
 
       function matchContext(doc, query) {
         const lh18 = lh18RouteNumber(doc.p);
+        const lh20 = lh20Route(doc.p);
         // A whole historical chapter label is a title lookup. Partial words
         // found in the new body must not invent a paragraph arrival for it.
-        if (lh18 && lh18 !== 81 && doc.a && normalizeForSearch(doc.a) === normalizeForSearch(query)) {
-          return { snippet: doc.a, anchor: '', location: 'Volume 18 · Chapter title' };
+        if ((lh20 || (lh18 && lh18 !== 81)) && doc.a && normalizeForSearch(doc.a) === normalizeForSearch(query)) {
+          return { snippet: doc.a, anchor: '', location: `Volume ${lh20 ? 20 : 18} · Chapter title` };
         }
         const useHebrew = /[\u0590-\u05FF]/.test(query);
         const raw = useHebrew ? (doc.he || doc.en || '') : (doc.en || doc.he || '');
@@ -770,7 +807,8 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
         const startColumn = useHebrew ? 2 : 4;
         const endColumn = useHebrew ? 3 : 5;
         const lh18 = lh18RouteNumber(doc.p);
-        const row = (!lh18 || range.start < range.end)
+        const lh20 = lh20Route(doc.p);
+        const row = (!(lh18 || lh20) || range.start < range.end)
           ? map.find(entry => entry[startColumn] <= range.start && entry[endColumn] >= range.end) || null
           : null;
         const segmentStart = row ? row[startColumn] : 0;
@@ -785,6 +823,7 @@ const searchBookLabelsJSON = JSON.stringify(searchBookLabels).replace(/</g, '\\u
           anchor: qualifiedSearchAnchor(doc.p, row),
           location: lh18 === 81 ? (row ? `Earlier Reader text · Segment ${row[0]}` : 'Earlier Reader text')
             : lh18 ? (row?.[1] ? `Volume 18 · [${row[1]}]` : 'Volume 18')
+            : lh20 ? (row?.[1] ? `Volume 20 · [${row[1]}]` : 'Volume 20')
             : qualifiedSearchLocation(doc.p,row) || readerReference(doc.p, row?.[1] || row?.[0] || null)
         };
       }

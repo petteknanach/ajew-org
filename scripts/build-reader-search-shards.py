@@ -29,6 +29,7 @@ from qualified_yereach_haeitanim_exports import is_source as is_yereach_source, 
 
 from qualified_aitzoas362_exports import (load_edition as load_aitzoas_edition, search_text as aitzoas_search_text, route_section as aitzoas_route_section, checked_search_artifacts as aitzoas_checked_search_artifacts)
 from lh18_search import ROUTES as LH18_ROUTES, checked_light_catalogs as lh18_checked_light_catalogs, load_documents as load_lh18_documents
+from lh20_search import checked_light_catalogs as lh20_checked_light_catalogs
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'public' / 'data'
@@ -254,6 +255,7 @@ def main():
     en = load_gz('light-search-index-en.json.gz')
     require_aitzoas_catalog_inventory(he, en)
     lh18_docs = lh18_checked_light_catalogs(ROOT, he, en)
+    lh20_docs = lh20_checked_light_catalogs(ROOT, he, en)
     # Light artifacts already contain canonical public links from the shared
     # source resolver.  Never run a second, lossy path rewrite here.
     by_link = {}
@@ -305,8 +307,8 @@ def main():
         book = (hd.get('b') or ed.get('b') or '').strip()
         aliases = (hd.get('a') or ed.get('a') or '').strip()
         qualified_locations = None
-        if link in lh18_docs:
-            current = lh18_docs[link]
+        if link in lh18_docs or link in lh20_docs:
+            current = (lh20_docs if link in lh20_docs else lh18_docs)[link]
             he_text, en_text, qualified_locations = current.he, current.en, current.locations
         elif link.startswith('/reader/aitzoas-yeshuroas/'):
             he_text, en_text, qualified_locations = aitzoas_checked_search_artifacts(aitzoas_edition, link, hd, ed)
@@ -331,6 +333,8 @@ def main():
         if link in lh18_docs:
             item['v18'] = hd['v18']
             item['a'] = aliases
+        elif link in lh20_docs:
+            item = lh20_docs[link].shard_item()
         items.append(item)
         normalized = normalize(text)
         location_map = qualified_locations if qualified_locations is not None else (hd.get('m') if isinstance(hd.get('m'), list) else segment_map(raw_link))

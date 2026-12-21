@@ -8,6 +8,27 @@ const failures = [];
 const requiredArtifacts = process.env.REQUIRE_SEARCH_ARTIFACTS === '1';
 // Four approved Volume 4 continuation routes (57–60) extend the prior 600.
 const expectedCanonicalHalachos = 604;
+const lh20Standalone = '/reader/likutay-halachos/volume-20/animal-signs-2';
+const lh20BindingPath = path.join(root, 'src/data/lh20-search-binding.json');
+const lh20Binding = fs.existsSync(lh20BindingPath) ? JSON.parse(fs.readFileSync(lh20BindingPath)) : {};
+const hasLh20 = fs.existsSync(path.join(root, 'src/data/lh20-reader.json'));
+if (hasLh20 !== (lh20Binding.schema === 'lh20-search-binding-v1') ||
+    (hasLh20 && (!/^[a-f0-9]{64}$/.test(lh20Binding.projectionSHA256 || '') || !lh20Binding.routes?.[lh20Standalone]))) {
+  fail('Volume 20 projection and search binding must be admitted together');
+}
+
+function verifyHalachosRoster(rows, routeKey, label) {
+  // Do not count the standalone route as a substitute for a numeric chapter.
+  const numeric = rows.filter(row => /^\/reader\/likutay-halachos\/[1-8]\/\d+$/.test(row[routeKey] || ''));
+  const unique = new Set(numeric.map(row => row[routeKey])).size;
+  if (numeric.length !== expectedCanonicalHalachos || unique !== expectedCanonicalHalachos) {
+    fail(`${label} has ${numeric.length} numeric Likutay Halachos docs / ${unique} unique paths; expected ${expectedCanonicalHalachos}/${expectedCanonicalHalachos}`);
+  }
+  const extras = rows.filter(row => !/^\/reader\/likutay-halachos\/[1-8]\/\d+$/.test(row[routeKey] || ''));
+  if (hasLh20 ? extras.length !== 1 || extras[0][routeKey] !== lh20Standalone || extras[0].v20 !== lh20Binding.projectionSHA256 : extras.length !== 0) {
+    fail(`${label} has a missing, duplicate, stale or noncanonical standalone Likutay Halachos route`);
+  }
+}
 const QUERY = 'הוא בבחינת דבר';
 const TARGET_PATH = '/reader/likutay-moharan/2/1';
 const KOKHVEI_PATH = '/reader/kokhvei-or/1/11';
@@ -182,14 +203,7 @@ else {
 // source index, independent of generated reader-search artifacts.
 const lightHe = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(root, 'public/data/light-search-index-he.json.gz'))));
 const lightEn = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(root, 'public/data/light-search-index-en.json.gz'))));
-const lightHalachos = lightHe.filter(doc => doc.b === 'likutay-halachos');
-const lightHalachosPaths = new Set(lightHalachos.map(doc => doc.l));
-if (lightHalachos.length !== expectedCanonicalHalachos || lightHalachosPaths.size !== expectedCanonicalHalachos) {
-  fail(`canonical Hebrew index has ${lightHalachos.length} Likutay Halachos docs / ${lightHalachosPaths.size} unique paths; expected ${expectedCanonicalHalachos}/${expectedCanonicalHalachos}`);
-}
-if (lightHalachos.some(doc => !/^\/reader\/likutay-halachos\/[1-8]\/\d+$/.test(doc.l || ''))) {
-  fail('canonical Hebrew index contains a noncanonical Likutay Halachos route');
-}
+verifyHalachosRoster(lightHe.filter(doc => doc.b === 'likutay-halachos'), 'l', 'canonical Hebrew index');
 const lightTefilos = lightHe.filter(doc => doc.b === 'likutay-tefilos');
 const lightTefilosPaths = new Set(lightTefilos.map(doc => doc.l));
 if (lightTefilos.length !== 211 || lightTefilosPaths.size !== 211) {
@@ -302,14 +316,7 @@ if (!completeReaderArtifacts) {
   });
   if (requiredArtifacts && parityChecked !== meta.items.length) fail(`reader-search parity checked ${parityChecked}/${meta.items.length} documents`);
   const chayeyItems = meta.items.filter(item => item.c === 'chayey-moharan');
-  const halachosItems = meta.items.filter(item => item.c === 'likutay-halachos');
-  const halachosPaths = new Set(halachosItems.map(item => item.p));
-  if (halachosItems.length !== expectedCanonicalHalachos || halachosPaths.size !== expectedCanonicalHalachos) {
-    fail(`reader-search metadata has ${halachosItems.length} Likutay Halachos docs / ${halachosPaths.size} unique paths; expected ${expectedCanonicalHalachos}/${expectedCanonicalHalachos}`);
-  }
-  if (halachosItems.some(item => !/^\/reader\/likutay-halachos\/[1-8]\/\d+$/.test(item.p || ''))) {
-    fail('reader-search metadata contains a noncanonical Likutay Halachos route');
-  }
+  verifyHalachosRoster(meta.items.filter(item => item.c === 'likutay-halachos'), 'p', 'reader-search metadata');
   const chayeyPaths = new Set(chayeyItems.map(item => item.p));
   const missingChayey = [];
   for (let siman = 60; siman <= 615; siman++) {

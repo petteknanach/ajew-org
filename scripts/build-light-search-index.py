@@ -23,6 +23,7 @@ from qualified_yereach_haeitanim_exports import is_source as is_yereach_source, 
 
 from qualified_aitzoas362_exports import (is_archive as is_aitzoas_archive, is_source as is_aitzoas_source, load_edition as load_aitzoas_edition, checked_section as aitzoas_checked_section, search_text as aitzoas_search_text)
 from lh18_search import ROUTES as LH18_ROUTES, load_documents as load_lh18_documents, source_path as lh18_source_path, wanted as lh18_wanted
+from lh20_search import load_documents as load_lh20_documents
 
 READER_DIR = Path('public/reader')
 OUT_DIR = Path('public/data')
@@ -191,6 +192,7 @@ if lh18_wanted(Path('.'), (r.route for r in routed_sources)):
     if discovered != {route: lh18_source_path(Path('.'), n) for route, n in LH18_ROUTES.items()}:
         raise ValueError('Volume 18 search route inventory or canonical storage path mismatch')
     lh18_docs = load_lh18_documents(Path('.'))
+lh20_docs = load_lh20_documents(Path('.'), routed_sources)
 for routed in routed_sources:
     fpath = routed.source
     url = routed.route
@@ -198,8 +200,8 @@ for routed in routed_sources:
     parts = rel.parts
     book = parts[0] if parts else fpath.parent.name
 
-    if url in lh18_docs:
-        doc = lh18_docs[url]
+    if url in lh18_docs or url in lh20_docs:
+        doc = (lh20_docs if url in lh20_docs else lh18_docs)[url]
         he_index.append(doc.light_document('he'))
         en_index.append(doc.light_document('en'))
         total_he_bytes += len(doc.he)
@@ -291,6 +293,15 @@ for routed in routed_sources:
     en_doc['e'] = en_text[:500] if en_text else ''
     en_index.append(en_doc)
     total_en_bytes += len(en_text)
+
+# The standalone V20 teaching has no pre-existing Reader JSON carrier.
+for doc in lh20_docs.values():
+    if doc.source_path is None:
+        he_index.append(doc.light_document('he'))
+        en_index.append(doc.light_document('en'))
+        total_he_bytes += len(doc.he)
+        total_en_bytes += len(doc.en)
+
 
 # Write Hebrew index
 he_gz = OUT_DIR / 'light-search-index-he.json.gz'
