@@ -5,7 +5,7 @@ import Layout from '../../layouts/Layout.astro';
   title="Tikun Korim - Tanach with Medooyuk"
   description="Torah scroll study with fixed columns, a separate continuous reading view, nikud and taamim, vowel-only medooyuk markings, and Shnayim Mikra v'Echad Targum."
 >
-  <link rel="stylesheet" href="/tikkun.css?v=two-gap-successor-20261006-1" />
+  <link rel="stylesheet" href="/tikkun.css?v=4a7b1d179684de0e8cffa6fbcf8d9cb71c6887751a92eb5f292ffdb81f11c652" />
   <div id="tk-app" class="tk-wrap" data-tk-theme="day" dir="rtl">
     <header class="tk-header">
       <h1>תיקון קורים <span class="tk-sub">Tikun Korim · medooyuk</span></h1>
@@ -37,7 +37,7 @@ import Layout from '../../layouts/Layout.astro';
             <option value="letters">Unpointed reading — not scroll</option>
           </select>
         </label>
-        <label class="tk-chk"><input type="checkbox" id="tk-medooyuk" checked /> Medooyuk layer</label>
+        <label class="tk-chk"><input type="checkbox" id="tk-medooyuk" checked /> Medooyuk · colored vowels</label>
         <label class="tk-chk tk-reading-only"><input type="checkbox" id="tk-shnayim" /> Shnayim Mikra v'Echad Targum</label>
         <label class="tk-reading-only">Targum <select id="tk-targum"><option value="">—</option></select></label>
         <label class="tk-reading-only">Layout
@@ -55,11 +55,11 @@ import Layout from '../../layouts/Layout.astro';
         </span>
       </div>
       <div class="tk-legend" id="tk-legend" dir="rtl">
-        <span class="m-demo"><span data-tk-demo="na"></span> = שוא נא (נשמע)</span>
-        <span class="m-demo"><span data-tk-demo="qk"></span> = קומוץ קטן</span>
+        <span class="m-demo"><span data-tk-demo="na"></span> = שווא נע (נשמע)</span>
+        <span class="m-demo"><span data-tk-demo="qk"></span> = קמץ קטן</span>
         <span class="m-demo"><span data-tk-demo="qb"></span> = קמץ טעון בירור</span>
-        <span class="m-demo"><span data-tk-demo="meteg"></span> = מטג (געיה)</span>
-        <span class="m-demo-note">הסימון על הניקוד עצמו — האותיות רגילות; שוא נח וקמץ גדול אינם מסומנים</span>
+        <span class="m-demo"><span data-tk-demo="meteg"></span> = מתג (געיה)</span>
+        <span class="m-demo-note">הסימון על הניקוד עצמו — האותיות רגילות; שווא נח וקמץ גדול אינם מסומנים</span>
       </div>
     </div>
     <div id="tk-column-controls" class="tk-row" dir="ltr">
@@ -69,13 +69,25 @@ import Layout from '../../layouts/Layout.astro';
       <button id="tk-column-less" class="tk-btn" aria-label="Reduce column magnification">−</button>
       <button id="tk-column-fit" class="tk-btn" aria-label="Fit whole column to screen">Fit · 100%</button>
       <button id="tk-column-more" class="tk-btn" aria-label="Enlarge column">+</button>
+      <details class="tk-fine"><summary>Column settings &amp; guide</summary>
+      <div class="tk-row">
       <label>Column ink <select id="tk-column-representation"><option value="study">Pointable study · Shlomo Stam</option><option value="source">Original ink · unchanged</option></select></label>
       <label class="tk-column-chk"><input type="checkbox" id="tk-column-nikud" /> Column nikud</label>
       <label class="tk-column-chk"><input type="checkbox" id="tk-column-taamim" /> Column taamim</label>
       <label class="tk-column-chk"><input type="checkbox" id="tk-column-verse-labels" /> Chapter:verse labels · study side</label>
-      <p class="tk-sefer-note" dir="ltr">Original ink stays unchanged. Pointable study uses Shlomo Stam, not original ink. In Original ink, marks appear only in the outside companion. Short tap on the column: show/hide both marks; switches remain independent. Swipe either side to scroll.</p>
+      </div>
+      <p class="tk-sefer-note" dir="ltr">Original ink stays unchanged. Pointable study uses Shlomo Stam, not original ink. In Original ink, marks appear only in the outside companion. The two switches also allow taamim alone. Copying study text retains the underlying Unicode marks even when hidden. Swipe to scroll.</p>
+      </details>
     </div>
-    <div id="tk-current-visible" role="status" aria-live="polite" dir="ltr">Current visible location unavailable</div>
+    <p id="tk-hint" class="tk-sefer-note" dir="ltr" hidden>Tap the column to hide or restore your marks.</p>
+    <div id="tk-tools" dir="ltr">
+      <div id="tk-presets" role="group" aria-label="Practice view" hidden>
+        <button type="button" data-practice="letters">Scroll</button>
+        <button type="button" data-practice="nikud">Vowels</button>
+        <button type="button" data-practice="full">Vowels + taamim</button>
+      </div>
+      <div id="tk-current-visible" role="status" aria-live="polite"></div>
+    </div>
     <!-- Not a nested main: Layout's global main sizing applies to the OUTER main. -->
     <div id="tk-content" class="tk-content" dir="rtl" lang="he" role="region" aria-label="Tikun text"></div>
     <footer class="tk-foot" dir="ltr">
@@ -88,4 +100,4 @@ import Layout from '../../layouts/Layout.astro';
 <script is:inline src="/tikkun-boundaries.js?v=visible-nikud-20261004-r2" defer></script>
 <script is:inline src="/tikkun-qatan.js?v=03678ee00f7b58a15f48e387edfa3060f3257cd297586bdcfba14b24931cddf1" defer></script>
 <script is:inline src="/psalms-data.js?v=psalms-annotations-20261002-r1&amp;integrity=sha256-20261003" defer></script>
-<script is:inline src="/tikkun.js?v=7d9dfc2944268bfbf3809e27b4997b712df7659b4e38f9d4f8c744152b9216b1" defer></script>
+<script is:inline src="/tikkun.js?v=0f8e511e09b2fa7f5faf0c28042a6561ea07517337dc8fbd76bc81be13ee23af" defer></script>

@@ -1,8 +1,8 @@
 /* Layout's body overflow-x:hidden creates a non-scrolling sticky ancestor.
    Clip only this route without creating a second scroll container. */
 body:has(#tk-app){overflow-x:clip}
-#tk-app #tk-current-visible{position:sticky;top:0;z-index:45;background:var(--tk-bg);color:var(--tk-ink);border-block:1px solid var(--tk-border);padding:8px 68px;font:14px/20px system-ui,sans-serif;min-height:36px;text-align:center}
-@media(max-width:1023px){#tk-app #tk-current-visible{top:56px}}
+#tk-app #tk-tools{position:sticky;top:0;z-index:45;background:var(--tk-bg);color:var(--tk-ink);border-block:1px solid var(--tk-border);padding:3px 0;font:14px/20px system-ui,sans-serif;text-align:center}
+@media(max-width:1023px){#tk-app #tk-tools{top:56px}}
 /* Tikun-only theme boundary: global day/dark selectors must not choose ink on
    a differently colored local panel. New, versioned faces avoid stale SW fonts. */
 @font-face{font-family:'Tikkun Scroll';src:url('/fonts/tikkun/StamAshkenazCLM.ttf?v=1') format('truetype');font-weight:400;font-display:swap}
@@ -138,3 +138,16 @@ body:has(#tk-app){overflow-x:clip}
 
 
 @media(max-width:720px){#tk-app{padding:.75rem}#tk-app .tk-side{grid-template-columns:minmax(0,1fr)}#tk-app .tk-col-scroll{border-inline-end:0;border-bottom:1px solid var(--tk-border);padding:0 0 .4rem}#tk-app .tk-row select{max-width:100%}#tk-app .tk-btn,#tk-app select{min-height:44px}#tk-app .tk-scroll-viewport{padding:.5em}}
+
+#tk-app #tk-presets{display:grid;grid-template-columns:1fr 1fr 1.65fr;gap:3px;max-width:31rem;margin:auto;padding:3px;border-radius:10px;background:var(--tk-panel)}
+#tk-app #tk-presets button{min-height:44px;padding:4px;border-radius:7px;cursor:pointer;font-weight:600;line-height:1.2}
+#tk-app #tk-presets button[aria-pressed=true]{background:var(--tk-na);color:var(--tk-bg);border-color:var(--tk-na)}
+#tk-app #tk-current-visible{padding-inline:40px;min-height:20px}
+#tk-app .tk-fine{flex-basis:100%;font-size:.9rem}
+#tk-app .tk-fine summary{cursor:pointer;color:var(--tk-na);padding:12px 0;font-weight:600}
+#tk-app #tk-hint{margin:0 0 .4rem;text-align:center}
+#tk-app #tk-column-controls{justify-content:center}
+#tk-app .tk-row select{max-width:min(250px,100%)}
+#tk-app #tk-content>.tk-sefer-note{margin:.4rem 0;font-size:.8rem}
+#tk-app #tk-tools:has(>[hidden]+[hidden]){display:none}
+#tk-app:not([data-tk-view=sefer]) #tk-tools{position:static}

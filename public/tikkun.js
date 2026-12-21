@@ -135,17 +135,53 @@
            ':</span> ' + esc(applyMode(t, state.mode)) + '</div>';
   }
 
+  // Remember the last revealed combination during practice, independently
+  // of the saved reading view and of the Original ink companion.
+  var revealMode = 'full';
+  function practiceMode() {
+    return state.columnNikud ? (state.columnTaamim ? 'full' : 'nikud') : (state.columnTaamim ? 'taamim' : 'letters');
+  }
+  function setPractice(mode) {
+    var viewport = document.querySelector('.tk-scroll-viewport');
+    var left = viewport ? viewport.scrollLeft : 0;
+    var top = viewport && viewport.getBoundingClientRect().top;
+    if (state.view === 'sefer') {
+      state.columnNikud = mode === 'full' || mode === 'nikud';
+      state.columnTaamim = mode === 'full' || mode === 'taamim';
+    } else {
+      state.mode = mode; $('tk-mode').value = mode;
+    }
+    save(); render();
+    var next = document.querySelector('.tk-scroll-viewport');
+    if (viewport && next) {
+      next.scrollLeft = left;
+      window.scrollBy({top:next.getBoundingClientRect().top - top, behavior:'instant'});
+    }
+  }
+
   function render() {
     var box = $('tk-content');
     var focusedTap = document.activeElement;
     var focusedCV = focusedTap && box.contains(focusedTap) && focusedTap.matches('.tk-tap-advance') ? focusedTap.getAttribute('data-cv') : null;
-    $('tk-current-visible').textContent = 'Current visible location unavailable';
+
 
     var shnayim = state.shnayim && state.targumData;
     var html = [];
     var heads = '';
 
     var isFixed = state.view === 'sefer';
+    var studyColumn = isFixed && state.columnRepresentation === 'study';
+    var active = isFixed ? practiceMode() : state.mode;
+    if (studyColumn && active !== 'letters') revealMode = active;
+    $('tk-current-visible').hidden = !isFixed;
+    $('tk-current-visible').textContent = '';
+    $('tk-hint').hidden = !studyColumn || !chapterPages(state.slug,state.chapter).length;
+    $('tk-presets').hidden = isFixed ? $('tk-hint').hidden : !!state.shnayim;
+    document.querySelectorAll('[data-practice]').forEach(function(button) {
+      var mode = button.getAttribute('data-practice');
+      if (mode === 'letters') button.textContent = isFixed ? 'Scroll' : 'Letters';
+      button.setAttribute('aria-pressed', String(mode === active));
+    });
     $('tk-app').setAttribute('data-tk-view',state.view);
     $('tk-mode').disabled = isFixed; // independent column switches below
     $('tk-medooyuk').disabled = isFixed && state.columnRepresentation !== 'study';
@@ -172,12 +208,12 @@
       $('tk-column-representation').value = state.columnRepresentation;
       var study = state.columnRepresentation === 'study';
       if (study && (!pointingReady || !studyMarksReady || !studyGeometry || !studyFontsReady)) { box.innerHTML = '<p class="pointing-unavailable tk-error">Study font or pointing data unavailable / still loading. Switch to Original ink; its source column is unchanged.</p>'; return; }
-      box.innerHTML = (study ? '<p class="tk-sefer-note" dir="ltr">Pointable Shlomo Stam study · NOT original ink. Source rows and special letters retained; differing words stay bare. Copy retains associated Unicode. Meteg follows Taamim.</p>' : '') + '<p class="tk-sefer-note" dir="ltr">Fixed written edition · all 42 source rows and their groups stay intact. Fit scales the entire column, including song spacing; zoom allows local panning. Reading Size is separate. A typeset reconstruction, not a photographed scroll.</p>' +
+      box.innerHTML = (study ? '<p class="tk-sefer-note" dir="ltr">Shlomo Stam study · not original ink. Differing words stay bare. Meteg follows taamim.</p>' : '') + '<p class="tk-sefer-note" dir="ltr">Fixed edition · 42 rows. Typeset reconstruction, not a photograph.</p>' +
         '<div class="tk-scroll-viewport" tabindex="0" role="region" aria-label="Torah column; fits screen at 100%, local panning when enlarged"><div class="tk-fixed-strip">' +
         (study ? B.decorateBoundaries(D.renderStudyColumn(n, fixed.pages[n], studyGeometry[n], state.columnNikud, state.columnTaamim, [], true, state.medooyuk), boundaries, state.columnVerseLabels, state.columnNikud || state.columnTaamim) : B.decorateSourceBoundaries(R.fixedColumn(fixed.pages[n], n), fixed.pages[n], n, boundaries)) + '</div></div>' +
         ((state.columnNikud || state.columnTaamim) ? pointingReady ? D.renderColumnPointingAdvice(n, state.columnNikud, state.columnTaamim, study) : '<p class="tk-error pointing-unavailable">Column pointing data unavailable. Fixed ink remains unchanged. Reload to retry.</p>' : '') +
         (readingError ? '<p class="tk-sefer-note">Fixed column remains available; the independent reading book could not load.</p>' : '');
-      var boundaryNotice = document.createElement('p'); boundaryNotice.className = 'boundary-status tk-sefer-note'; boundaryNotice.textContent = boundaries.reason + (study ? ' · Verse ends follow terminal words with pointing; labels independent.' : ' · Original ink has no verse punctuation or labels.'); box.prepend(boundaryNotice);
+      var boundaryNotice = document.createElement('p'); boundaryNotice.className = 'boundary-status tk-sefer-note'; boundaryNotice.textContent = boundaries.reason + (study ? ' · Verse ends follow terminal words with pointing; labels independent.' : ' · Original ink has no verse punctuation or labels.'); box.appendChild(boundaryNotice);
       fitColumn();
       return;
     }
@@ -513,6 +549,9 @@
       var option = document.createElement('option'); option.value = n; option.textContent = n;
       $('tk-column').appendChild(option);
     }
+    document.querySelectorAll('[data-practice]').forEach(function(button) {
+      button.addEventListener('click', function(){setPractice(button.getAttribute('data-practice'));});
+    });
     $('tk-column').addEventListener('change', function () { selectColumn(+this.value); });
     $('tk-column-prev').addEventListener('click', function () { moveColumn(-1); });
     $('tk-column-next').addEventListener('click', function () { moveColumn(1); });
@@ -528,7 +567,7 @@
     var touchStart = null, content = $('tk-content');
     content.addEventListener('pointerdown', function(e){
       if(touchStart){touchStart=null;return;}
-      if(state.view!=='sefer'||!e.isPrimary||e.button!==0||e.target.closest('a,button,input,select,summary,details'))return;
+      if(state.view!=='sefer'||!e.isPrimary||e.button!==0||!e.target.closest('.tk-scroll-viewport')||e.target.closest('a,button,input,select,summary,details'))return;
       touchStart={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),sx:scrollX,sy:scrollY};
     },{passive:true});
     content.addEventListener('pointermove',function(e){if(touchStart&&(e.pointerId!==touchStart.id||Math.hypot(e.clientX-touchStart.x,e.clientY-touchStart.y)>10))touchStart=null;},{passive:true});
@@ -537,17 +576,15 @@
     document.addEventListener('scroll',function(){touchStart=null;},{passive:true,capture:true});
     content.addEventListener('pointerup',function(e){var s=touchStart;touchStart=null;
       if(!s||s.id!==e.pointerId||Date.now()-s.t>=300||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10||s.sx!==scrollX||s.sy!==scrollY||String(getSelection()))return;
-      var viewport=document.querySelector('.tk-scroll-viewport'),left=viewport?viewport.scrollLeft:0;
-      var reveal=!(state.columnNikud||state.columnTaamim);state.columnNikud=reveal;state.columnTaamim=reveal;
-      save();render();scrollTo(s.sx,s.sy);
-      viewport=document.querySelector('.tk-scroll-viewport');if(viewport)viewport.scrollLeft=left;
+      if (!e.target.closest('.tk-scroll-viewport')) return;
+      setPractice(practiceMode() === 'letters' ? (state.columnRepresentation === 'study' ? revealMode : 'full') : 'letters');
     },{passive:true});
     new ResizeObserver(fitColumn).observe($('tk-content'));
     var boundaryStyle=document.createElement('style');boundaryStyle.textContent=B.BOUNDARY_CSS;document.head.appendChild(boundaryStyle);
     B.observeBoundaries(document,function(value){
       var r=value.key && boundaries.records[value.key];
       var label=$('tk-current-visible');
-      var text=r ? r.parsha+' · '+r.chapter+':'+r.verse : 'Current visible location unavailable';
+      var text=r ? r.parsha+' · '+r.chapter+':'+r.verse : 'Column ' + $('tk-column').value;
       if(label.textContent!==text)label.textContent=text;
     }, B.visibleBoundary);
     fetchJSON('/tikkun/verse-boundaries.json?v=boundaries-complete-7341d364').then(function(d){boundaryPayload=d;refreshBoundaries();}).catch(function(){boundaries=B.unavailableBoundaries('Boundary map unavailable — reload to retry');render();});
