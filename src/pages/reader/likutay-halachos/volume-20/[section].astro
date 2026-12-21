@@ -1,0 +1,58 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import LhPublication from '../../../../components/LhPublication.astro';
+import { lh20Home, lh20Transport, loadLh20 } from '../../../../lib/lh20-edition.js';
+import '../../../../styles/reader.css';
+import '../../../../styles/lh20-reader.css';
+
+export function getStaticPaths() {
+  const { ancillary, additionalTeaching } = loadLh20();
+  return [...Object.keys(ancillary), ...Object.keys(additionalTeaching)].map(section => ({ params: { section } }));
+}
+
+const { ancillary, additionalTeaching } = loadLh20();
+const slug = Astro.params.section;
+const chapter = additionalTeaching[slug];
+const section = ancillary[slug];
+const item = chapter ?? section;
+const transport = chapter && lh20Transport(chapter);
+---
+<Layout title={`${item.title.split('\n')[0]} — Likutay Halachos Volume 20`} description="A section of the corrected Likutay Halachos Volume 20 edition.">
+  {chapter ? <main class="reader-container" data-torah-id={transport.id} data-torah-title={chapter.title}>
+    <div class="reader-progress"></div>
+    <nav class="reader-breadcrumb" aria-label="Reader"><a href={`${lh20Home}/`}>Volume 20 contents</a></nav>
+    <header class="reader-header">
+      <div class="hebrew-title" lang="he" dir="rtl">{chapter.hebrewTitle}</div>
+      <h1>{chapter.title.split('\n')[0]}</h1>
+    </header>
+    <div class="reader-toolbar">
+      <div class="reader-toolbar-group">
+        <button class="reader-btn" data-mode="hebrew">Hebrew</button>
+        <button class="reader-btn" data-mode="english">English</button>
+        <button class="reader-btn" data-mode="both">Both</button>
+      </div>
+      <div class="reader-toolbar-group">
+        <button class="reader-btn" id="btn-search">Find</button>
+        <button class="reader-btn" type="button" data-lh-save="">Save teaching with notes</button>
+      </div>
+    </div>
+    <div class="reader-search-bar">
+      <input type="text" placeholder="Find in this halacha…" dir="auto" />
+      <span class="search-info"></span>
+      <button class="reader-btn search-close">Close</button>
+    </div>
+    <LhPublication data={transport} volume20={chapter} />
+    <nav class="reader-nav" aria-label="Nearby teachings">
+      <a href={chapter.navigation.prevUrl} data-dir="prev">← Previous</a>
+      <a href={`${lh20Home}/`}>Volume contents</a>
+      <a href={chapter.navigation.nextUrl} data-dir="next">Next →</a>
+    </nav>
+    <script is:inline src="/reader-script.js?v=lh18-browser-1" defer></script>
+  </main> : <main class="lh20-apparatus" data-lh20-apparatus={slug}>
+    <nav class="lh20-apparatus-nav" aria-label="Volume 20"><a href={`${lh20Home}/`}>Volume 20 contents</a></nav>
+    <h1 lang={section.lang} dir={section.lang === 'he' ? 'rtl' : 'ltr'}>{section.title}</h1>
+    <div lang={section.lang} dir={section.lang === 'he' ? 'rtl' : 'ltr'} id={section.member.anchor}>
+      {section.blocks.map(block => <Fragment set:html={block.html} />)}
+    </div>
+  </main>}
+</Layout>

@@ -1,6 +1,8 @@
 ---
 import Layout from '../../../../layouts/Layout.astro';
 import ReaderDirectory from '../../../../components/ReaderDirectory.astro';
+import { lh20DirectoryItems, lh20Home } from '../../../../lib/lh20-edition.js';
+import '../../../../styles/lh20-reader.css';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -25,7 +27,8 @@ try {
   console.error('Error loading index:', e);
 }
 
-const totalSections = indexData?.torahs?.length || 0;
+const entries = partNum === 4 ? lh20DirectoryItems(indexData?.torahs || []) : (indexData?.torahs || []);
+const totalSections = entries.length;
 // Directory safeguard: ReaderDirectory renders item title/hebrewTitle fields equivalent to {t.title} and t.hebrewTitle.
 ---
 <Layout title={`${indexData?.title || "Likutay Halachos"} — Part ${partNum} Index`} description={`Beautiful directory for Likutay Halachos, part ${partNum}.`}>
@@ -34,9 +37,11 @@ const totalSections = indexData?.torahs?.length || 0;
     hebrewTitle="ליקוטי הלכות"
     subtitle={`Rabbi Nosson’s halachic pathways from Likutay Moharan · Part ${partNum}`}
     countLabel={`${totalSections} sections`}
-    items={indexData?.torahs || []}
+    items={entries}
     hrefBase={`/reader/likutay-halachos/${partNum}/`}
-  />
+  >
+    {partNum === 4 && <p slot="part-navigation" class="lh20-feature"><a href={`${lh20Home}/`}>Volume 20 — corrected bilingual teachings, notes, and study aids →</a></p>}
+  </ReaderDirectory>
   {partNum === 1 && (<div style="text-align:center; margin:-56px auto 70px;"><a href="/reader/likutay-halachos/summaries" style="display:inline-block; padding:11px 18px; border-radius:999px; background:#173b67; color:#ffe9b3; text-decoration:none; font-weight:800; box-shadow:0 10px 24px rgba(23,59,103,.18);">Study summaries for Orach Chaim A →</a></div>)}
   {partNum === 3 && <p style="text-align:center; margin:-56px auto 70px;"><a href="/reader/likutay-halachos/volume-18/">Volume 18 — published contents, supplements, and study aids →</a></p>}
 </Layout>

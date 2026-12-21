@@ -1,0 +1,32 @@
+---
+import Lh18SourceRows from './Lh18SourceRows.astro';
+import { lh20Home } from '../lib/lh20-edition.js';
+import '../styles/lh20-reader.css';
+const { chapter, navigationOnly = false } = Astro.props;
+const aid = chapter.aid;
+const diagrams = new Map(aid?.diagrams.map(diagram => [diagram.title, diagram]) ?? []);
+const diagramContinuations = new Set(aid?.diagrams.flatMap(diagram => [diagram.image, diagram.caption]) ?? []);
+const html = new Map(aid?.blocks.map(block => [block.block, block.html]) ?? []);
+---
+{navigationOnly ? <nav class="lh20-apparatus-nav" aria-label="Volume 20 apparatus">
+  <a href={`${lh20Home}/`}>Volume 20 contents</a>
+  <a href={`${lh20Home}/notes`}>Published notes</a>
+  <a href={chapter.aidUrl}>Summary &amp; study aids</a>
+  {chapter.continuedFromUrl && <a href={chapter.continuedFromUrl}>Beginning of Signs of Kosher Animals, Halacha 4</a>}
+  {chapter.continuationUrl && <a href={chapter.continuationUrl}>Continue to Laws of Products of Living Animals</a>}
+</nav> : <>
+  <Lh18SourceRows edition={chapter} teaching />
+  {chapter.continuationUrl && <p><a href={chapter.continuationUrl}>Continue to Laws of Products of Living Animals →</a></p>}
+  {aid && <details class="lh-editorial lh18-aid lh20-aid" id={aid.anchor} lang="en" dir="ltr">
+    <summary>Summary &amp; study aids — {aid.summary.split(' — ').slice(1).join(' — ') || chapter.title.split('\n')[0]}</summary>
+    {aid.blocks.map(block => {
+      if (diagramContinuations.has(block.block)) return null;
+      const diagram: any = diagrams.get(block.block);
+      return diagram ? <figure class="lh18-diagram">
+        <Fragment set:html={block.html} />
+        <a href={diagram.asset.url} aria-label={`Open full-size diagram: ${block.text}`}><Fragment set:html={html.get(diagram.image)} /></a>
+        {diagram.caption && <figcaption><Fragment set:html={html.get(diagram.caption)} /></figcaption>}
+      </figure> : <Fragment set:html={block.html} />;
+    })}
+  </details>}
+</>}

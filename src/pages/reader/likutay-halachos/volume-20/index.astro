@@ -1,0 +1,31 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import { loadLh20 } from '../../../../lib/lh20-edition.js';
+import '../../../../styles/lh20-reader.css';
+const { catalogue, ancillary, counts } = loadLh20();
+const groups = [
+  ['Published contents', ['english-contents','hebrew-contents','english-front','hebrew-front','cover']],
+  ['Notes', ['notes']],
+  ['Devotional readings', ['tikun-haklali','short-prayer','holy-yearning','personal-attention','petek']],
+  ['Indices', ['tanach-index','talmud-index','rabbinic-index','liturgy-index','breslov-index','topic-index']],
+] as const;
+---
+<Layout title="Likutay Halachos, Volume 20 — Bilingual Reader" description="Corrected bilingual teachings, translator’s study aids, notes, and indices from Volume 20 of Likutay Halachos.">
+  <main class="lh20-apparatus" data-lh20-directory>
+    <nav aria-label="Reader"><a href="/reader/likutay-halachos/4/">← Likutay Halachos, Part 4</a></nav>
+    <h1>Likutay Halachos, Volume 20</h1>
+    <p lang="he" dir="rtl">ליקוטי הלכות</p>
+    <p>Corrected bilingual edition · {counts.teachingOwners} teachings · {counts.numberedPairs} paired references</p>
+    <h2>Teachings and study aids</h2>
+    <ol class="lh20-volume-list">
+      {catalogue.map(item => <li>
+        <a href={item.url}>{item.title.split('\n')[0]}<span lang="he" dir="rtl">{item.hebrewTitle}</span></a>
+        {item.id === 'YD1-H024-products' ? <small>Continuation within Signs of Kosher Animals, Halacha 4</small> : <> · <a href={item.aidUrl}>Summary &amp; study aids</a></>}
+      </li>)}
+    </ol>
+    {groups.map(([title, ids]) => <section>
+      <h2>{title}</h2>
+      <ul>{ids.map(id => <li><a href={ancillary[id].url} lang={ancillary[id].lang}>{ancillary[id].title}</a></li>)}</ul>
+    </section>)}
+  </main>
+</Layout>
