@@ -40,19 +40,30 @@ export function editionAwareSnapshot(data, index, pathname) {
         new Set(notes.map(note => note.id)).size !== notes.length || (fragment && !row.sourceQualifications?.length)) {
       throw new Error('Invalid source qualification membership');
     }
-    const footnotes = publication.volume === 18 ? row.sourceFootnotes : [];
+    const publishedNotes = publication.volume === 18 || publication.volume === 20;
+    const footnotes = publishedNotes ? row.sourceFootnotes : [];
     const callTargets = publication.volume === 18 && ['he', 'en'].flatMap(language =>
       (row.sourceLinks?.[language] ?? []).filter(link => link.kind === 'note').map(link => link.readerHref));
+    const callPrefix = `${pathname.replace(/\/$/, '')}#lh${publication.volume}-`;
+    const invalidV20Note = note => {
+      if (publication.volume !== 20) return false;
+      if (note.language !== 'en' || note.number < 1 || note.id !== `lh20-en-notes-note-${note.number}` ||
+          note.href !== `/reader/likutay-halachos/volume-20/notes#${note.id}` ||
+          note.callHref !== `${callPrefix}en-${row.sourceUnit.replace('-', '')}_0-call-${note.number}` ||
+          !Number.isSafeInteger(note.callOffset) || note.callOffset < 0) return true;
+      const points = Array.from(row.en);
+      return note.callOffset > points.length || new TextEncoder().encode(points.slice(0, note.callOffset).join('')).length !== note.callOffsetUtf8;
+    };
     if (!Array.isArray(footnotes) || footnotes.some(note => !note ||
         !['en', 'he'].includes(note.language) || !Number.isSafeInteger(note.number) ||
-        typeof note.text !== 'string' || !note.id?.startsWith(`lh18-${note.language}-notes-note-`) ||
-        !note.href?.endsWith(`#${note.id}`) || !note.callHref?.startsWith(`${pathname.replace(/\/$/, '')}#lh18-`)) ||
+        typeof note.text !== 'string' || !note.id?.startsWith(`lh${publication.volume}-${note.language}-notes-note-`) ||
+        !note.href?.endsWith(`#${note.id}`) || !note.callHref?.startsWith(callPrefix) || invalidV20Note(note)) ||
         new Set(footnotes.map(note => note.id)).size !== footnotes.length ||
         (callTargets && (callTargets.length !== footnotes.length || callTargets.some((href, i) => href !== footnotes[i].href)))) {
       throw new Error('Invalid source footnote membership');
     }
     const sourceText = (language, value) => {
-      if (publication.volume !== 18 || row.sourceReference === null) return value;
+      if (!publishedNotes || row.sourceReference === null) return value;
       const marker = row.sourceCoordinates?.[language]?.markerLiteral;
       if (typeof marker !== 'string' || !marker.includes(`[${row.sourceReference}]`)) throw new Error('Invalid published marker');
       return marker + value;
@@ -60,7 +71,7 @@ export function editionAwareSnapshot(data, index, pathname) {
     labels.push(label);
     occurrences.push({ index: row.index, sourceEdition: publication.edition, sourceUnit: row.sourceUnit,
       orderedQualificationIds: notes.map(note => note.id), qualifications: notes,
-      ...(publication.volume === 18 ? { orderedFootnoteIds: footnotes.map(note => note.id) } : {}) });
+      ...(publishedNotes ? { orderedFootnoteIds: footnotes.map(note => note.id) } : {}) });
     return [label, sourceText('he', row.he_nikud), sourceText('en', row.en),
       ...(notes.length ? ['Source qualifications — separate from the original teaching', ...notes.map(note => note.text)] : []),
       ...(footnotes.length ? ['Published footnotes — separate from the original teaching', ...footnotes.map(note =>
@@ -81,7 +92,7 @@ export function editionAwareSnapshot(data, index, pathname) {
     sourceReference: index == null ? null : rows[0].sourceReference ?? null,
     sourceEnglishSHA256: selected.length === 1 ? selected[0].enSHA256 : '',
     sourceHebrewSHA256: selected.length === 1 ? selected[0].heSHA256 : '',
-    sourceQualification: selected.every(publication => publication.volume === 18)
+    sourceQualification: selected.every(publication => publication.volume === 18 || publication.volume === 20)
       ? 'Full source bodies, published markers and ordered footnotes retained separately.'
       : 'Full source bodies, ordered qualifications and nonexclusive English reference spans retained separately.',
     qualifiedFullBody: clone({ schema: 'lh-publication-selected-source-v1',
