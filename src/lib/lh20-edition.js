@@ -39,12 +39,6 @@ export function lh20Transport(chapter) {
     segments: chapter.segments, legacyAnnotationContext: chapter.legacyAnnotationContext, navigation: chapter.navigation};
 }
 
-export function lh20PlainEdition(chapter) {
-  // An earlier export must not be offered as this corrected edition.
-  return { projectionSHA256: lh20ProjectionSHA256, segments: chapter.segments.length,
-    sectionPath: chapter.url.replace(/^\/reader\//, '/reader-plain/') + '/' };
-}
-
 export function lh20DirectoryItems(items) {
   const { routes, additionalTeaching } = loadLh20();
   const extra = additionalTeaching['animal-signs-2'];
