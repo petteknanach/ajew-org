@@ -500,7 +500,7 @@ class NavigationTests(unittest.TestCase):
             data = {"bookId": "unit-work", "part": part, "section": section, "title": f"Unit section {section}", "segments": [{"index": 7, "he": "אב <br> ג", "en": "unit English"}]}
             (reader / f"section-{i}.json").write_text(json.dumps(data))
         # Registered helper integration: wrap the actual functions, don't replace them.
-        with patch.object(P, "READER_DIR", reader), patch.object(P, "OUT_DIR", self.out), patch.object(P._navigation, "write_legacy_navigation", wraps=N.write_legacy_navigation) as writer, patch.object(P._navigation, "harden_section_links", wraps=N.harden_section_links) as harden:
+        with patch.object(P, "ROOT", reader.parent), patch.object(P, "READER_DIR", reader), patch.object(P, "OUT_DIR", self.out), patch.object(P._navigation, "write_legacy_navigation", wraps=N.write_legacy_navigation) as writer, patch.object(P._navigation, "harden_section_links", wraps=N.harden_section_links) as harden:
             P.main()
             self.assertEqual(writer.call_count, 1)
             self.assertEqual(harden.call_count, 1)
