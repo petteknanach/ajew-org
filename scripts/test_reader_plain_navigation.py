@@ -366,6 +366,24 @@ class NavigationTests(unittest.TestCase):
                 else:
                     self.assertRegex(aj["sourceUrl"], r"^/reader/likutay-nanach/[1-5]/[0-9]+/$")
 
+    def test_lh10_inverse_restores_exact_reviewed_predecessor_and_rejects_drift(self):
+        path = 'scripts/build-reader-plain-text.py'
+        before = baseline_bytes(path, '3d9c4d1d6415dd7ca0044029e5d273ab3b299c80')
+        after = baseline_bytes(path, 'b6fea7fee22498afa92f7382bad64650b62d62f8')
+        self.assertEqual(QA.before_lh10_export(after), before)
+        self.assertEqual(QA.before_lh10_export(before), before)
+        self.assertEqual(QA.historical_producer_bytes(after), QA.historical_producer_bytes(before))
+        for span, replacement in ((b'lh10.qualified(ROOT)', b'lh10.qualified(OUT_DIR)'),
+                                  (b'    lh10_entries = []\n', b'    lh10_entries = []\n' * 2),
+                                  (b'            lh10_entries.append((torah, chapter[\'url\'], entry))\n', b''),
+                                  (b'lh10.label_plain_export(OUT_DIR, torah, entry)', b'lh10.label_plain_export(OUT_DIR, torah, dict(entry))'),
+                                  (b'aitzoas_edition = None', b'aitzoas_edition = False')):
+            self.assertEqual(after.count(span), 1)
+            bad = after.replace(span, replacement, 1)
+            with self.subTest(span=span), self.assertRaises(ValueError):
+                QA.historical_producer_bytes(bad)
+        self.assertEqual(QA.before_lh10_export(after), before)
+
     def test_navigation_inverse_actual_source_and_output_negative_matrix(self):
         bank = QA.authority()
         current_producer = (HERE / 'build-reader-plain-text.py').read_bytes()

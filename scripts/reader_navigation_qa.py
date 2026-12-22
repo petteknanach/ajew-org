@@ -27,8 +27,22 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def before_lh10_export(current):
+    """Undo the four insertion-only hunks of the reviewed Volume 10 producer."""
+    if sha(current) != '6e6bc824fe58295b84140a93056b172c38727880429f2caeaec4893330eabb3f':
+        return current
+    # Byte intervals in the authenticated successor: preflight, entries,
+    # section writer and final labels, in reverse order to retain offsets.
+    for start, length in reversed(((30251, 252), (30689, 22), (30833, 598), (37316, 332))):
+        current = current[:start] + current[start + length:]
+    require(sha(current) == 'e9d08696d31a97f812bb7355725aef6a2be13f7a77a9835dd1798dbe4ef990ad',
+            'Volume 10 complete producer inverse')
+    return current
+
+
 def before_lh20_export(current):
     """Accept only the complete reviewed V20 change, then replay older guards."""
+    current = before_lh10_export(current)
     if sha(current) != 'e9d08696d31a97f812bb7355725aef6a2be13f7a77a9835dd1798dbe4ef990ad':
         return current
     for indent, label in ((4, b'plain export integration'), (8, b'plain section writer'),
