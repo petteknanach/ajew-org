@@ -30,9 +30,12 @@ test('mobile styles wrap controls and restore previously hidden tools', () => {
 test('raw text links remain crawlable and available in native disclosure', () => {
   const layout = read('src/layouts/Layout.astro');
   assert.match(layout, /<details class="ai-reader-access/);
-  // The edition-aware Astro expression contains literal ampersands. Astro
-  // escapes them when it renders the summary as HTML text.
-  assert.match(layout, /<summary>\{readerPlainEdition \? 'Volume 18 text downloads & AI access' : 'Text downloads & AI access'\}<\/summary>/);
+  // Recognize exactly the reviewed edition-label expression, then keep the
+  // historical source assertion. The Layout SSR suite exercises rendered labels.
+  const current = "<summary>{readerPlainEdition ? `Volume ${readerPlainEdition.volume ?? 18} text downloads & AI access` : 'Text downloads & AI access'}</summary>";
+  const previous = "<summary>{readerPlainEdition ? 'Volume 18 text downloads & AI access' : 'Text downloads & AI access'}</summary>";
+  assert.equal(layout.split(current).length, 2);
+  assert.match(layout.replace(current, previous), /<summary>\{readerPlainEdition \? 'Volume 18 text downloads & AI access' : 'Text downloads & AI access'\}<\/summary>/);
   assert.match(layout, /reader-mobile\.js/);
   assert.match(layout, /reader-mobile\.css/);
   assert.match(layout, /complete work TXT/);

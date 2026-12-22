@@ -176,6 +176,27 @@ test('real Layout labels Volume 20 section access separately and leaves the read
   }
 });
 
+test('real Layout renders the Volume 10, legacy Volume 18 and ordinary download labels', async () => {
+  const path = '/reader/likutay-halachos/2/38';
+  const sectionPath = '/reader-plain/likutay-halachos/2/38/';
+  const section = Object.fromEntries(Object.entries({ html: '', txt: 'index.txt', markdown: 'index.md', json: 'index.json' })
+    .map(([kind, suffix]) => [kind, origin + sectionPath + suffix]));
+  const container = await Container.create();
+  const Layout = compileLayout(() => ({ state: 'available', source: origin + path, section,
+    work: { html: null, txt: null, markdown: null } }));
+  for (const [edition, expected] of [[{ volume: 10, sectionPath }, 'Volume 10'], [{ sectionPath }, 'Volume 18'], [undefined, '']]) {
+    const html = await container.renderToString(Layout, { request: new Request(origin + path),
+      props: { title: 'Download label fixture', readerPlainEdition: edition } });
+    const $ = load(html);
+    const summary = $('details.ai-reader-access > summary');
+    assert.equal(summary.length, 1);
+    assert.equal(summary.text(), expected + (expected ? ' text' : 'Text') + ' downloads & AI access');
+    assert.equal($('details.ai-reader-access a').first().attr('href'), section.html);
+    assert.equal($('head link[rel="alternate"][href^="' + origin + sectionPath + '"]').length, 4);
+    assert.equal($('details.ai-reader-access a[href$="/full.txt"]').length, 0);
+  }
+});
+
 // The missing generated catalog remains a hard SSR prerequisite failure.
 test('real Layout numeric SSR propagates catalog prerequisite error instead of advertising guessed paths', async t => {
   const root = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'plain-layout-missing-'));
