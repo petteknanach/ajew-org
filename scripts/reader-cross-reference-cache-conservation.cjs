@@ -77,9 +77,65 @@ function restoreSichosSiman(relative, bytes) {
   assert.equal(sha(fs.readFileSync(helper)), 'ad05b9ffd59ae512980ca490dee0cf1bfd710dfb8ddd2f902700c6c559031e18', 'SICHOS_READER_SUCCESSOR_HELPER_PIN');
   return require(helper).restore(relative, bytes);
 }
+// Undo only the reviewed LH10 and LH20 route-template edits, newest first.
+// The older LH18, Reader query, and audio/source proofs still see their own bytes.
+const lhReaderPath = 'src/pages/reader/likutay-halachos/[part]/[torah].astro';
+const lhReaderSuccessors = [
+  ["b6fea7fee22498afa92f7382bad64650b62d62f8", 18786, "33dccdfe7a0e4d60cd3454498f87c6610d3c93a686aeac37565491b7c6698694", 18331, "54e140ec3cb2b63dab0c6c7833f1f601c572346b111262432e45f2853a27b1ca", [
+    [5, ["import { bindLh10Teaching, isLh10Teaching, lh10PlainEdition, lh10Transport } from '../../../../lib/lh10-edition.js';"], []],
+    [51, ["let volume10 = null;"], []],
+    [59, ["  volume10 = bindLh10Teaching(part, torah, Astro.url.pathname, raw, torahData);"], []],
+    [66, ["  if (volume10) torahData = lh10Transport(volume10, torahData);"], []],
+    [68, ["  if (isLh10Teaching(part, torah) || isLh18Teaching(part, torah) || isLh20Teaching(part, torah)) throw e;"], ["  if (isLh18Teaching(part, torah) || isLh20Teaching(part, torah)) throw e;"]],
+    [79, ["    if (!volume10 && !volume20) summaryEntries = (summaryIndex.items || []).filter((item) => item.part === partNum && (item.torah === torahNum || item.readerAliases?.includes(torahNum)));"], ["    if (!volume20) summaryEntries = (summaryIndex.items || []).filter((item) => item.part === partNum && (item.torah === torahNum || item.readerAliases?.includes(torahNum)));"]],
+    [97, ["const structuredSource = volume10 || volume18 || volume20;"], []],
+    [119, ["<Layout title={pageTitle} description={pageDesc} readerPlainEdition={volume10 ? lh10PlainEdition(volume10) : volume18 ? lh18PlainEdition(volume18) : volume20 ? lh20PlainEdition(lh20ExportBinding, volume20, lh20ProjectionSHA256) : undefined}>"], ["<Layout title={pageTitle} description={pageDesc} readerPlainEdition={volume18 ? lh18PlainEdition(volume18) : volume20 ? lh20PlainEdition(lh20ExportBinding, volume20, lh20ProjectionSHA256) : undefined}>"]],
+    [197, ["{structuredSource ? <script is:inline src=\"/unified-audio.js?v=lh18-structured-speech-1\" defer></script> : <script src=\"/unified-audio.js?v=english-device-20261105-r1\" defer></script>}"], ["{(volume18 || volume20) ? <script is:inline src=\"/unified-audio.js?v=lh18-structured-speech-1\" defer></script> : <script src=\"/unified-audio.js?v=english-device-20261105-r1\" defer></script>}"]],
+    [219, ["          <button class=\"reader-btn reader-btn-icon\" id=\"btn-search\">{structuredSource ? 'Find' : 'Search'}</button>"], ["          <button class=\"reader-btn reader-btn-icon\" id=\"btn-search\">{(volume18 || volume20) ? 'Find' : 'Search'}</button>"]],
+    [222, ["          {structuredSource && <button class=\"reader-btn reader-btn-icon\" type=\"button\" data-lh-save=\"\">Save teaching with notes</button>}"], ["          {(volume18 || volume20) && <button class=\"reader-btn reader-btn-icon\" type=\"button\" data-lh-save=\"\">Save teaching with notes</button>}"]],
+    [238, ["          {torahData.segments.filter(seg => !(volume10 || volume20) || ['unit_heading','item_marker','embedded_subheading'].includes(seg.sourceRole)).map((seg, i) => (", "            <li><a href={`#seg-${seg.index}`} data-index={String(seg.index)}>{volume10 || volume20 ? seg.en.split('\\n')[0] : seg.index}</a></li>"], ["          {torahData.segments.filter(seg => !volume20 || ['unit_heading','item_marker','embedded_subheading'].includes(seg.sourceRole)).map((seg, i) => (", "            <li><a href={`#seg-${seg.index}`} data-index={String(seg.index)}>{volume20 ? seg.en.split('\\n')[0] : seg.index}</a></li>"]],
+    [268, ["      {torahData.sourcePublication?.schema === 'lh-authenticated-publication-v1' ? <LhPublication data={torahData} volume10={volume10 ?? undefined} volume18={volume18 ?? undefined} volume20={volume20 ?? undefined} /> : ("], ["      {torahData.sourcePublication?.schema === 'lh-authenticated-publication-v1' ? <LhPublication data={torahData} volume18={volume18 ?? undefined} volume20={volume20 ?? undefined} /> : ("]],
+    [351, ["      {structuredSource ? <script is:inline src=\"/reader-script.js?v=lh18-browser-1\" defer></script> : <script src=\"/reader-script.js?v=xref-recognition-98deb332e54c\" defer></script>}", "      {!structuredSource && <script src=\"/reader-v2.js\" defer></script>}"], ["      {(volume18 || volume20) ? <script is:inline src=\"/reader-script.js?v=lh18-browser-1\" defer></script> : <script src=\"/reader-script.js?v=xref-recognition-98deb332e54c\" defer></script>}", "      {!volume18 && !volume20 && <script src=\"/reader-v2.js\" defer></script>}"]],
+  ]],
+  ["e114b659c517d772ae99922441ca6e3efaa57fac", 18331, "54e140ec3cb2b63dab0c6c7833f1f601c572346b111262432e45f2853a27b1ca", 18130, "119199c781437564bb4681f3166d4bef9ce791d8fbdfff17df7b0ead214dbe50", [
+    [6, ["import { bindLh20Teaching, isLh20Teaching, lh20ProjectionSHA256, lh20Transport } from '../../../../lib/lh20-edition.js';", "import { lh20PlainEdition } from '../../../../lib/reader-plain-availability.mjs';", "import lh20ExportBinding from '../../../../data/lh20-plain-exports.json';"], ["import { bindLh20Teaching, isLh20Teaching, lh20PlainEdition, lh20Transport } from '../../../../lib/lh20-edition.js';"]],
+    [114, ["<Layout title={pageTitle} description={pageDesc} readerPlainEdition={volume18 ? lh18PlainEdition(volume18) : volume20 ? lh20PlainEdition(lh20ExportBinding, volume20, lh20ProjectionSHA256) : undefined}>"], ["<Layout title={pageTitle} description={pageDesc} readerPlainEdition={volume18 ? lh18PlainEdition(volume18) : volume20 ? lh20PlainEdition(volume20) : undefined}>"]],
+  ]],
+  ["0eb4a6713ea0ad01b2aee3c29b2d091d9e6e6409", 18130, "119199c781437564bb4681f3166d4bef9ce791d8fbdfff17df7b0ead214dbe50", 17530, "dff318f521c8987444955f5387b57a16e44cb27ef0845350ce041fc3f4d4ed2e", [
+    [6, ["import { bindLh20Teaching, isLh20Teaching, lh20PlainEdition, lh20Transport } from '../../../../lib/lh20-edition.js';"], []],
+    [49, ["let volume20 = null;"], []],
+    [56, ["  volume20 = bindLh20Teaching(part, torah, Astro.url.pathname, raw, torahData);"], []],
+    [60, ["  if (volume20) torahData = lh20Transport(volume20);"], []],
+    [62, ["  if (isLh18Teaching(part, torah) || isLh20Teaching(part, torah)) throw e;"], ["  if (isLh18Teaching(part, torah)) throw e;"]],
+    [73, ["    if (!volume20) summaryEntries = (summaryIndex.items || []).filter((item) => item.part === partNum && (item.torah === torahNum || item.readerAliases?.includes(torahNum)));"], ["    summaryEntries = (summaryIndex.items || []).filter((item) => item.part === partNum && (item.torah === torahNum || item.readerAliases?.includes(torahNum)));"]],
+    [112, ["<Layout title={pageTitle} description={pageDesc} readerPlainEdition={volume18 ? lh18PlainEdition(volume18) : volume20 ? lh20PlainEdition(volume20) : undefined}>"], ["<Layout title={pageTitle} description={pageDesc} readerPlainEdition={volume18 ? lh18PlainEdition(volume18) : undefined}>"]],
+    [190, ["{(volume18 || volume20) ? <script is:inline src=\"/unified-audio.js?v=lh18-structured-speech-1\" defer></script> : <script src=\"/unified-audio.js?v=english-device-20261105-r1\" defer></script>}"], ["{volume18 ? <script is:inline src=\"/unified-audio.js?v=lh18-structured-speech-1\" defer></script> : <script src=\"/unified-audio.js?v=english-device-20261105-r1\" defer></script>}"]],
+    [212, ["          <button class=\"reader-btn reader-btn-icon\" id=\"btn-search\">{(volume18 || volume20) ? 'Find' : 'Search'}</button>"], ["          <button class=\"reader-btn reader-btn-icon\" id=\"btn-search\">{volume18 ? 'Find' : 'Search'}</button>"]],
+    [215, ["          {(volume18 || volume20) && <button class=\"reader-btn reader-btn-icon\" type=\"button\" data-lh-save=\"\">Save teaching with notes</button>}"], ["          {volume18 && <button class=\"reader-btn reader-btn-icon\" type=\"button\" data-lh-save=\"\">Save teaching with notes</button>}"]],
+    [231, ["          {torahData.segments.filter(seg => !volume20 || ['unit_heading','item_marker','embedded_subheading'].includes(seg.sourceRole)).map((seg, i) => (", "            <li><a href={`#seg-${seg.index}`} data-index={String(seg.index)}>{volume20 ? seg.en.split('\\n')[0] : seg.index}</a></li>"], ["          {torahData.segments.map((seg, i) => (", "            <li><a href={`#seg-${seg.index}`} data-index={String(seg.index)}>{seg.index}</a></li>"]],
+    [261, ["      {torahData.sourcePublication?.schema === 'lh-authenticated-publication-v1' ? <LhPublication data={torahData} volume18={volume18 ?? undefined} volume20={volume20 ?? undefined} /> : ("], ["      {torahData.sourcePublication?.schema === 'lh-authenticated-publication-v1' ? <LhPublication data={torahData} volume18={volume18 ?? undefined} /> : ("]],
+    [344, ["      {(volume18 || volume20) ? <script is:inline src=\"/reader-script.js?v=lh18-browser-1\" defer></script> : <script src=\"/reader-script.js?v=xref-recognition-98deb332e54c\" defer></script>}", "      {!volume18 && !volume20 && <script src=\"/reader-v2.js\" defer></script>}"], ["      {volume18 ? <script is:inline src=\"/reader-script.js?v=lh18-browser-1\" defer></script> : <script src=\"/reader-script.js?v=xref-recognition-98deb332e54c\" defer></script>}", "      {!volume18 && <script src=\"/reader-v2.js\" defer></script>}"]],
+  ]],
+];
+function restoreLhVolumes(relative, bytes) {
+  if (relative !== lhReaderPath || !Buffer.isBuffer(bytes)) return bytes;
+  for (const [commit, afterBytes, afterSHA, beforeBytes, beforeSHA, edits] of lhReaderSuccessors) {
+    if (sha(bytes) !== afterSHA) continue;
+    assert.equal(bytes.length, afterBytes, 'LH_READER_AFTER_BYTES:' + commit);
+    const lines = bytes.toString('utf8').split('\n');
+    for (const [start, after, before] of edits.slice().reverse()) {
+      assert.deepEqual(lines.slice(start, start + after.length), after, 'LH_READER_EXACT_HUNK:' + commit);
+      lines.splice(start, after.length, ...before);
+    }
+    bytes = Buffer.from(lines.join('\n'));
+    assert.equal(bytes.length, beforeBytes, 'LH_READER_BEFORE_BYTES:' + commit);
+    assert.equal(sha(bytes), beforeSHA, 'LH_READER_WHOLE_INVERSE:' + commit);
+  }
+  return bytes;
+}
 function beforeLh18Template(relative, bytes) {
   // Callers for unrelated owners need no Volume 18 fixture.
-  if (relative !== 'src/pages/reader/likutay-halachos/[part]/[torah].astro') return bytes;
+  if (relative !== lhReaderPath) return bytes;
   return require('./reader-lh18-citation-qa.cjs').beforeLh18Reader(relative, bytes);
 }
 // Admit the exact presentation delta without rewriting the historical query proof.
@@ -101,7 +157,7 @@ function restoreEbayHeading(relative, bytes) {
 }
 function restore(relative, bytes) {
   bytes = restoreEbayHeading(relative, bytes);
-  bytes = beforeLh18Template(relative, bytes);
+  bytes = beforeLh18Template(relative, restoreLhVolumes(relative, bytes));
   bytes = restoreSichosSiman(relative, bytes);
   bytes = restoreShimosReader(relative, bytes);
   bytes = restoreLostPrincessFilm(relative, bytes);
@@ -119,7 +175,7 @@ function restore(relative, bytes) {
 }
 function requireCurrent(relative, bytes) {
   bytes = restoreEbayHeading(relative, bytes);
-  bytes = beforeLh18Template(relative, bytes);
+  bytes = beforeLh18Template(relative, restoreLhVolumes(relative, bytes));
   bytes = restoreSichosSiman(relative, bytes);
   bytes = restoreShimosReader(relative, bytes);
   bytes = restoreLostPrincessFilm(relative, bytes);
@@ -137,8 +193,24 @@ if (require.main === module) (async () => {
   const {beforeLh18Reader} = require('./reader-lh18-citation-qa.cjs');
   const paths = Object.keys(delta.paths);
   const predecessorCommit = '6a25210908f78164e4b570a9a80db46d49fd1d69', predecessorURL = '/reader-script.js?v=xref-membership-7630cd78fcb4';
-  const actual = execFileSync('git', ['grep', '-l', '-z', '-F', 'reader-script.js?v=', 'HEAD', '--', 'src'], {cwd:root})
+  const currentAstro = execFileSync('git', ['grep', '-l', '-z', '-F', 'reader-script.js?v=', 'HEAD', '--', 'src'], {cwd:root})
     .toString().split('\0').filter(Boolean).map(p=>p.slice(5)).filter(p=>p.endsWith('.astro')).sort();
+  // The added named LH20 route only uses the separately admitted LH18 browser
+  // URL. Account for it explicitly without changing the historical domain.
+  const namedLh20 = 'src/pages/reader/likutay-halachos/volume-20/[section].astro';
+  const namedSource = fs.readFileSync(path.join(root, namedLh20));
+  const admitNamedLh20 = bytes => {
+    assert.equal(bytes.length, 2988, 'LH20_NAMED_LENGTH');
+    assert.equal(sha(bytes), '113893d6e5c5e2a6c374bf1efb9dbb539569e160c182256ccd53b379e9579fb2', 'LH20_NAMED_SOURCE');
+    const source = bytes.toString('utf8');
+    assert.equal(source.split('reader-script.js?v=').length, 2, 'LH20_NAMED_SINGLE_RUNTIME');
+    assert(source.includes('    <script is:inline src="/reader-script.js?v=lh18-browser-1" defer></script>'), 'LH20_NAMED_RUNTIME');
+  };
+  admitNamedLh20(namedSource);
+  assert.throws(() => admitNamedLh20(Buffer.concat([namedSource, Buffer.from(' ')])), /LH20_NAMED_LENGTH/);
+  assert.throws(() => admitNamedLh20(Buffer.from(namedSource.toString().replace('lh18-browser-1', 'lh18-browser-2'))), /LH20_NAMED_SOURCE/);
+  assert.deepEqual(currentAstro, [...paths.filter(p=>p.endsWith('.astro')), namedLh20].sort());
+  const actual = currentAstro.filter(p => p !== namedLh20);
   assert.equal(actual.length, 248);
   assert.equal(sha(actual.join('\n')), 'a04df1b755ef33557e632d32891c8adc9ada75a147fd8335b0f5d12234b0c6f7');
   assert.deepEqual(paths.filter(p=>p.endsWith('.astro')), actual);
@@ -158,12 +230,13 @@ if (require.main === module) (async () => {
   const pointing = require('./genesis-30-20-segoal-inverse.cjs');
   const pointingPins = require('./genesis-30-37-patach-admission.json').paths;
   const shoorook = require('./genesis-32-18-shoorook-inverse.cjs');
-  let negativeControls = 0;
+  let negativeControls = 2, lhSuccessorPositives = 0;
   for (const relative of paths) {
     const currentBody = fs.readFileSync(path.join(root, relative));
     const beforeEbay = restoreEbayHeading(relative, currentBody);
-    let b = beforeLh18Template(relative, beforeEbay);
-    const lh18 = b !== beforeEbay;
+    const beforeLhVolumes = restoreLhVolumes(relative, beforeEbay);
+    let b = beforeLh18Template(relative, beforeLhVolumes);
+    const lh18 = b !== beforeLhVolumes;
     if (pointingPins[relative]) {
       const current = restoreShimosReader(relative, b);
       assert.equal(sha(current), shoorook.paths[relative].after, 'SHOOROOK_REQUIRED_CURRENT:' + relative);
@@ -197,6 +270,36 @@ if (require.main === module) (async () => {
     }
     assert.equal(restore('unselected/source',b), b); negativeControls++;
     assert.deepEqual(requireCurrent(relative,b), old, 'FRESH_QUERY_POSITIVE');
+    if (relative === lhReaderPath) {
+      // Physical checkout must be a reviewed deployment tip, not a historical fixture.
+      assert(lhReaderSuccessors.slice(0, 2).some(row => row[2] === sha(currentBody)), 'LH_READER_REQUIRED_CURRENT_TIP');
+      assert.deepEqual(currentBody, execFileSync('git', ['show', 'HEAD:' + relative], {cwd:root}), 'LH_READER_REQUIRED_HEAD_BYTES');
+      const [firstLh20Commit] = lhReaderSuccessors.at(-1);
+      const historicalLh18 = execFileSync('git', ['show', firstLh20Commit + '^:' + relative], {cwd:root});
+      assert.deepEqual(beforeLhVolumes, historicalLh18, 'LH_READER_INDEPENDENT_GIT_INVERSE');
+      // Use real stage bytes; the private volume-10 commit need not be a Git
+      // ancestor when testing just the verifier on the already-published LH20 source.
+      const stageBytes = [currentBody, ...lhReaderSuccessors.slice(1).map(([commit]) =>
+        execFileSync('git', ['show', commit + ':' + relative], {cwd:root}))];
+      for (const successor of new Map(stageBytes.map(bytes => [sha(bytes), bytes])).values()) {
+        assert.deepEqual(restoreLhVolumes(relative, successor), historicalLh18, 'LH_READER_STAGE_INVERSE');
+        const mid = Buffer.from(successor);
+        mid[Math.floor(mid.length / 2)] ^= 1;
+        const line = successor.toString('utf8').split('\n').find(line => line.startsWith('let volume20 ='));
+        assert.equal(line, 'let volume20 = null;');
+        for (const modified of [mid, Buffer.concat([successor, Buffer.from(' ')]),
+          Buffer.from(successor.toString('utf8').replace(line + '\n', '')),
+          Buffer.from(successor.toString('utf8').replace(line, () => line + '\n' + line))]) {
+          assert.equal(restore(relative, modified), modified, 'LH_READER_UNADMITTED_BYTES');
+          assert.throws(() => requireCurrent(relative, modified), /XREF_QUERY_REQUIRED_CURRENT:/);
+          negativeControls++;
+        }
+        assert.equal(restore('unselected/source', successor), successor, 'LH_READER_WRONG_OWNER');
+        negativeControls++;
+        assert.deepEqual(requireCurrent(relative, successor), old, 'LH_READER_FRESH_POSITIVE');
+        lhSuccessorPositives++;
+      }
+    }
     if (relative === ebayReaderPath) {
       assert.notEqual(beforeEbay, currentBody, 'EBAY_CURRENT_HEADER_REQUIRED');
       assert.deepEqual(requireCurrent(relative, currentBody), old, 'EBAY_CURRENT_HEADER_POSITIVE');
@@ -233,5 +336,5 @@ if (require.main === module) (async () => {
     assert.equal(await get(delta.url),candidate.toString());assert.equal(network.length,1,'FRESH_QUERY_REUSED');
     workerResults.push({worker,warmedKeys:warmed.length,newNetworkRequests:network.length});
   }
-  console.log(JSON.stringify({gate:'XREF_QUERY_ONLY_CONSERVATION',paths:paths.length,astro:actual.length,staticHTML:2,producers:8,negativeControls,freshPositives:paths.length,runtimeSHA256:sha(candidate),workerResults}));
+  console.log(JSON.stringify({gate:'XREF_QUERY_ONLY_CONSERVATION',paths:paths.length,astro:actual.length,structuredAstro:currentAstro.length-actual.length,staticHTML:2,producers:8,negativeControls,freshPositives:paths.length,lhSuccessorPositives,runtimeSHA256:sha(candidate),workerResults}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
