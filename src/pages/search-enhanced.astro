@@ -4,6 +4,7 @@ import EnhancedSearch from '../components/EnhancedSearch.astro';
 import fs from 'node:fs';
 import path from 'node:path';
 import lh20SearchData from '../data/lh20-search-binding.json';
+import { lh10ProjectionSHA256 } from '../lib/lh10-edition.js';
 const lh20SearchBinding: { schema?: string; projectionSHA256?: string; routes?: Record<string, unknown> } = lh20SearchData;
 // Reuse approved catalog titles verbatim; never display internal book slugs.
 const searchBookLabels = Object.fromEntries(
@@ -102,6 +103,7 @@ const lh20SearchJSON = JSON.stringify({
 
   <script type="application/json" id="search-book-labels" set:html={searchBookLabelsJSON} />
   <script type="application/json" id="lh20-search-binding" set:html={lh20SearchJSON} />
+  <script type="application/json" id="lh10-search-pin" set:html={JSON.stringify(lh10ProjectionSHA256)} />
   <script>
     import { displayBookLabel } from '../lib/search-book-labels.mjs';
     import { qualifiedSearchAnchor, qualifiedSearchLocation } from '../lib/qualified-search-arrival.mjs';
@@ -127,6 +129,7 @@ const lh20SearchJSON = JSON.stringify({
     document.addEventListener('DOMContentLoaded', function() {
       const bookLabels = JSON.parse(document.getElementById('search-book-labels')?.textContent || '{}');
       const lh20Search = JSON.parse(document.getElementById('lh20-search-binding')?.textContent || '{}');
+      const lh10Pin = JSON.parse(document.getElementById('lh10-search-pin')?.textContent || 'null');
       // Preserve the original dates widget/listeners, but keep it in normal
       // document flow so it cannot cover search counts, snippets or controls.
       const dates = document.getElementById('search-dates') as HTMLDetailsElement;
@@ -325,6 +328,30 @@ const lh20SearchJSON = JSON.stringify({
         return Number(String(path || '').match(/^\/reader\/likutay-halachos\/3\/(6[6-9]|7[0-9]|8[01])\/?$/)?.[1] || 0);
       }
 
+      function lh10RouteNumber(path) {
+        return Number(String(path || '').match(/^\/reader\/likutay-halachos\/2\/(38|39|4[0-4])\/?$/)?.[1] || 0);
+      }
+
+      function admissibleLh10Doc(id, item, doc, number) {
+        if (!lh10Pin || item.v10 !== lh10Pin || doc.v10 !== lh10Pin || id !== doc.id || item.p !== doc.p ||
+            item.t !== doc.t || item.h !== doc.h || item.c !== 'likutay-halachos' || doc.c !== item.c ||
+            typeof doc.he !== 'string' || typeof doc.en !== 'string' || !Array.isArray(doc.m)) return false;
+        const limits = [100,102,111,116,134,150,174,304];
+        const first = limits[number - 38], last = limits[number - 37];
+        if (doc.m.length !== last - first) return false;
+        let he = 0, en = 0;
+        return doc.m.every((row, i) => {
+          const ref = first + i;
+          if (!Array.isArray(row) || row.length !== 6 || row[0] !== `v10-ref-${ref}` || row[1] !== ref ||
+              row[2] !== he || row[4] !== en || !Number.isInteger(row[3]) || !Number.isInteger(row[5]) ||
+              row[3] <= he || row[5] <= en) return false;
+          he = row[3] + 1;
+          en = row[5] + 1;
+          return ref === last - 1 ? he - 1 === doc.he.length && en - 1 === doc.en.length
+            : doc.he[he - 1] === ' ' && doc.en[en - 1] === ' ';
+        });
+      }
+
       function lh20Route(path) {
         const key = String(path || '').replace(/\/+$/, '');
         return lh20Search.routes && Object.hasOwn(lh20Search.routes, key) ? lh20Search.routes[key] : null;
@@ -348,6 +375,9 @@ const lh20SearchJSON = JSON.stringify({
 
       function admissibleSearchDoc(id, doc) {
         const item = readerMeta?.items?.[id];
+        const v10 = lh10RouteNumber(item?.p);
+        if (v10) return admissibleLh10Doc(id, item, doc, v10);
+        if (lh10RouteNumber(doc.p) || item?.v10 !== undefined || doc.v10 !== undefined) return false;
         const current = lh20Route(item?.p);
         if (current) return admissibleLh20Doc(id, item, doc, current);
         if (lh20Route(doc.p) || item?.v20 !== undefined || doc.v20 !== undefined) return false;
@@ -808,7 +838,8 @@ const lh20SearchJSON = JSON.stringify({
         const endColumn = useHebrew ? 3 : 5;
         const lh18 = lh18RouteNumber(doc.p);
         const lh20 = lh20Route(doc.p);
-        const row = (!(lh18 || lh20) || range.start < range.end)
+        const lh10 = lh10RouteNumber(doc.p);
+        const row = (!(lh10 || lh18 || lh20) || range.start < range.end)
           ? map.find(entry => entry[startColumn] <= range.start && entry[endColumn] >= range.end) || null
           : null;
         const segmentStart = row ? row[startColumn] : 0;
@@ -824,6 +855,7 @@ const lh20SearchJSON = JSON.stringify({
           location: lh18 === 81 ? (row ? `Earlier Reader text · Segment ${row[0]}` : 'Earlier Reader text')
             : lh18 ? (row?.[1] ? `Volume 18 · [${row[1]}]` : 'Volume 18')
             : lh20 ? (row?.[1] ? `Volume 20 · [${row[1]}]` : 'Volume 20')
+            : lh10 ? (row?.[1] ? `Volume 10 · [${row[1]}]` : 'Volume 10')
             : qualifiedSearchLocation(doc.p,row) || readerReference(doc.p, row?.[1] || row?.[0] || null)
         };
       }

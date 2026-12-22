@@ -1,0 +1,50 @@
+---
+import Lh10Inline from './Lh10Inline.astro';
+import { lh10Home } from '../lib/lh10-edition.js';
+import '../styles/lh18-reader.css';
+import '../styles/lh10-reader.css';
+const { chapter, navigationOnly = false } = Astro.props;
+---
+{navigationOnly ? <nav class="lh10-nav" aria-label="Volume 10 apparatus">
+  <a href={`${lh10Home}/`}>Volume 10 contents</a>
+  <a href={`${lh10Home}/reading-companion/`}>Reading companion</a>
+  <a href="#lh10-study-aids">Summary &amp; study aids</a>
+  {chapter.url.endsWith('/44') && <>
+    <a href="#lh10-evening-prayer">Evening Prayer</a>
+    <a href="#lh10-first-outline">First closing outline</a>
+    <a href="#lh10-second-outline">Second closing outline</a>
+  </>}
+</nav> : <>
+  {chapter.segments.map(row => {
+    const numbered = row.sourceReference !== null;
+    const structure = ['unit_heading','embedded_subheading'].includes(row.sourceRole);
+    const author = row.sourceQualifications.filter(note => note.kind === 'author');
+    const TextTag = row.sourceRole === 'unit_heading' ? 'h2' : structure ? 'h3' : 'div';
+    return <div id={`seg-${row.index}`} data-lh-index={row.index} data-source-owner={row.sourceOwner} data-source-role={row.sourceRole}
+      class:list={['lh18-row', 'lh10-row', numbered && 'lh18-numbered reader-segment-pair', structure && 'lh18-structure']}>
+      <span class="lh18-anchor" id={row.canonicalAnchor}></span>
+      {numbered && <div class="lh18-actions lh-passage-actions">
+        <button type="button" data-lh-copy={row.index}>Copy passage with notes</button>
+        <button type="button" data-lh-save={row.index}>Save passage with notes</button>
+      </div>}
+      {['he','en'].map(lang => <div class:list={['lh18-side','reader-segment',`segment-${lang}`]}
+        data-index={row.index} lang={lang} dir={lang === 'he' ? 'rtl' : 'ltr'}>
+        {numbered && <span class="segment-number lh-published-reference">[{row.sourceReference}]</span>}
+        <TextTag data-lh18-block data-lh18-role={numbered ? 'numbered_source_paragraph' : row.sourceRole}>
+          {row.parts[lang].map((part,i) => <>{i > 0 && '\n'}<span class:list={['lh10-source-line', part.item && 'lh10-source-item']} data-lh10-source-line={part.p}><Lh10Inline {...part} citations={author} /></span></>)}
+        </TextTag>
+        {lang === 'en' && row.sourceQualifications.length > 0 && <aside class="lh-translator-notes" aria-label="Notes and source citations">
+          <strong>Notes and source citations</strong>
+          {row.sourceQualifications.map(note => <p id={note.id} data-lh10-note={note.kind} dir="auto"><Lh10Inline text={note.text} anchors={note.anchors} links={note.links} />{note.at && <> <a href={`#lh10-spot-${note.at}`}>Back to cited words</a></>}</p>)}
+        </aside>}
+      </div>)}
+    </div>;
+  })}
+  <details class="lh-editorial lh18-aid" id="lh10-study-aids" lang="en" dir="ltr">
+    <summary>Summary &amp; study aids — {chapter.title.split('\n')[0]}</summary>
+    {chapter.aid.map(row => row.images.length ? row.images.map(image => <figure class="lh18-diagram" id={`lh10-diagram-${row.p}`}>
+      <a href={image.url} aria-label={`Open full-size diagram: ${image.title}`}><img src={image.url} alt={image.title} loading="lazy" decoding="async" /></a>
+      <figcaption>{image.title}</figcaption>
+    </figure>) : row.text && (/Heading|Title|Subhead/.test(row.style) ? <h3>{row.text}</h3> : <p>{row.text}</p>))}
+  </details>
+</>}

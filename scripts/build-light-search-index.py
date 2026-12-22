@@ -24,6 +24,7 @@ from qualified_yereach_haeitanim_exports import is_source as is_yereach_source, 
 from qualified_aitzoas362_exports import (is_archive as is_aitzoas_archive, is_source as is_aitzoas_source, load_edition as load_aitzoas_edition, checked_section as aitzoas_checked_section, search_text as aitzoas_search_text)
 from lh18_search import ROUTES as LH18_ROUTES, load_documents as load_lh18_documents, source_path as lh18_source_path, wanted as lh18_wanted
 from lh20_search import load_documents as load_lh20_documents
+from lh10_edition import search_documents as load_lh10_documents
 
 READER_DIR = Path('public/reader')
 OUT_DIR = Path('public/data')
@@ -193,6 +194,8 @@ if lh18_wanted(Path('.'), (r.route for r in routed_sources)):
         raise ValueError('Volume 18 search route inventory or canonical storage path mismatch')
     lh18_docs = load_lh18_documents(Path('.'))
 lh20_docs = load_lh20_documents(Path('.'), routed_sources)
+lh10_docs = load_lh10_documents(Path('.'), routed_sources)
+publication_docs = {**lh10_docs, **lh18_docs, **lh20_docs}
 for routed in routed_sources:
     fpath = routed.source
     url = routed.route
@@ -200,8 +203,8 @@ for routed in routed_sources:
     parts = rel.parts
     book = parts[0] if parts else fpath.parent.name
 
-    if url in lh18_docs or url in lh20_docs:
-        doc = (lh20_docs if url in lh20_docs else lh18_docs)[url]
+    if url in publication_docs:
+        doc = publication_docs[url]
         he_index.append(doc.light_document('he'))
         en_index.append(doc.light_document('en'))
         total_he_bytes += len(doc.he)

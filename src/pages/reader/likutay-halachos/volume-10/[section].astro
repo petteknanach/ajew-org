@@ -1,0 +1,48 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import Lh10Inline from '../../../../components/Lh10Inline.astro';
+import { lh10Home, lh10ReferenceUrl, loadLh10 } from '../../../../lib/lh10-edition.js';
+import '../../../../styles/lh10-reader.css';
+export function getStaticPaths() {
+  const { ancillary } = loadLh10();
+  return [...Object.keys(ancillary), 'front-matter', 'reading-companion'].map(section => ({params:{section}}));
+}
+const { section } = Astro.params;
+const edition = loadLh10();
+const page = edition.ancillary[section];
+const title = page?.title ?? (section === 'front-matter' ? 'Front matter' : 'Reading companion and source notes');
+---
+<Layout title={`${title} — Likutay Halachos Volume 10`} description="Volume 10 edition apparatus, separate from the original teachings.">
+  <main class="lh10-apparatus" data-lh10-apparatus={section}>
+    <nav class="lh10-nav" aria-label="Volume 10"><a href={`${lh10Home}/`}>Volume 10 contents</a></nav>
+    <h1>{title}</h1>
+    {section === 'front-matter' ? ['he','en'].map(lang => <section lang={lang} dir={lang === 'he' ? 'rtl' : 'ltr'}>
+      <h2>{lang === 'he' ? 'עברית' : 'English'}</h2>
+      {edition.front[lang].map(row => <p>{row.text}</p>)}
+    </section>) : section === 'reading-companion' ? <>
+      <p class="lh10-measure">These notes are separate from the original teachings. {edition.companion.introduction}</p>
+      <section aria-label="Author citations">
+        <h2>Author citations at the cited wording</h2>
+        <ul>
+          {Object.values(edition.routes).flatMap(chapter => chapter.segments.flatMap(row => row.sourceQualifications.filter(note => note.kind === 'author').map(note =>
+            <li><a href={`${chapter.url}/#lh10-spot-${note.at}`}>[{row.sourceReference}] {note.text.split(' — ')[0]}</a></li>))) }
+        </ul>
+      </section>
+      {edition.companion.entries.map(entry => <article>
+        <h2>{entry.heading}</h2>
+        <p>{entry.text}</p>
+        <nav class="lh10-nav" aria-label="Passage links">{entry.references.map(ref => <a href={lh10ReferenceUrl(ref)}>[{ref}]</a>)}</nav>
+      </article>)}
+    </> : <section lang="en" dir="ltr" aria-label={title}>
+      {section === 'index-of-source-references' && <ul>{Object.entries(edition.ancillary).slice(1,8).map(([slug,item]) => <li><a href={`${lh10Home}/${slug}/`}>{item.title}</a></li>)}</ul>}
+      {page?.rows.map((row, i) => {
+        const Tag = i > 0 && /Heading|Subhead/.test(row.style) ? 'h2' : 'p';
+        return <>
+          {(row.text || row.anchors.length) && <Tag class:list={[row.style.includes('IndexEntry') && 'lh10-index-entry', row.style.includes('IndexGroup') && 'lh10-index-group']}
+            id={`lh10-print-${row.p}`}><Lh10Inline {...{...row, text:i === 0 && row.text === title ? '' : row.text}} /></Tag>}
+          {row.images.map(image => <figure><a href={image.url}><img src={image.url} alt={image.title} loading="lazy" decoding="async" /></a></figure>)}
+        </>;
+      })}
+    </section>}
+  </main>
+</Layout>

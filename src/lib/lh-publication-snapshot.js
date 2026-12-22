@@ -94,7 +94,9 @@ export function editionAwareSnapshot(data, index, pathname) {
     sourceHebrewSHA256: selected.length === 1 ? selected[0].heSHA256 : '',
     sourceQualification: selected.every(publication => publication.volume === 18 || publication.volume === 20)
       ? 'Full source bodies, published markers and ordered footnotes retained separately.'
-      : 'Full source bodies, ordered qualifications and nonexclusive English reference spans retained separately.',
+      : selected.every(publication => publication.volume === 10)
+        ? 'Bilingual source bodies and ordered translator notes and citations retained separately.'
+        : 'Full source bodies, ordered qualifications and nonexclusive English reference spans retained separately.',
     qualifiedFullBody: clone({ schema: 'lh-publication-selected-source-v1',
       publications: selected.map(publication => ({ ...publication, units: publication.units.map(unit => ({ unit: unit.unit, title: unit.title })) })),
       records: rows, qualificationOccurrences: occurrences }),

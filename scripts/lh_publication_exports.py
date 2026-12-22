@@ -7,7 +7,10 @@ from pathlib import Path
 def write_publication(out_dir, data, book, part, torah, source_url):
     publication = data["sourcePublication"]
     assert publication["schema"] == "lh-authenticated-publication-v1"
-    assert book == "likutay-halachos" and str(part) == "1"
+    volume10 = (str(part) == '2' and str(torah) in {'38','39','40','41','42','43','44'}
+                and publication.get('volume') == 10 and publication.get('edition') == 'lh-volume-10-published-bilingual')
+    if book != 'likutay-halachos' or not (str(part) == '1' or volume10):
+        raise ValueError('Unsupported LH publication route')
     multi = data.get("readerTransportVersion") == 2
     if not multi and (data.get("sourcePublications") or
                       publication.get("volume", 5) != 5 or
@@ -29,6 +32,8 @@ def write_publication(out_dir, data, book, part, torah, source_url):
     credit = "Current matched Volume 5 source edition; unchanged Reader material is identified separately. Translator notes and learning aids are editorial layers, not original teaching paragraphs."
     if multi:
         credit = "Supplied source editions: " + "; ".join(f"Likutay Halachos, Volume {pub['volume']}" for pub in publications) + ". Additional supplied English paragraphs retain their nonexclusive reference spans and qualifications; no Hebrew counterpart is manufactured. Source qualifications and editorial learning aids remain separate from original teaching. Earlier personal annotations were not migrated."
+    if volume10:
+        credit = 'Matched source edition: Likutay Halachos, Volume 10. Bracketed references are not traditional item numbers. Notes and study aids are separate from the original teaching.'
     txt = [title, hebrew_title, "Source: https://ajew.org" + canonical, credit, ""]
     md = ["# " + title, hebrew_title, "Source: https://ajew.org" + canonical, credit, ""]
     rows = []

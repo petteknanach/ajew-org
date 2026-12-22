@@ -1,0 +1,14 @@
+.lh10-nav{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;margin:1rem 0}
+.lh10-nav a,.lh10-apparatus a{overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:.14em}
+.lh10-row .lh10-source-line{display:inline}
+.lh10-row .lh10-source-item{font-weight:bold}
+.lh10-row aside{margin-block:1rem;white-space:pre-wrap}
+.lh10-row .segment-number{float:none;margin-inline-end:.5em}
+.lh10-apparatus{max-width:66rem;margin:1.5rem auto;padding:0 1rem 4rem;line-height:1.7}
+.lh10-apparatus :is(h1,h2,h3,p,article){white-space:pre-wrap;overflow-wrap:anywhere;scroll-margin-top:9rem}
+.lh10-apparatus article,.lh10-apparatus .lh10-measure{max-width:78ch}
+.lh10-apparatus p{margin:.6em 0}
+.lh10-apparatus img{display:block;max-width:100%;height:auto}
+.lh10-apparatus .lh10-index-entry{padding-inline-start:1.5em}
+.lh10-apparatus .lh10-index-group{font-weight:700}
+.lh10-apparatus :target,.lh10-spot:target{outline:1px solid currentColor;outline-offset:.18em}

@@ -1,0 +1,23 @@
+---
+interface Props {
+  text: string;
+  anchors?: [number, string, number][];
+  links?: [number, number, string][];
+  citations?: { at: string; id: string }[];
+}
+const { text, anchors = [], links = [], citations = [] } = Astro.props;
+const points = Array.from(text);
+const at = new Map<number, string[]>();
+for (const [offset, id] of anchors) at.set(offset, [...(at.get(offset) ?? []), id]);
+const cuts = [...new Set([0, points.length, ...at.keys(), ...links.flatMap(([a,b]) => [a,b])])].sort((a,b) => a-b);
+const intervals = cuts.map((start,i) => ({ anchors: at.get(start) ?? [],
+  text: i+1 < cuts.length ? points.slice(start,cuts[i+1]).join('') : '',
+  href: links.find(([a,b]) => a <= start && start < b)?.[2] }));
+const noteByAnchor = new Map(citations.map(note => [`lh10-spot-${note.at}`, note.id]));
+---
+{intervals.map(part => <>{part.anchors.map(id => <><span class="lh10-spot" id={id}></span>{noteByAnchor.has(id) && <a class="lh10-note-cue" href={`#${noteByAnchor.get(id)}`} aria-label="Author’s source citation" title="Author’s source citation"></a>}</>)}{part.href ? <a href={part.href}>{part.text}</a> : part.text}</>)}
+<style>
+  .lh10-note-cue::after{content:'†';font-size:.72em;vertical-align:super;margin-inline:.15em}
+  .lh10-note-cue{color:inherit}
+  .lh10-spot{scroll-margin-top:9rem}
+</style>

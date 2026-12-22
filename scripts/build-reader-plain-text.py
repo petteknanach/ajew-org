@@ -551,6 +551,9 @@ def main() -> None:
         lh20_bindings, lh20_aliases = lh20.preflight(ROOT, producer)
     lh20_source_paths = {path.as_posix() for path in lh20_bindings}
     # END Volume 20 plain export integration
+    lh10 = _load_sibling('lh10_edition')
+    lh10_bindings = {lh10.ROUTES[url].relative_to(Path('public/reader')): (chapter,pins)
+                     for url,(chapter,pins) in lh10.qualified(ROOT).items()} if (ROOT / lh10.PROJECTION).exists() else {}
     if OUT_DIR.exists():
         shutil.rmtree(OUT_DIR)
     OUT_DIR.mkdir(parents=True)
@@ -558,9 +561,21 @@ def main() -> None:
     entries: list[dict[str, Any]] = []
     output_owners: dict = {}
     entry_sources: dict = {}
+    lh10_entries = []
     aitzoas_edition = None
     for path in sorted(READER_DIR.rglob("*.json")):
         rel = path.relative_to(READER_DIR)
+        if rel in lh10_bindings:
+            chapter,pins = lh10_bindings[rel]
+            torah = chapter['url'].rsplit('/',1)[-1]
+            source = register_output_owner(path, lh10.BOOK, lh10.PART, torah, output_owners)
+            entry = write_teaching(path, lh10.plain_data(chapter,pins), lh10.BOOK, lh10.PART, torah)
+            if entry is None:
+                raise ValueError(f'Missing Volume 10 plain export: {torah}')
+            lh10_entries.append((torah, chapter['url'], entry))
+            entry_sources[id(entry)] = source
+            entries.append(entry)
+            continue
         # BEGIN Volume 20 plain section writer
         if rel in lh20_aliases:
             continue
@@ -670,6 +685,11 @@ def main() -> None:
     held_catalog_sources = _navigation.reconcile_catalog_sources(OUT_DIR, entries)
     if held_catalog_sources:
         print("Held overwritten human exports: " + json.dumps(held_catalog_sources, ensure_ascii=False), file=sys.stderr)
+    for torah, expected_url, entry in lh10_entries:
+        if entry.get('sourceUrl') != expected_url:
+            raise ValueError(f'Volume 10 plain export lost its canonical owner: {expected_url}')
+        # Hash the published bytes after the shared HTML link hardener runs.
+        lh10.label_plain_export(OUT_DIR, torah, entry)
     (OUT_DIR / "index.json").write_text(json.dumps({"generatedFor": "ajew.org", "total": len(entries), "entries": entries}, ensure_ascii=False, indent=2), encoding="utf-8")
     by_book: dict[str, list[dict[str, Any]]] = {}
     for e in entries:

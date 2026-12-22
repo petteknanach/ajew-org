@@ -156,11 +156,13 @@ def load_gzip(name: str) -> list[dict]:
 
 
 def audit(output: Path) -> dict:
+    from lh10_edition import PROJECTION as LH10_PROJECTION, search_documents as load_lh10_documents
     canonical = {}
     source_for_route = {}
     routed_sources = canonical_sources()
     lh18 = load_lh18_documents(ROOT) if lh18_wanted(ROOT, (r.route for r in routed_sources)) else {}
     lh20 = load_lh20_documents(ROOT, routed_sources)
+    lh10 = load_lh10_documents(ROOT, routed_sources)
     for routed in routed_sources:
         source = routed.source.relative_to(ROOT)
         if routed.route in lh18:
@@ -172,6 +174,9 @@ def audit(output: Path) -> dict:
         elif routed.route in lh20:
             data = {"segments": lh20[routed.route].segments}
             source = LH20_PROJECTION
+        elif routed.route in lh10:
+            data = {"segments": lh10[routed.route].segments}
+            source = LH10_PROJECTION
         else:
             data = json.loads(routed.source.read_text(encoding="utf-8"))
         he, en = canonical_text(data, routed.source)

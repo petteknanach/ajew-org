@@ -238,7 +238,7 @@ const hasYouTubeReader = Boolean(readerPlainMatch) || /^\/reader\/chayey-moharan
       <details class="ai-reader-access" data-lh18-plain-access={readerPlainEdition && readerPlainEdition.volume !== 20 ? '' : undefined} data-lh20-plain-access={readerPlainEdition?.volume === 20 ? '' : undefined} style="padding:12px 16px;background:#fff8dc;border-bottom:1px solid #d6b85a;text-align:center;font-size:15px;line-height:1.5;">
         {readerPlainEdition?.volume === 20
           ? <summary>Volume 20 text downloads &amp; AI access</summary>
-          : <summary>{readerPlainEdition ? 'Volume 18 text downloads & AI access' : 'Text downloads & AI access'}</summary>}
+          : <summary>{readerPlainEdition ? `Volume ${readerPlainEdition.volume ?? 18} text downloads & AI access` : 'Text downloads & AI access'}</summary>}
         <strong>AI / raw text access:</strong>{' '}
         <a href={readerPlainSection.html}>plain section HTML</a>{' · '}
         <a href={readerPlainSection.txt}>section TXT</a>{' · '}

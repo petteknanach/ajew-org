@@ -114,14 +114,14 @@ export function createReaderPlainAvailability({ publicDir = defaultPublicDir, si
       throw error;
     }
     const target = entry?.target;
-    // An older Reader caller must not advertise reviewed Volume 20 bodies.
-    if (entry?.row.editionVolume === 20 && edition?.volume !== 20) return unavailable;
+    // An older Reader caller must not advertise these reviewed edition bodies.
+    if ([10,20].includes(entry?.row.editionVolume) && edition?.volume !== entry.row.editionVolume) return unavailable;
     if (!target || !formats.every(name => regularFile(target + name, !edition))) return unavailable;
     if (edition) {
       const { row, multiple } = entry;
       if (multiple || row.editionProjectionSHA256 !== edition.projectionSHA256 || row.segments !== edition.segments ||
           target !== edition.sectionPath) return unavailable;
-      if (edition.volume === 20 && (row.editionVolume !== 20 ||
+      if ([10,20].includes(edition.volume) && (row.editionVolume !== edition.volume ||
           source.replace(/\/$/, '') !== edition.sourcePath || row.sourceUrl !== edition.sourcePath)) return unavailable;
       try {
         if (!formats.every(name => {
