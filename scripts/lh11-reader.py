@@ -19,6 +19,8 @@ HOME = '/reader/likutay-halachos'
 EDITION = 'lh-volume-11-published-bilingual'
 PINS = dict(en='a3130552b97cc463d3b3429dce7a906df0565dff37126850ef6d490e98dac92b',
             he='e8025d055f78f15f306ef1a5bf3daf51423f5b11546a882f98d665741783c953')
+# Read-only reproduction witness; the approved projection retains its edition pins.
+CURRENT_ENGLISH = '19c753d645772aa1e5c9b6b4560dfe1eb175dd38c07f598cb7df79784017dcb1'
 START = dict(en=(102,137,173,214,469,511,557), he=(70,79,92,105,326,342,358))
 AID = (110,150,186,444,486,529)
 REFS = [(100,105),(105,113),(113,119),(119,185),(187,194),(194,203)]
@@ -28,8 +30,9 @@ MARK = re.compile(r'^\u200e?\[(\d+)\]\u200e?\t')
 NOTICE = dict(en=(442,443), he=(324,325))
 
 
-def extract(path, lang):
-    check(sha(path.read_bytes()) == PINS[lang], f'Source pin mismatch: {path}')
+def extract(path, lang, *, current_english=False):
+    pin = CURRENT_ENGLISH if current_english and lang == 'en' else PINS[lang]
+    check(sha(path.read_bytes()) == pin, f'Source pin mismatch: {path}')
     with ZipFile(path) as z:
         check(z.testzip() is None, f'ZIP CRC failure: {path}')
         rels = {r.get('Id'):r.attrib for r in ET.fromstring(z.read('word/_rels/document.xml.rels'))}
@@ -120,25 +123,26 @@ def piece(row):
                 links=[[s-a,e-a,target] for s,e,target in row['links']],item=row.get('item',False))
 
 
-def index_folio(slug, row):
-    """One publication-only correction; leave the pinned Word cache untouched."""
+def index_folio(slug, row, *, current_english=False):
+    """Check the known Word folio preimage and emit the printed folio."""
     if row['p'] != 848:
         return row
     # English Minuchos 29b: Word saved PAGEREF cache 46, but verified live
     # PAGEREF P135G11T0267 and final PDF physical p. 133 give printed folio 45.
+    saved_page = '45' if current_english else '46'
     cached = ('Minuchos 29b — [Divine response to Moshe about Rabbi Akiva] '
-              '“be silent — thus it arose in thought.”\n\t[132]\xa0\xa0·\xa0\xa0page\xa046')
+              '“be silent — thus it arose in thought.”\n\t[132]\xa0\xa0·\xa0\xa0page\xa0' + saved_page)
     check(slug == 'index-of-talmud-references' and row['text'] == cached
           and row['style'] == 'EnglishInteriorIndexEntry' and not row['bookmarks']
           and row['links'] == [[0,len(cached),'#lh11-spot-P135G11T0267']],
           'Unadmitted Minuchos 29b PAGEREF correction preimage')
-    return dict(row,text=cached[:-1]+'5')
+    return dict(row,text=cached[:-2]+'45')
 
 
-def compile_volume(sources):
+def compile_volume(sources, *, current_english=False):
     rows, media = {}, {}
     for lang,path in sources.items():
-        rows[lang], assets = extract(path,lang)
+        rows[lang], assets = extract(path,lang,current_english=current_english)
         media.update(assets)
     routes, ancillary, front = {}, {}, {}
     for unit, (slug, route) in enumerate(zip(UNITS,ROUTES,strict=True)):
@@ -200,7 +204,8 @@ def compile_volume(sources):
             check(slug not in ancillary, f'Duplicate index slug {slug}')
             ancillary[slug] = dict(title=row['text'], rows=[])
         if row['text'].strip():
-            ancillary[slug]['rows'].append(dict(**piece(index_folio(slug,row)),style=row['style']))
+            folio = index_folio(slug,row,current_english=current_english)
+            ancillary[slug]['rows'].append(dict(**piece(folio),style=row['style']))
     for lang in ('en','he'):
         front[lang] = [piece(r) for r in rows[lang][:START[lang][0]] if r['text'].strip() and not r['style'].startswith(('TOC','ContentsTitle')) and r['p'] != (79 if lang == 'en' else 58)]
     destinations, placed = {}, []
@@ -234,9 +239,13 @@ def compile_volume(sources):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source',type=Path)
-    parser.add_argument('--write',action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--write',action='store_true')
+    mode.add_argument('--current-english',action='store_true',
+                      help='verify the approved projection from the current Word pair; never write')
     args = parser.parse_args()
-    data,media = compile_volume({key:args.source/f'LH 11 - {language}.docx' for key,language in [('en','English'),('he','Hebrew')]})
+    sources = {key:args.source/f'LH 11 - {language}.docx' for key,language in [('en','English'),('he','Hebrew')]}
+    data,media = compile_volume(sources,current_english=args.current_english)
     raw = (json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n').encode()
     outputs = {ROOT/'src/data/lh11-reader.json':raw, **{ROOT/'public'/u.lstrip('/'):b for u,b in media.items()}}
     for path, content in outputs.items():
