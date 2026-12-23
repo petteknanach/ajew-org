@@ -1,0 +1,99 @@
+---
+import Layout from '../../../../../layouts/Layout.astro';
+import Rows from '../../../../../components/Lh23SourceRows.astro';
+import vol2 from '../../../../../data/lh23-v2.json';
+import vol3 from '../../../../../data/lh23-v3.json';
+
+export function getStaticPaths() {
+  return [vol2, vol3].flatMap(edition => edition.sections.map(section => ({
+    params: { volume: String(edition.volume), section: section.slug },
+    props: { edition, section },
+  })));
+}
+const { edition, section } = Astro.props;
+const root = '/reader/likutay-halachos';
+const base = `${root}/publication/${edition.volume}`;
+const link = (slug: string) => `${base}/${slug}/`;
+const i = edition.sections.findIndex(({slug}) => slug === section.slug);
+const prev = edition.sections[i-1];
+const next = edition.sections[i+1];
+const teaching = section.slug.match(/^halacha-\d+/)?.[0];
+const related = teaching ? edition.sections.filter(s => s.slug !== section.slug && (s.slug === teaching || s.slug.startsWith(`${teaching}-`))) : [];
+const title = `Likutay Halachos · Volume ${edition.volume} · ${section.title}`;
+const hasHe = section.groups.some(group => group.he.length);
+const hasEn = section.groups.some(group => group.en.length);
+const bilingual = hasHe && hasEn;
+const isAid = section.kind === 'summary' || section.kind === 'study-aid';
+const teachings = edition.sections.filter(s => s.kind === 'teaching');
+const appendices = edition.sections.filter(s => s.kind === 'appendix');
+---
+
+<Layout title={title} description={`Read ${section.title} in Volume ${edition.volume} of Likutay Halachos.`}>
+  <article class="lh23-edition" data-publication-volume={edition.volume}>
+    <nav class="edition-nav" aria-label="Reader navigation">
+      <a href={`${root}/1/`}>Orach Chaim A</a>
+      <a href={link('contents')}>Volume {edition.volume} contents</a>
+      <a href="/search/">Reader search</a>
+    </nav>
+    <p class="volume-label">Likutay Halachos · Volume {edition.volume} · {edition.title}</p>
+    <h1>{section.title}</h1>
+    {isAid && <p>From the translator; not part of the original teaching.</p>}
+    {section.reference && <p><a href={section.reference}>Read the teaching referred to here</a></p>}
+    {(section.reader || related.length > 0) && <nav class="edition-nav" aria-label="Teaching and study aids">
+      {section.reader && <a href={section.reader}>Open in the standard Reader</a>}
+      {related.map(s => <a href={link(s.slug)}>{s.kind === 'summary' ? 'Translator’s summary' : s.kind === 'study-aid' ? 'Study aid and diagrams' : 'Read this halacha'}</a>)}
+    </nav>}
+    {section.kind === 'front' && <div class="contents">
+      <h2>Read this volume</h2>
+      <ol>{teachings.map(s => <li>
+        <a href={link(s.slug)}>{s.title}</a>
+        {edition.sections.filter(a => a.slug.startsWith(`${s.slug}-`)).map(a => <> · <a href={link(a.slug)}>{a.kind === 'summary' ? 'Summary' : 'Study aid & diagrams'}</a></>)}
+      </li>)}</ol>
+      <h2>Appendices</h2>
+      <ul>{appendices.map(s => <li><a href={link(s.slug)}>{s.title}</a></li>)}</ul>
+      <a href={`${root}/publication/${edition.volume === 2 ? 3 : 2}/contents/`}>Volume {edition.volume === 2 ? 3 : 2}</a>
+      <h2>From the publication: front matter and contents</h2>
+    </div>}
+    {bilingual && <fieldset class="language">
+      <legend>Reading language</legend>
+      <label><input type="radio" name="lh23-language" value="both" checked /> Both</label>
+      <label><input type="radio" name="lh23-language" value="he" /> Hebrew</label>
+      <label><input type="radio" name="lh23-language" value="en" /> English</label>
+    </fieldset>}
+    <div class="source-content">
+      {section.groups.map(group => <div class:list={['source-group', { double: group.he.length && group.en.length }]}
+        id={group.ref ? `p-${group.ref}` : undefined} data-paragraph-reference={group.ref}>
+        {group.he.length > 0 && <Rows rows={group.he} lang="he" notes={edition.notes} />}
+        {group.en.length > 0 && <Rows rows={group.en} lang="en" notes={edition.notes} />}
+      </div>)}
+    </div>
+    <nav class="edition-nav page-turn" aria-label="Volume reading order">
+      {prev && <a rel="prev" href={link(prev.slug)}>← {prev.title}</a>}
+      <a href={link('contents')}>Volume contents</a>
+      {next && <a rel="next" href={link(next.slug)}>{next.title} →</a>}
+    </nav>
+  </article>
+</Layout>
+
+<style>
+  .lh23-edition { max-width: 76rem; margin: auto; padding: 1.5rem clamp(.75rem, 3vw, 2rem) 5rem; line-height: 1.55; }
+  .volume-label { font-size: .9em; margin: 1.3rem 0 .2rem; }
+  h1 { font-size: clamp(1.45rem, 3vw, 2.15rem); line-height: 1.2; margin: 0 0 1rem; }
+  .contents { margin: 1.5rem 0; }
+  .edition-nav { display: flex; flex-wrap: wrap; gap: .45rem 1rem; }
+  .edition-nav a { display: inline-flex; align-items: center; min-height: 2.25rem; }
+  .source-group { display: grid; gap: 1rem; scroll-margin-top: 6rem; }
+  .source-group.double { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .source-group[data-paragraph-reference] { border-top: 1px solid var(--border-color, #8885); padding-block: .45rem; }
+  .source-group:target { outline: 2px solid var(--accent-color, #4978a0); outline-offset: 2px; }
+  .source-group:not(.double) { max-width: 55rem; }
+  .language { padding: .3em .75em; margin: 1rem 0; display: flex; flex-wrap: wrap; gap: .3em 1em; }
+  .language label { display: inline-flex; align-items: center; gap: .35em; min-height: 2rem; }
+  .lh23-edition:has(input[value="he"]:checked) :global([data-language="en"]),
+  .lh23-edition:has(input[value="en"]:checked) :global([data-language="he"]) { display: none; }
+  .lh23-edition:has(input:not([value="both"]):checked) .source-group.double { grid-template-columns: minmax(0, 1fr); }
+  .page-turn { margin-top: 1.5rem; }
+  @media(max-width: 700px) {
+    .source-group.double { grid-template-columns: minmax(0,1fr); gap: 0; }
+  }
+</style>

@@ -42,6 +42,10 @@ const totalSections = entries.length;
     items={entries}
     hrefBase={`/reader/likutay-halachos/${partNum}/`}
   >
+    {partNum === 1 && <div slot="part-navigation" class="lh20-feature">
+      <p><a href="/reader/likutay-halachos/publication/2/contents/">Volume 2 · Laws of Tefillin — full edition, notes and study aids →</a></p>
+      <p><a href="/reader/likutay-halachos/publication/3/contents/">Volume 3 · Laws of the Morning Blessings — full edition and study aids →</a></p>
+    </div>}
     {partNum === 4 && <p slot="part-navigation" class="lh20-feature"><a href={`${lh20Home}/`}>Volume 20 — corrected bilingual teachings, notes, and study aids →</a></p>}
     {partNum === 2 && <div slot="part-navigation" class="lh20-feature"><p><a href={`${lh10Home}/`}>Volume 10 — Afternoon Prayer 1–7, bilingual text, notes, and study aids →</a></p><p><a href={`${lh11Home}/`}>Volume 11 — Evening Prayer 1–4 and Bedtime Shima 1–2, with notes, indexes, and study aids →</a></p></div>}
   </ReaderDirectory>

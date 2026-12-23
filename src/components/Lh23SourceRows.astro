@@ -1,0 +1,56 @@
+---
+interface Mark { start: number; end: number; note?: number; href?: string }
+interface Figure { src: string; width: number; height: number; caption: string }
+interface Row { p: number; text: string; style?: string; marker?: string; marks?: Mark[]; figures?: Figure[] }
+interface Props { rows: Row[]; lang: 'en' | 'he'; notes: Record<string, Row[]> }
+const { rows, lang, notes } = Astro.props;
+const major = /^(?:Heading[12]|KDPHalachaTitle|KDPSummaryHeading|KDPTopicHeading|LHMajorEmbeddedLawDisplay|LHMainHalachaTitle|TOCHeading|LHTOCHeadingHebrew)$/;
+const minor = /^(?:Heading3|KDPSimanHeading|KDPHebrewSiman|KDPSummarySubheading|LHSimanHebrew|LHStudySubheading|LHDiagramHeading)$/;
+function parts(row: Row) {
+  // OOXML offsets are Unicode code points, not JS UTF-16 units.
+  const chars = Array.from(row.text);
+  let cursor = 0;
+  const out: { text: string; note?: number; href?: string }[] = [];
+  for (const mark of row.marks ?? []) {
+    out.push({ text: chars.slice(cursor, mark.start).join('') });
+    out.push({ text: chars.slice(mark.start, mark.end).join(''), href: mark.href, note: mark.note });
+    cursor = mark.end;
+  }
+  out.push({ text: chars.slice(cursor).join('') });
+  return out;
+}
+---
+<div class="lh23-column" data-language={lang} lang={lang} dir={lang === 'he' ? 'rtl' : 'ltr'}>
+  {rows.map(row => {
+    const Element = major.test(row.style ?? '') ? 'h2' : minor.test(row.style ?? '') || /^אות\s+\S+$/.test(row.text) ? 'h3' : 'p';
+    const attached = row.marks?.flatMap(mark => mark.note ? [mark.note] : []) ?? [];
+    return <div class="lh23-row" id={`${lang}-${row.p}`}>
+      {row.text.trim() && <Element class:list={['source-text', { listed: row.marker }]}>
+        {row.marker && <span class="list-marker" aria-hidden="true">{row.marker}</span>}<span data-source-text="">{parts(row).map(part => part.note
+          ? <sup><a id={`fnref-${part.note}`} href={`#fn-${part.note}`} role="doc-noteref" aria-label={`Footnote ${part.note}`} data-note-call="">{part.note}</a></sup>
+          : part.href ? <a href={part.href}>{part.text}</a> : part.text)}</span>
+      </Element>}
+      {row.figures?.map(figure => <figure><a href={figure.src} aria-label={`Open full-size ${figure.caption}`}>
+        <img src={figure.src} alt={figure.caption} width={figure.width} height={figure.height} loading="lazy" decoding="async" />
+      </a></figure>)}
+      {attached.map(note => <aside class="source-note" id={`fn-${note}`} role="doc-footnote">
+        <b>Footnote {note}</b>
+        {notes[String(note)].map(paragraph => <p data-note-text="">{paragraph.text}</p>)}
+        <a href={`#fnref-${note}`} role="doc-backlink">Back to reference</a>
+      </aside>)}
+    </div>;
+  })}
+</div>
+<style>
+  .lh23-row, .source-note { scroll-margin-top: 6rem }
+  .source-text, .source-note p { white-space: pre-wrap; overflow-wrap: anywhere; margin: .55rem 0; }
+  h2 { font-size: 1.22em; }
+  h3 { font-size: 1.08em; }
+  .listed { display: flex; gap: .55em; margin-inline-start: 1em; }
+  .list-marker { flex-shrink: 0; }
+  [lang=he] { font-size: 1.14em; font-family: 'Frank Ruhl Libre', 'Times New Roman', serif; }
+  .source-note { font-size: .9em; margin-block: .85em; border-inline-start: 3px solid currentColor; padding-inline-start: .8em; }
+  .source-note a { font-size: .88em; }
+  figure { margin: .8em auto 1.25em; max-width: 48rem; }
+  img { max-width: 100%; height: auto; display: block; }
+</style>

@@ -1,5 +1,6 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
+import published from '../../../data/lh23-links.json';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -9,6 +10,11 @@ const items = summaryData.items || [];
 const pageTitle = 'Likutay Halachos Summaries';
 const pageDesc = 'Concise study summaries for Likutay Halachos by Rabbi Nosson of Breslov.';
 const anchorFor = (item) => (item.summaryUrl?.split('#')[1] || `summary-${item.torah || item.id}`);
+const publicationFor = (item) => {
+  if (item.id === 'lh-summary-1-birchas-hashachar-4') return { url: '/reader/likutay-halachos/publication/3/halacha-4/' };
+  if (!/^lh-summary-1-(?:tefillin-[1-7]|birchas-hashachar-[1-5])$/.test(item.id)) return null;
+  return published[String(item.torah)] ?? null;
+};
 ---
 
 <Layout title={pageTitle} description={pageDesc} breadcrumbs={[{name: 'Home', url: 'https://ajew.org'}, {name: 'Reader', url: 'https://ajew.org/reader'}, {name: 'Likutay Halachos Summaries', url: 'https://ajew.org/reader/likutay-halachos/summaries'}]}>
@@ -190,6 +196,8 @@ const anchorFor = (item) => (item.summaryUrl?.split('#')[1] || `summary-${item.t
       <div class="summary-actions">
         <a class="pill-link" href="/reader/likutay-halachos/1">📖 Open Orach Chaim A Index</a>
         <a class="pill-link" href="/reader/likutay-halachos/volume-1/">Volume 1 book study aids and supplements</a>
+        <a class="pill-link" href="/reader/likutay-halachos/publication/2/contents/">Volume 2 contents</a>
+        <a class="pill-link" href="/reader/likutay-halachos/publication/3/contents/">Volume 3 contents</a>
         <a class="pill-link" href="/reader">← All Reader Books</a>
       </div>
     </section>
@@ -206,7 +214,9 @@ const anchorFor = (item) => (item.summaryUrl?.split('#')[1] || `summary-${item.t
       </div>
     </nav>
 
-    {items.map((item) => (
+    {items.map((item) => {
+      const publication = publicationFor(item);
+      return (
       <article class="summary-card" id={anchorFor(item)}>
         <header>
           <div class="hebrew-name">{item.hebrewTitle}</div>
@@ -214,6 +224,12 @@ const anchorFor = (item) => (item.summaryUrl?.split('#')[1] || `summary-${item.t
           {item.intro && item.intro.length > 0 && <p class="intro-note">{item.intro.join(' · ')}</p>}
         </header>
 
+        {publication && <nav class="summary-actions" aria-label="Publication edition">
+          <a class="pill-link" href={publication.url}>Read the publication text{publication.notes ? ' with footnotes' : ''}</a>
+          {publication.summary && <a class="pill-link" href={publication.summary}>Full translator’s summary</a>}
+          {publication['study-aid'] && <a class="pill-link" href={publication['study-aid']}>Full study aid and diagrams</a>}
+        </nav>}
+        {publication && <p class="intro-note">Earlier Reader summary:</p>}
         {item.sections.map((section) => (
           <section class="summary-section">
             <h3 class={section.paragraphs.length === 0 ? 'empty-section-heading' : ''}>{section.heading}</h3>
@@ -233,6 +249,7 @@ const anchorFor = (item) => (item.summaryUrl?.split('#')[1] || `summary-${item.t
           {item.diagrams.map((diagram) => <a class="pill-link" href={diagram.url} target="_blank" rel="noopener">{diagram.title} — full-size diagram</a>)}
         </nav>}
       </article>
-    ))}
+      );
+    })}
   </main>
 </Layout>
