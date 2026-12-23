@@ -17,5 +17,10 @@ const { routes, ancillary } = loadLh11();
       {Object.entries(ancillary).map(([slug,page]) => <li><a href={`${lh11Home}/${slug}/`}>{page.title}</a></li>)}
       <li><a href={`${lh11Home}/front-matter/`}>Front matter</a></li>
     </ul>
+    <h2>Also in Volume 11</h2>
+    <ul>
+      <li><a href="/reader/yisroel-karduner/2/">Rabbi Yisroel Karduner</a></li>
+      <li><a href={`${lh11Home}/conclusion/`}>Conclusion</a></li>
+    </ul>
   </section>
 </Layout>

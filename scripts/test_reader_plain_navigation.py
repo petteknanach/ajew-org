@@ -384,6 +384,30 @@ class NavigationTests(unittest.TestCase):
                 QA.historical_producer_bytes(bad)
         self.assertEqual(QA.before_lh10_export(after), before)
 
+    def test_combined_volume_11_inverse_restores_both_independent_preimages(self):
+        path = 'scripts/build-reader-plain-text.py'
+        base = baseline_bytes(path, '14aa20cb5bbd0049a4bafec203b6b3fb26d4bd0c')
+        combined = (HERE / 'build-reader-plain-text.py').read_bytes()
+        lh_only = QA.before_karduner_volume11_export(combined)
+        self.assertEqual(QA.sha(lh_only), '710af46cc4117547edb27e258d33111481aa7961377ab0c4a57dc862b7d2e1c8')
+        # Reconstitute the standalone cherry-pick input without depending on
+        # an unpublished commit being available to another checkout.
+        stem = b'        if book == "yisroel-karduner":\n'
+        tail = b'        if book == AITZOAS_BOOK:\n'
+        split = lambda raw: (raw.index(stem), raw.index(tail,raw.index(stem)))
+        a,b = split(base)
+        c,d = split(combined)
+        karduner_only = base[:a] + combined[c:d] + base[b:]
+        self.assertEqual(QA.sha(karduner_only), '23544c0461ddc60748b01e7f1b979f17e0933d5a2ebb0d4ce67a7e7aa84a4b23')
+        self.assertEqual(QA.before_karduner_volume11_export(karduner_only), base)
+        self.assertEqual(QA.before_lh11_export(lh_only), base)
+        for admitted in (combined, lh_only, karduner_only):
+            self.assertEqual(QA.historical_producer_bytes(admitted), QA.historical_producer_bytes(base))
+        for marker in (b'lh11.qualified(ROOT)', b'Incomplete or ambiguous Karduner edition exports', b'aitzoas_edition = None'):
+            self.assertEqual(combined.count(marker), 1)
+            with self.subTest(marker=marker), self.assertRaises(ValueError):
+                QA.historical_producer_bytes(combined.replace(marker, marker + b' '))
+
     def test_navigation_inverse_actual_source_and_output_negative_matrix(self):
         bank = QA.authority()
         current_producer = (HERE / 'build-reader-plain-text.py').read_bytes()

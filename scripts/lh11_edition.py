@@ -6,7 +6,7 @@ from pathlib import Path
 from lh18_search import SearchDocument, project
 
 PROJECTION = Path('src/data/lh11-reader.json')
-PIN = 'b20fc3ae73044322b4da93b3e9ba9584b636fc0e685f8ff3620c3f4a33c19e01'
+PIN = '9b6172d66f0550bfe9ea942cd39c9f11c492b4e48158893c3e76cf8c8eefbeb7'
 BOOK = 'likutay-halachos'
 PART = '2'
 BASE = Path('public/reader') / BOOK / 'part-2'

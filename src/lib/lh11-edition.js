@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 export const lh11Home = '/reader/likutay-halachos/volume-11';
-export const lh11ProjectionSHA256 = 'b20fc3ae73044322b4da93b3e9ba9584b636fc0e685f8ff3620c3f4a33c19e01';
+export const lh11ProjectionSHA256 = '9b6172d66f0550bfe9ea942cd39c9f11c492b4e48158893c3e76cf8c8eefbeb7';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 let edition;
 export function loadLh11() {

@@ -177,6 +177,14 @@ def before_karduner_volume11_export(current):
     start = b'            # BEGIN Karduner Volume 11 aggregate\n'
     end = b'            # END Karduner Volume 11 aggregate\n'
     if start in current or end in current:
+        # Preserve both independently admitted histories. The combined file
+        # first reverses Karduner to the exact LH-only producer, then the
+        # existing LH inverse recovers their common predecessor.
+        predecessor = {
+            '23544c0461ddc60748b01e7f1b979f17e0933d5a2ebb0d4ce67a7e7aa84a4b23': '6e6bc824fe58295b84140a93056b172c38727880429f2caeaec4893330eabb3f',
+            'c24a34810669c4a284c0211a6cc1c2e8dfd7decb29d07e83f02ffdbe2d15900f': '710af46cc4117547edb27e258d33111481aa7961377ab0c4a57dc862b7d2e1c8',
+        }.get(sha(current))
+        require(predecessor is not None, 'Karduner Volume 11 complete producer successor')
         require(current.count(start) == current.count(end) == 1, 'Karduner Volume 11 unique producer edit')
         a, b = current.index(start), current.index(end) + len(end)
         require(sha(current[a:b]) == 'c1d712da9d71b63709cb6d7637f69de714ef6dbc79aa0ed1b7a00a8dfc2dfa69',
@@ -186,7 +194,7 @@ def before_karduner_volume11_export(current):
             b'            if [r["url"] for r in rows] != [f"/reader-plain/{book}/1/{n}/" for n in range(1, 26)]:\n'
             b'                raise ValueError("Karduner full text must include the complete edition in print order")\n'
         ) + current[b:]
-        require(sha(current) == '6e6bc824fe58295b84140a93056b172c38727880429f2caeaec4893330eabb3f',
+        require(sha(current) == predecessor,
                 'Karduner Volume 11 complete producer inverse')
     return current
 

@@ -120,6 +120,21 @@ def piece(row):
                 links=[[s-a,e-a,target] for s,e,target in row['links']],item=row.get('item',False))
 
 
+def index_folio(slug, row):
+    """One publication-only correction; leave the pinned Word cache untouched."""
+    if row['p'] != 848:
+        return row
+    # English Minuchos 29b: Word saved PAGEREF cache 46, but verified live
+    # PAGEREF P135G11T0267 and final PDF physical p. 133 give printed folio 45.
+    cached = ('Minuchos 29b — [Divine response to Moshe about Rabbi Akiva] '
+              '“be silent — thus it arose in thought.”\n\t[132]\xa0\xa0·\xa0\xa0page\xa046')
+    check(slug == 'index-of-talmud-references' and row['text'] == cached
+          and row['style'] == 'EnglishInteriorIndexEntry' and not row['bookmarks']
+          and row['links'] == [[0,len(cached),'#lh11-spot-P135G11T0267']],
+          'Unadmitted Minuchos 29b PAGEREF correction preimage')
+    return dict(row,text=cached[:-1]+'5')
+
+
 def compile_volume(sources):
     rows, media = {}, {}
     for lang,path in sources.items():
@@ -185,7 +200,7 @@ def compile_volume(sources):
             check(slug not in ancillary, f'Duplicate index slug {slug}')
             ancillary[slug] = dict(title=row['text'], rows=[])
         if row['text'].strip():
-            ancillary[slug]['rows'].append(dict(**piece(row),style=row['style']))
+            ancillary[slug]['rows'].append(dict(**piece(index_folio(slug,row)),style=row['style']))
     for lang in ('en','he'):
         front[lang] = [piece(r) for r in rows[lang][:START[lang][0]] if r['text'].strip() and not r['style'].startswith(('TOC','ContentsTitle')) and r['p'] != (79 if lang == 'en' else 58)]
     destinations, placed = {}, []
