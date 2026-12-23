@@ -768,9 +768,23 @@ def main() -> None:
                 rows = lh20.aggregate(rows)
             # END Volume 20 aggregate order
         if book == "yisroel-karduner":
-            rows = sorted(rows, key=lambda r: int(r["torah"]))
-            if [r["url"] for r in rows] != [f"/reader-plain/{book}/1/{n}/" for n in range(1, 26)]:
-                raise ValueError("Karduner full text must include the complete edition in print order")
+            # BEGIN Karduner Volume 11 aggregate
+            if (READER_DIR / book / 'part-2/index.json').is_file():
+                older = {r["url"] for r in rows if str(r["part"]) == "1"}
+                current = [r for r in rows if str(r["part"]) == "2"]
+                expected = [f"/reader-plain/{book}/2/{n}/" for n in range(1, 26)]
+                # V11 entry 26 is an original image only. The previous edition's
+                # individual routes stay intact, including its complete-he.txt.
+                if (older != {f"/reader-plain/{book}/1/{n}/" for n in range(1, 26)}
+                        or sorted(r["url"] for r in current) != sorted(expected)
+                        or len(rows) != len(older) + len(current)):
+                    raise ValueError("Incomplete or ambiguous Karduner edition exports")
+                rows = sorted(current, key=lambda r: int(r["torah"]))
+            else:
+                rows = sorted(rows, key=lambda r: int(r["torah"]))
+                if [r["url"] for r in rows] != [f"/reader-plain/{book}/1/{n}/" for n in range(1, 26)]:
+                    raise ValueError("Karduner full text must include the complete edition in print order")
+            # END Karduner Volume 11 aggregate
         if book == AITZOAS_BOOK:
             expected = [f"/reader-plain/{AITZOAS_BOOK}/1/{s}/" for s in range(1, 7)]
             if [r["url"] for r in rows] != expected:

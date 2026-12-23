@@ -108,7 +108,7 @@ def before_lh18_export(current):
 
 def before_karduner_export(current):
     """Undo only the authenticated Karduner-only branch for historical QA."""
-    current = before_lh18_export(current)
+    current = before_lh18_export(before_karduner_volume11_export(current))
     if sha(current) != '8a24dc86aaee2620bf5c919ac5bc45b8cde80d38bac4c6a7ce474bf872ad1882':
         return current
     block = (
@@ -170,6 +170,25 @@ def inverse(current, declaration):
         previous = at
     require(len(restored) == declaration['beforeBytes'] and sha(restored) == declaration['beforeSHA256'], 'navigation complete predecessor body')
     return restored
+
+
+def before_karduner_volume11_export(current):
+    """Undo the exact Volume 11 aggregate before applying earlier inverses."""
+    start = b'            # BEGIN Karduner Volume 11 aggregate\n'
+    end = b'            # END Karduner Volume 11 aggregate\n'
+    if start in current or end in current:
+        require(current.count(start) == current.count(end) == 1, 'Karduner Volume 11 unique producer edit')
+        a, b = current.index(start), current.index(end) + len(end)
+        require(sha(current[a:b]) == 'c1d712da9d71b63709cb6d7637f69de714ef6dbc79aa0ed1b7a00a8dfc2dfa69',
+                'Karduner Volume 11 complete producer edit')
+        current = current[:a] + (
+            b'            rows = sorted(rows, key=lambda r: int(r["torah"]))\n'
+            b'            if [r["url"] for r in rows] != [f"/reader-plain/{book}/1/{n}/" for n in range(1, 26)]:\n'
+            b'                raise ValueError("Karduner full text must include the complete edition in print order")\n'
+        ) + current[b:]
+        require(sha(current) == '6e6bc824fe58295b84140a93056b172c38727880429f2caeaec4893330eabb3f',
+                'Karduner Volume 11 complete producer inverse')
+    return current
 
 
 def historical_producer_bytes(current):

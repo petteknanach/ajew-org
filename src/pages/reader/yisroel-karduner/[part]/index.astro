@@ -4,28 +4,36 @@ import ReaderDirectory from '../../../../components/ReaderDirectory.astro';
 import { readFileSync } from 'node:fs';
 
 export function getStaticPaths() {
-  return [{ params: { part: '1' } }];
+  return ['1', '2'].map(part => ({ params: { part } }));
 }
 const base = '/reader/yisroel-karduner';
-const edition = JSON.parse(readFileSync(`public${base}/index.json`, 'utf8'));
+const part = Astro.params.part;
+const volume11 = part === '2';
+const edition = JSON.parse(readFileSync(`public${base}/${volume11 ? 'part-2/' : ''}index.json`, 'utf8'));
 ---
 <Layout title={edition.title} description={edition.description}>
   <section class="edition-tools" aria-label="Edition files and search">
-    <p><span lang="he" dir="rtl">{edition.source.publisher} · {edition.source.editionYear}</span> — Hebrew edition</p>
+    <p>{volume11 ? 'Volume 11 · Hebrew and English' : <><span lang="he" dir="rtl">{edition.source.publisher} · {edition.source.editionYear}</span> — Hebrew edition</>}</p>
     <div>
-      <a href={`${base}/1/1`}>Start reading</a>
+      <a href={`${base}/${part}/1/`}>Start reading</a>
       <a href="/search-enhanced/?book=yisroel-karduner">Search this book</a>
-      <a href={`${base}/complete-he.txt`} download>Download Hebrew text</a>
-      <a href={edition.source.pdfUrl}>Original 72-page PDF</a>
+      {volume11 ? <>
+        <a href="/reader-plain/yisroel-karduner/full.txt">Download Volume 11 text</a>
+        <a href={`${base}/1/`}>Earlier Hebrew edition (5782)</a>
+      </> : <>
+        <a href={`${base}/complete-he.txt`} download>Download Hebrew text</a>
+        <a href={edition.source.pdfUrl}>Original 72-page PDF</a>
+        <a href={`${base}/2/`}>Volume 11 edition (Hebrew and English)</a>
+      </>}
     </div>
   </section>
   <ReaderDirectory
     title={edition.title}
     hebrewTitle={edition.hebrewTitle}
     subtitle={edition.author}
-    countLabel="21 numbered pieces · Recollections · 35 printed notes"
+    countLabel={volume11 ? '2 prefaces · 19 letters · Handwritten page · Recollections · 35 notes' : '21 numbered pieces · Recollections · 35 printed notes'}
     items={edition.torahs}
-    hrefBase={`${base}/1/`}
+    hrefBase={`${base}/${part}/`}
   />
 </Layout>
 <style>

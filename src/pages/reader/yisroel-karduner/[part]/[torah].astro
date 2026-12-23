@@ -2,23 +2,28 @@
 import Layout from '../../../../layouts/Layout.astro';
 import '../../../../styles/reader.css';
 import { readFileSync } from 'node:fs';
+import Volume11 from '../../../../components/KardunerVolume11.astro';
 
 export function getStaticPaths() {
   const base = '/reader/yisroel-karduner';
-  const edition = JSON.parse(readFileSync(`public${base}/index.json`, 'utf8'));
-  return edition.torahs.map((item, i, all) => ({
-    params: { part: '1', torah: String(item.number) },
-    props: { edition, item, previous: all[i - 1], next: all[i + 1] },
-  }));
+  return ['1', '2'].flatMap(part => {
+    const edition = JSON.parse(readFileSync(`public${base}/${part === '2' ? 'part-2/' : ''}index.json`, 'utf8'));
+    return edition.torahs.map((item, i, all) => ({
+      params: { part, torah: String(item.number) },
+      props: { edition, item, previous: all[i - 1], next: all[i + 1] },
+    }));
+  });
 }
 const { edition, item, previous, next } = Astro.props;
 const base = '/reader/yisroel-karduner';
-const directory = `${base}/1/`;
-const section = JSON.parse(readFileSync(`public${base}/${item.file}`, 'utf8'));
-if (section.id !== `yisroel-karduner-1-${item.number}` || !section.segments.length) {
+const part = Astro.params.part;
+const volume11 = part === '2';
+const directory = `${base}/${part}/`;
+const section = JSON.parse(readFileSync(`public${base}/${volume11 ? 'part-2/' : ''}${item.file}`, 'utf8'));
+if (section.id !== `yisroel-karduner-${part}-${item.number}` || !section.segments.length) {
   throw new Error(`Invalid Karduner source: ${item.file}`);
 }
-const pages = section.pdfPages.map(pdfPage => ({ pdfPage, segments: section.segments.filter(s => s.pdfPage === pdfPage) }));
+const pages = (section.pdfPages || []).map(pdfPage => ({ pdfPage, segments: section.segments.filter(s => s.pdfPage === pdfPage) }));
 function noteHref(number, target) {
   const [owner, index] = edition.noteLinks[number][target];
   const fragment = target === 'note' ? '#seg-' + index : '#ref-' + number;
@@ -43,6 +48,7 @@ const navigation = [
   next && { href: `${directory}${next.number}`, label: 'הבא ←', rel: 'next' },
 ].filter(Boolean);
 ---
+{volume11 ? <Volume11 {...{edition, item, previous, next, section, directory}} /> : (
 <Layout title={item.hebrewTitle + ' — ' + edition.hebrewTitle} description={edition.description} lang="he" hreflangs={['he']}>
   <article class="reader-container karduner-edition" lang="he" dir="rtl" data-book="yisroel-karduner" data-torah-id={section.id}>
     <nav class="edition-nav" aria-label="מיקום בספרייה">
@@ -92,6 +98,7 @@ const navigation = [
     <div class="edition-nav"><a href={base + '/complete-he.txt'} download>הורדת הטקסט המלא</a></div>
   </article>
 </Layout>
+)}
 <style>
   .karduner-edition { max-width: 830px; margin: 0 auto; padding: 1.1rem clamp(.85rem, 4vw, 2rem) 4rem; }
   .edition-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1rem; margin: .7rem 0; }

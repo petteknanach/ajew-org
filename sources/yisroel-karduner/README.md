@@ -1,4 +1,14 @@
-# Rabbi Yisroel Karduner: 5782 edition
+# Rabbi Yisroel Karduner editions
+
+## Volume 11 bilingual edition
+
+`/reader/yisroel-karduner/2/` is the current edition. Its only source is the Karduner supplement of the final Volume 11 DOCX pair. `scripts/import-karduner-v11.py` contains the complete input SHA-256 pins and zero-based direct `w:body` child locators. The English span is 940–1458, the Hebrew 358–868. The web directory replaces the print contents field; page-layout elements outside the readable supplement are not part of the import. The source DOCX files are not copied into the site.
+
+The 26 entries preserve per-source order. The two prefaces, nineteen letters and the recollections are aligned at their actual paragraph boundaries; the Hebrew rendering of the Yiddish portion of the Uman letter and the English editor's note remain separate. Entry 24 retains the original handwritten image, the 21-line Hebrew transcription from the English DOCX's Word table, and the original English translation and reading guide as separate blocks. The manuscript image is byte-identical in both DOCX files and is displayed once; the other seven original images retain their bytes and source placements. The 35 footnotes retain each exact live call and its bilingual note body; literal bracketed numbers are not converted into links.
+
+Run `python3 scripts/import-karduner-v11.py <directory-with-final-DOCX-pair>` to check source admission, order, coverage, and every generated part-2 file byte. Add `--write` only to regenerate that owned directory. Run `python3 scripts/verify-karduner-reader.py --artifacts <built-public-root> --http <preview-origin>` after the site's plain, search, and Astro builds. The image-only back cover is not a plain-text or search document.
+
+## 5782 Hebrew edition
 
 `public/reader/yisroel-karduner/source.pdf` is the exact 72-page edition credited to עמותת ״מלא וגדיש״ (התשפ״ב), distributed under the filename `רבי ישראל קורדונר זיעא.pdf`.
 

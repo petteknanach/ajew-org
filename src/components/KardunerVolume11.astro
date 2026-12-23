@@ -1,0 +1,109 @@
+---
+import Layout from '../layouts/Layout.astro';
+const { edition, item, previous, next, section, directory } = Astro.props;
+const base = '/reader/yisroel-karduner';
+const navigation = [
+  previous && { href: `${directory}${previous.number}/`, label: '← Previous / הקודם', rel: 'prev' },
+  { href: directory, label: 'Contents / תוכן העניינים' },
+  next && { href: `${directory}${next.number}/`, label: 'Next / הבא →', rel: 'next' },
+].filter(Boolean);
+const canSwitch = section.hasHebrew && section.hasEnglish;
+function parts(text, refs = []) {
+  const chars = Array.from(text);
+  let cursor = 0;
+  const out = [];
+  for (const { number, offset } of refs) {
+    const marker = `[${number}]`;
+    if (offset < cursor || chars.slice(offset, offset + marker.length).join('') !== marker) {
+      throw new Error(`Invalid Karduner note call: ${section.id} / ${number}`);
+    }
+    out.push({ text: chars.slice(cursor, offset).join('') }, { text: String(number), number });
+    cursor = offset + marker.length;
+  }
+  out.push({ text: chars.slice(cursor).join('') });
+  return out;
+}
+---
+<Layout title={`${item.title} — Rabbi Yisroel Karduner`} description={edition.description} hreflangs={['en', 'he']}>
+  <article class="reader-container v11" data-book="yisroel-karduner" data-torah-id={section.id}>
+    <nav class="v11-nav" aria-label="Library and editions">
+      <a href="/reader/">Library / ספרייה</a>
+      <a href={`${base}/1/`}>Earlier Hebrew edition / מהדורת תשפ״ב</a>
+    </nav>
+    <header class="reader-header">
+      <p>Volume 11 / כרך י״א</p>
+      <h1>{item.title}<span lang="he" dir="rtl">{item.hebrewTitle}</span></h1>
+    </header>
+    <nav class="v11-nav" aria-label="Book navigation">
+      {navigation.map(link => <a href={link.href} rel={link.rel}>{link.label}</a>)}
+    </nav>
+    {canSwitch && <fieldset class="language" aria-label="Reading language">
+      <legend>Reading language / שפת קריאה</legend>
+      <label><input type="radio" name="karduner-language" value="both" checked /> Both / משולב</label>
+      <label><input type="radio" name="karduner-language" value="he" /> <span lang="he">עברית</span></label>
+      <label><input type="radio" name="karduner-language" value="en" /> English</label>
+    </fieldset>}
+    <div class="reader-content v11-content">
+      {section.segments.map(s => s.figure ? (
+        <figure id={'seg-' + s.index} class="v11-figure"
+                style={`--plate-width: ${Math.min(s.figure.width, (s.figure.alt ? 680 : 95) * s.figure.width / s.figure.height)}px`}>
+          {s.figure.alt ? (
+            <a href={s.figure.src}><img src={s.figure.src} width={s.figure.width} height={s.figure.height} alt={s.figure.alt} /></a>
+          ) : <img src={s.figure.src} width={s.figure.width} height={s.figure.height} alt="" loading="lazy" />}
+        </figure>
+      ) : (
+        <div id={'seg-' + s.index} class:list={['v11-row', { 'v11-note': s.kind === 'note', 'v11-witness': ['manuscript', 'manuscript-label', 'caption'].includes(s.kind) }]}
+             data-note={s.noteNumber}>
+          {(['he', 'en'] as const).map(lang => s[lang] && (
+            <div class:list={['v11-text', 'v11-' + lang]} lang={lang} dir={lang === 'he' ? 'rtl' : 'ltr'} data-index={s.index}>
+              {s.kind === 'heading' || s.kind === 'manuscript-label' ? <h2>{s[lang]}</h2> : s.kind === 'note' ? (
+                <p><a href={'#seg-' + s.back} aria-label={lang === 'he' ? 'חזרה להפניה ' + s.noteNumber : 'Back to note call ' + s.noteNumber}>{`[${s.noteNumber}]`}</a>{s[lang].slice(String(s.noteNumber).length + 2)}</p>
+              ) : (
+                <p>{parts(s[lang], s.noteRefs?.[lang]).map(({text, number}) => number ? (
+                  <sup><a href={'#note-' + number} aria-label={(lang === 'he' ? 'הערה ' : 'Note ') + number}>{text}</a></sup>
+                ) : text)}</p>
+              )}
+            </div>
+          ))}
+          {s.noteNumber && <span id={'note-' + s.noteNumber} class="note-anchor"></span>}
+        </div>
+      ))}
+    </div>
+    <nav class="v11-nav" aria-label="Continue reading">
+      {navigation.map(link => <a href={link.href} rel={link.rel}>{link.label}</a>)}
+    </nav>
+  </article>
+</Layout>
+<style>
+  .v11 { max-width: 920px; margin-inline: auto; padding: 1.1rem clamp(.85rem, 4vw, 2rem) 4rem; }
+  .reader-header h1 span { display: block; margin-block: .35em; }
+  .v11-nav { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 1rem; margin-block: .8rem; }
+  .v11-nav a, .language label { min-height: 44px; display: inline-flex; align-items: center; }
+  .v11 a { text-decoration: underline; }
+  .language { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1rem; margin-block: 1rem; text-align: center; }
+  .language label { gap: .35rem; cursor: pointer; }
+  .v11-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem 1.2rem; border-block-start: 1px solid var(--reader-border, #c6ad7e); padding-block: .6rem; position: relative; }
+  @media (min-width: 800px) {
+    .v11-row:has(.v11-he):has(.v11-en) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .v11-row:has(.v11-he):has(.v11-en) .v11-he { grid-column: 2; grid-row: 1; }
+    .v11-row:has(.v11-he):has(.v11-en) .v11-en { grid-column: 1; grid-row: 1; }
+  }
+  .v11-text { min-width: 0; }
+  .v11-text p, .v11-text h2 { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .v11-text p { line-height: 1.72; tab-size: 3; }
+  .v11-text h2 { font-size: 1.18em; }
+  .v11-note { font-size: .9em; }
+  .v11-text sup { font-size: .72em; padding-inline: .13em; }
+  .v11-row, .note-anchor { scroll-margin-top: 6rem; }
+  .note-anchor { position: absolute; inset-block-start: 0; }
+  .v11-row:target, .v11-row:has(.note-anchor:target) { outline: 2px solid #ac6a21; }
+  .v11-figure { margin: 1rem auto; width: min(100%, var(--plate-width)); }
+  .v11-figure img { display: block; width: 100%; height: auto; }
+  .v11:has(input[value=he]:checked) .v11-row:not(.v11-witness) .v11-en,
+  .v11:has(input[value=en]:checked) .v11-row:not(.v11-witness) .v11-he,
+  .v11:has(input[value=he]:checked) .v11-row:not(.v11-witness, :has(.v11-he)),
+  .v11:has(input[value=en]:checked) .v11-row:not(.v11-witness, :has(.v11-en)) { display: none; }
+  .v11:has(input:not([value=both]):checked) .v11-row:not(.v11-witness) { grid-template-columns: minmax(0, 1fr); }
+  .v11:has(input:not([value=both]):checked) .v11-row:not(.v11-witness) .v11-text { grid-column: 1; }
+  @media print { .v11-nav, .language { display: none; } }
+</style>
