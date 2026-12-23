@@ -1,0 +1,21 @@
+---
+interface Field { lang: string; at: number; text: string; }
+interface Row { id: string; kind: string; verse?: number; fields: Field[]; }
+interface Props { rows: Row[]; }
+const { rows } = Astro.props;
+---
+{rows.map(row => row.kind === 'list' ? (
+  <ol id={row.id} class="conclusion-list">
+    {row.fields.map(field => <li data-source-paragraph={field.at}>{field.text}</li>)}
+  </ol>
+) : (
+  <div id={row.id} class:list={['conclusion-row', `conclusion-${row.kind}`]}
+       data-parallel={['parallel', 'verse'].includes(row.kind) ? '' : undefined}>
+    {row.verse && <span class="conclusion-verse-number" aria-hidden="true">{row.verse}</span>}
+    {row.fields.map(field => {
+      const Tag = row.kind === 'subheading' ? 'h3' : row.kind === 'quote' ? 'blockquote' : 'p';
+      return <Tag class="conclusion-field" data-role={field.lang} lang={field.lang}
+                  dir={field.lang === 'he' ? 'rtl' : 'ltr'} data-source-paragraph={field.at}>{field.text}</Tag>;
+    })}
+  </div>
+))}

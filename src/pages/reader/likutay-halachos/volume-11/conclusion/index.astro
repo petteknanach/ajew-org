@@ -1,0 +1,107 @@
+---
+import Layout from '../../../../../layouts/Layout.astro';
+import Rows from '../../../../../components/LH11ConclusionRows.astro';
+import conclusion from '../../../../../data/lh11-conclusion/conclusion.json';
+
+const [tikun, ...reading] = conclusion.sections;
+const { pettek } = conclusion;
+if (!tikun.intro || !tikun.chapters || !tikun.closing) throw new Error('Missing Volume 11 Tikun source');
+---
+<Layout title="Volume 11 Conclusion — Likutay Halachos" description="Tikun HaKlali with Hebrew, transliteration and English translation; concluding readings and the Pettek facsimile from Volume 11.">
+  <article class="lh11-conclusion" aria-labelledby="lh11-conclusion-title">
+    <header>
+      <p><a href="/reader/likutay-halachos/volume-11/">← Likutay Halachos, Volume 11</a></p>
+      <h1 id="lh11-conclusion-title">Volume 11 Conclusion</h1>
+      <p>The Hebrew, transliteration and English of Tikun HaKlali are reproduced from the English volume. The separate Hebrew volume ends with the Karduner supplement; it does not contain these additional readings.</p>
+    </header>
+    <nav aria-label="Conclusion contents" class="conclusion-nav">
+      <ul>
+        {conclusion.sections.map(section => <li><a href={`#${section.id}`}>{section.title}</a></li>)}
+        <li><a href="#pettek">Pettek facsimile</a></li>
+      </ul>
+    </nav>
+    <section aria-labelledby={tikun.id} class="tikun">
+      <h2 id={tikun.id} data-source-paragraph={tikun.titleAt}>{tikun.title}</h2>
+      <fieldset id="tikun-display" aria-describedby="tikun-display-scope">
+        <legend>Tikun HaKlali reading display</legend>
+        <div class="language-choices">
+          <label><input type="radio" name="tikun-language" value="all" checked /> All forms</label>
+          <label><input type="radio" name="tikun-language" value="he" /> Hebrew <span lang="he">עברית</span></label>
+          <label><input type="radio" name="tikun-language" value="he-Latn" /> Transliteration</label>
+          <label><input type="radio" name="tikun-language" value="en" /> English</label>
+        </div>
+        <p id="tikun-display-scope">Changes the Psalms and the parallel opening prayers. Notes and other single-language readings stay visible.</p>
+      </fieldset>
+      <nav aria-label="Tikun HaKlali Psalms" class="conclusion-nav psalm-nav">
+        <ul>{tikun.chapters.map(chapter => <li><a href={`#${chapter.id}`}>{chapter.title}</a></li>)}</ul>
+      </nav>
+      <Rows rows={tikun.intro} />
+      {tikun.chapters.map(chapter => (
+        <section aria-labelledby={chapter.id} class="psalm">
+          <h3 id={chapter.id} data-source-paragraph={chapter.titleAt}>{chapter.title}</h3>
+          <Rows rows={chapter.rows} />
+          <p class="conclusion-top"><a href="#tikun-display">↑ Psalm list and reading display</a></p>
+        </section>
+      ))}
+      <Rows rows={tikun.closing} />
+    </section>
+    {reading.map(section => (
+      <section aria-labelledby={section.id}>
+        <h2 id={section.id} data-source-paragraph={section.titleAt}>{section.title}</h2>
+        <Rows rows={section.rows ?? []} />
+        {section.id === 'personal-attention' && (
+          <section aria-labelledby="pettek" class="pettek">
+            <h3 id="pettek">Pettek facsimile</h3>
+            <figure>
+              <a href={pettek.src} aria-label="Open the original Pettek image">
+                <img src={pettek.src} width={pettek.width} height={pettek.height}
+                     alt="The handwritten Hebrew Pettek reproduced in Volume 11" data-source-paragraph={pettek.at} />
+              </a>
+              <figcaption><a href="#p-1999">Read the printed English rendering of the Pettek</a></figcaption>
+            </figure>
+          </section>
+        )}
+      </section>
+    ))}
+    <footer><a href="/reader/likutay-halachos/volume-11/">Return to Volume 11</a></footer>
+  </article>
+</Layout>
+<style>
+  .lh11-conclusion { max-width: 50rem; margin-inline: auto; padding: 1rem clamp(1rem, 4vw, 2rem) 4rem; line-height: 1.65; }
+  .lh11-conclusion :is(h1, h2, h3) { line-height: 1.3; overflow-wrap: anywhere; }
+  .lh11-conclusion :global([id]) { scroll-margin-block-start: 6rem; }
+  .lh11-conclusion section { margin-block-start: 2rem; }
+  .lh11-conclusion a { text-decoration: underline; text-underline-offset: .15em; }
+  .lh11-conclusion :is(a, input):focus-visible { outline: 2px solid currentColor; outline-offset: .15em; }
+  .conclusion-nav ul, .language-choices { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0; padding: 0; list-style: none; }
+  .conclusion-nav a, .language-choices label, .conclusion-top a { display: inline-flex; align-items: center; min-height: 44px; }
+  .psalm-nav a { white-space: pre-wrap; }
+  fieldset { margin: 1.5rem 0 1rem; padding: .3rem .8rem; border: 1px solid currentColor; min-inline-size: 0; }
+  fieldset legend { padding-inline: .4em; font-weight: 700; }
+  fieldset p { margin: .25rem 0 .45rem; font-size: .92em; }
+  .language-choices label { gap: .35rem; cursor: pointer; }
+  .lh11-conclusion :global(.conclusion-row) { margin-block: .75rem; }
+  .lh11-conclusion :global(.conclusion-verse) { position: relative; border-block-start: 1px solid; padding-block-start: .6rem; }
+  .lh11-conclusion :global(.conclusion-field), .lh11-conclusion :global(.conclusion-list li) {
+    margin-block: .35rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .lh11-conclusion :global(.conclusion-field[lang='he']) { font-size: 1.32em; line-height: 1.75; }
+  .lh11-conclusion :global(.conclusion-field[lang='he-Latn']) { font-style: italic; }
+  .lh11-conclusion :global(.conclusion-verse-number) { display: none; font-size: .88em; font-weight: 700; }
+  .lh11-conclusion :global(.conclusion-citation), .lh11-conclusion :global(.conclusion-note) { font-size: .94em; }
+  .lh11-conclusion :global(blockquote.conclusion-field) { margin-inline: 0; border-inline-start: 2px solid; padding-inline-start: .9rem; }
+  .lh11-conclusion :global(.conclusion-list) { list-style: decimal; padding-inline-start: 1.65rem; }
+  .tikun:has(input[value='he']:checked) :global([data-parallel] .conclusion-field:not([data-role='he'])),
+  .tikun:has(input[value='en']:checked) :global([data-parallel] .conclusion-field:not([data-role='en'])),
+  .tikun:has(input[value='he-Latn']:checked) :global([data-parallel] .conclusion-field:not([data-role='he-Latn'])),
+  .tikun:has(input[value='he']:checked) :global(.conclusion-parallel) { display: none; }
+  .tikun:has(input:is([value='en'], [value='he-Latn']):checked) :global(.conclusion-verse-number) { display: inline; }
+  .pettek figure { margin-inline: 0; }
+  .pettek img { display: block; width: min(100%, 361px); height: auto; }
+  .pettek figcaption { margin-block-start: .6rem; }
+  .lh11-conclusion footer { margin-block-start: 2rem; }
+  @media print {
+    .conclusion-nav, .conclusion-top, fieldset { display: none; }
+    .lh11-conclusion :global(.conclusion-verse) { break-inside: avoid; }
+  }
+</style>
