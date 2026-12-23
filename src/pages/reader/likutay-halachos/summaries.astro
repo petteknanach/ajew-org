@@ -189,6 +189,7 @@ const anchorFor = (item) => (item.summaryUrl?.split('#')[1] || `summary-${item.t
       <p>{items.length} summaries are now available here for Likutay Halachos, Orach Chaim A.</p>
       <div class="summary-actions">
         <a class="pill-link" href="/reader/likutay-halachos/1">📖 Open Orach Chaim A Index</a>
+        <a class="pill-link" href="/reader/likutay-halachos/volume-1/">Volume 1 book study aids and supplements</a>
         <a class="pill-link" href="/reader">← All Reader Books</a>
       </div>
     </section>
@@ -224,6 +225,7 @@ const anchorFor = (item) => (item.summaryUrl?.split('#')[1] || `summary-${item.t
 
         <footer>
           <a class="pill-link" href={item.readerUrl}>Read the full halacha</a>
+          {item.part === 1 && item.torah >= 1 && item.torah <= 17 && item.torah !== 16 && <a class="pill-link" href={`/reader/likutay-halachos/volume-1/#study-aid-${item.torah}`}>Read this study aid as printed</a>}
           {item.studyAidUrl && <a class="pill-link" href={item.studyAidUrl}>Open illustrated study aid</a>}
           <a class="pill-link" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'}); return false;">Back to top</a>
         </footer>

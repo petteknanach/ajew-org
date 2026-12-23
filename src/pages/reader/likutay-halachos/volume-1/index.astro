@@ -1,0 +1,37 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const location = 'public/reader/likutay-halachos/volume-1/apparatus.json';
+const volume = JSON.parse(fs.readFileSync(path.resolve(location), 'utf8'));
+if (volume.schema !== 'lh1-print-apparatus-v1' || volume.volume !== 1) {
+  throw new Error('Unexpected Likutay Halachos Volume 1 apparatus');
+}
+const title = 'Likutay Halachos Volume 1 — Study Aids and Supplements';
+const headings = new Set(['KDPSummarySubheading', 'KDPSummarySubtitle']);
+---
+<Layout title={title} description="Editorial study aids, cross-references, and supplements from the published first volume.">
+  <main class="lh1-apparatus">
+    <h1>{title}</h1>
+    <p>These are the book’s editorial aids and supplements, separate from the original teachings.</p>
+    <p><a href="/reader/likutay-halachos/1">Orach Chaim A</a> · <a href="/reader/likutay-halachos/summaries">Reader summaries</a></p>
+    <nav aria-label="Volume 1 study aids and supplements">
+      <ul>{volume.sections.map(section => <li><a href={`#${section.id}`} dir="auto">{section.title}</a></li>)}</ul>
+    </nav>
+    {volume.sections.map(section => (
+      <section id={section.id} lang={section.language === 'hebrew' ? 'he' : 'en'}>
+        <h2 dir="auto">{section.title}</h2>
+        {section.readerRoute && <a href={`/reader/likutay-halachos/1/${section.readerRoute}`}>Open the teaching</a>}
+        {section.paragraphs.map(paragraph => headings.has(paragraph.style)
+          ? <h3 dir="auto">{paragraph.text}</h3>
+          : <p dir="auto">{paragraph.href ? <a href={paragraph.href}>{paragraph.text}</a> : paragraph.text}</p>)}
+      </section>
+    ))}
+  </main>
+</Layout>
+<style>
+  .lh1-apparatus { max-width: 60rem; margin: auto; padding: 2rem 1rem 4rem; }
+  section { border-top: 1px solid currentColor; margin-top: 2rem; padding-top: 1rem; scroll-margin-top: 7rem; }
+  section h2, section h3, section p { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>

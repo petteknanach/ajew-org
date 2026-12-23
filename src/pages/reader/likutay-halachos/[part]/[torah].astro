@@ -204,7 +204,7 @@ const structuredData = torahData ? JSON.stringify({
       <div class="reader-toolbar">
         <div class="reader-toolbar-group">
           <button class="reader-btn" data-mode="hebrew">Hebrew</button>
-          {torahData.sourcePublication?.schema === 'lh-authenticated-publication-v1' && <><button class="reader-btn" data-mode="english">English</button><button class="reader-btn" data-mode="both">Both</button></>}
+          {(torahData.sourcePublication?.schema === 'lh-authenticated-publication-v1' || torahData.lh1BookSource?.volume === 1) && <><button class="reader-btn" data-mode="english">English</button><button class="reader-btn" data-mode="both">Both</button></>}
         </div>
         <div class="reader-toolbar-group">
           <button class="reader-btn" id="btn-nikud">Nikud</button>
@@ -241,7 +241,7 @@ const structuredData = torahData ? JSON.stringify({
         <h3>Sections</h3>
         <ul class="reader-toc-list">
           {torahData.segments.filter(seg => !(volume11 || volume10 || volume20) || ['unit_heading','item_marker','embedded_subheading'].includes(seg.sourceRole)).map((seg, i) => (
-            <li><a href={`#seg-${seg.index}`} data-index={String(seg.index)}>{volume11 || volume10 || volume20 ? seg.en.split('\n')[0] : seg.index}</a></li>
+            <li><a href={`#seg-${seg.index}`} data-index={String(seg.index)} dir="auto">{seg.lh1Role ? (seg.en || seg.he_nikud).split('\n')[0].slice(0, 65) : volume11 || volume10 || volume20 ? seg.en.split('\n')[0] : seg.index}</a></li>
           ))}
         </ul>
       </div>
@@ -272,16 +272,17 @@ const structuredData = torahData ? JSON.stringify({
 
       {torahData.sourcePublication?.schema === 'lh-authenticated-publication-v1' ? <LhPublication data={torahData} volume11={volume11 ?? undefined} volume10={volume10 ?? undefined} volume18={volume18 ?? undefined} volume20={volume20 ?? undefined} /> : (
       <div class="reader-content mode-hebrew">
+        {torahData.lh1BookSource?.volume === 1 && <p><a href={`/reader/likutay-halachos/volume-1/${torahData.lh1BookSource.studyAid ? '#' + torahData.lh1BookSource.studyAid : ''}`}>Book study aids and supplements</a></p>}
         <div class="reader-content-original">
 {torahData.segments.map((seg) => (
-          <div class="reader-segment-pair" id={`seg-${seg.index}`}>
+          <div class:list={['reader-segment-pair', {'lh1-unnumbered': seg.lh1Role}]} id={`seg-${seg.index}`}>
             <div class="reader-segment segment-he" data-index={String(seg.index)}>
-              <span class="segment-number">{seg.index}</span>
-              <p data-nikud={seg.he}>{seg.he}</p>
+              {!seg.lh1Role && <span class="segment-number">{seg.index}</span>}
+              <p data-nikud={torahData.lh1BookSource?.volume === 1 ? seg.he_nikud : seg.he}>{seg.he}</p>
             </div>
             <div class={`reader-segment segment-en ${!seg.en ? 'empty-translation' : ''}`} data-index={String(seg.index)}>
-              <span class="segment-number">{seg.index}</span>
-              <p>{seg.en || 'Translation not yet available'}</p>
+              {!seg.lh1Role && <span class="segment-number">{seg.index}</span>}
+              <p>{seg.en || (seg.lh1Role ? '' : 'Translation not yet available')}</p>
             </div>
           </div>
         ))}
@@ -360,3 +361,6 @@ const structuredData = torahData ? JSON.stringify({
     </div>
   )}
 </Layout>
+<style>
+  .lh1-unnumbered p { white-space: pre-wrap; }
+</style>

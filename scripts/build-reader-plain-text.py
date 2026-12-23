@@ -273,10 +273,17 @@ def collect_segments(data: dict[str, Any], *, include_verse: bool = False) -> li
     if not isinstance(segs, list):
         return []
     out = []
+    lh1 = data.get("lh1BookSource", {}).get("volume") == 1
     for i, seg in enumerate(_segment_order.in_reading_order(segs, data), 1):
         if not isinstance(seg, dict):
             continue
         idx = seg.get("index") or seg.get("n") or i
+        if lh1:
+            row = {"index": idx, "he": seg["he_nikud"], "en": seg["en"]}
+            if seg.get("lh1Role"):
+                row["label"] = "Unnumbered source"
+            out.append(row)
+            continue
         he = first_text(seg, HE_KEYS)
         # In verse-by-verse commentary these are consecutive source fields,
         # not alternative readings. Never discard the verse/introduction when
@@ -293,7 +300,9 @@ def collect_segments(data: dict[str, Any], *, include_verse: bool = False) -> li
 def html_page(title: str, hebrew_title: str, source_url: str | None, txt_url: str, md_url: str, raw_url: str, segments: list[dict[str, Any]], plain_url: str, document_blocks=()) -> str:
     rows = []
     for seg in segments:
-        idx = html.escape(str(seg["index"]))
+        raw_index = str(seg["index"])
+        idx = html.escape(raw_index)
+        label = html.escape(seg.get("label") or f"Segment {raw_index}")
         he = html.escape(seg.get("he") or "")
         en = html.escape(seg.get("en") or "")
         if "blocks" in seg:
@@ -302,11 +311,11 @@ def html_page(title: str, hebrew_title: str, source_url: str | None, txt_url: st
             continue
         rows.append(f"""
 <section id="segment-{idx}" class="segment">
-  <h2>Segment {idx}</h2>
+  <h2>{label}</h2>
   {f'<div class="he" dir="rtl" lang="he">{he}</div>' if he else ''}
   {f'<div class="en" dir="ltr" lang="en">{en}</div>' if en else ''}
 </section>""")
-    toc = "\n".join(f'<li><a href="#segment-{html.escape(str(s["index"]))}">Segment {html.escape(str(s["index"]))}</a></li>' for s in segments)
+    toc = "\n".join(f'<li><a href="#segment-{html.escape(str(s["index"]))}">{html.escape(s.get("label") or ("Segment " + str(s["index"])))}</a></li>' for s in segments)
     canonical_url = source_url or plain_url
     human_link = f' · <a href="{html.escape(source_url)}">Human reader page</a>' if source_url else ''
     document_apparatus = ''.join(f'<aside><h2>{html.escape(label)}</h2><div lang="{lang}" dir="{"rtl" if lang == "he" else "ltr"}" style="white-space:pre-wrap">{html.escape(text)}</div></aside>' for label, lang, text in document_blocks)
@@ -407,8 +416,9 @@ def write_teaching(path: Path, data: dict[str, Any], book: str, part: str, torah
             md_lines += [f'## {label}\n', text, '']
     for seg in segments:
         idx = seg["index"]
-        txt_lines.append(f"Segment {idx}")
-        md_lines.append(f"\n## Segment {idx}\n")
+        label = seg.get("label") or f"Segment {idx}"
+        txt_lines.append(label)
+        md_lines.append(f"\n## {label}\n")
         if "blocks" in seg:
             for label, lang, text in seg["blocks"]:
                 txt_lines += [f"{label} ({lang.upper()}):", text, ""]
