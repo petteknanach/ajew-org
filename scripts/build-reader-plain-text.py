@@ -554,6 +554,11 @@ def main() -> None:
     lh10 = _load_sibling('lh10_edition')
     lh10_bindings = {lh10.ROUTES[url].relative_to(Path('public/reader')): (chapter,pins)
                      for url,(chapter,pins) in lh10.qualified(ROOT).items()} if (ROOT / lh10.PROJECTION).exists() else {}
+    # BEGIN Volume 11 edition preflight
+    lh11 = _load_sibling('lh11_edition')
+    lh11_bindings = {lh11.ROUTES[url].relative_to(Path('public/reader')): (chapter,pins)
+                     for url,(chapter,pins) in lh11.qualified(ROOT).items()} if (ROOT / lh11.PROJECTION).exists() else {}
+    # END Volume 11 edition preflight
     if OUT_DIR.exists():
         shutil.rmtree(OUT_DIR)
     OUT_DIR.mkdir(parents=True)
@@ -562,6 +567,9 @@ def main() -> None:
     output_owners: dict = {}
     entry_sources: dict = {}
     lh10_entries = []
+    # BEGIN Volume 11 entries
+    lh11_entries = []
+    # END Volume 11 entries
     aitzoas_edition = None
     for path in sorted(READER_DIR.rglob("*.json")):
         rel = path.relative_to(READER_DIR)
@@ -576,6 +584,19 @@ def main() -> None:
             entry_sources[id(entry)] = source
             entries.append(entry)
             continue
+        # BEGIN Volume 11 section writer
+        if rel in lh11_bindings:
+            chapter,pins = lh11_bindings[rel]
+            torah = chapter['url'].rsplit('/',1)[-1]
+            source = register_output_owner(path, lh11.BOOK, lh11.PART, torah, output_owners)
+            entry = write_teaching(path, lh11.plain_data(chapter,pins), lh11.BOOK, lh11.PART, torah)
+            if entry is None:
+                raise ValueError(f'Missing Volume 11 plain export: {torah}')
+            lh11_entries.append((torah, chapter['url'], entry))
+            entry_sources[id(entry)] = source
+            entries.append(entry)
+            continue
+        # END Volume 11 section writer
         # BEGIN Volume 20 plain section writer
         if rel in lh20_aliases:
             continue
@@ -690,6 +711,13 @@ def main() -> None:
             raise ValueError(f'Volume 10 plain export lost its canonical owner: {expected_url}')
         # Hash the published bytes after the shared HTML link hardener runs.
         lh10.label_plain_export(OUT_DIR, torah, entry)
+    # BEGIN Volume 11 labels
+    for torah, expected_url, entry in lh11_entries:
+        if entry.get('sourceUrl') != expected_url:
+            raise ValueError(f'Volume 11 plain export lost its canonical owner: {expected_url}')
+        # Hash the published bytes after the shared HTML link hardener runs.
+        lh11.label_plain_export(OUT_DIR, torah, entry)
+    # END Volume 11 labels
     (OUT_DIR / "index.json").write_text(json.dumps({"generatedFor": "ajew.org", "total": len(entries), "entries": entries}, ensure_ascii=False, indent=2), encoding="utf-8")
     by_book: dict[str, list[dict[str, Any]]] = {}
     for e in entries:

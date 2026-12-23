@@ -115,13 +115,13 @@ export function createReaderPlainAvailability({ publicDir = defaultPublicDir, si
     }
     const target = entry?.target;
     // An older Reader caller must not advertise these reviewed edition bodies.
-    if ([10,20].includes(entry?.row.editionVolume) && edition?.volume !== entry.row.editionVolume) return unavailable;
+    if ([10,11,20].includes(entry?.row.editionVolume) && edition?.volume !== entry.row.editionVolume) return unavailable;
     if (!target || !formats.every(name => regularFile(target + name, !edition))) return unavailable;
     if (edition) {
       const { row, multiple } = entry;
       if (multiple || row.editionProjectionSHA256 !== edition.projectionSHA256 || row.segments !== edition.segments ||
           target !== edition.sectionPath) return unavailable;
-      if ([10,20].includes(edition.volume) && (row.editionVolume !== edition.volume ||
+      if ([10,11,20].includes(edition.volume) && (row.editionVolume !== edition.volume ||
           source.replace(/\/$/, '') !== edition.sourcePath || row.sourceUrl !== edition.sourcePath)) return unavailable;
       try {
         if (!formats.every(name => {

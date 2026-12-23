@@ -1,0 +1,57 @@
+---
+import Lh10Inline from './Lh10Inline.astro';
+import { lh11Home } from '../lib/lh11-edition.js';
+import '../styles/lh18-reader.css';
+import '../styles/lh10-reader.css';
+const { chapter, navigationOnly = false } = Astro.props;
+---
+{navigationOnly ? <nav class="lh10-nav" aria-label="Volume 11 contents and study aids">
+  <a href={`${lh11Home}/`}>Volume 11 contents &amp; indexes</a>
+  {chapter.units.map(unit => <>
+    <a href={`#${unit.anchor}`}>{unit.title}</a>
+    <a href={`#${unit.aidAnchor}`}>Study aids — {unit.title}</a>
+  </>)}
+</nav> : chapter.units.map(unit => <>
+  {chapter.segments.filter(row => row.sourceUnit === unit.unit).map(row => {
+    const numbered = row.sourceReference !== null;
+    const heading = row.sourceRole === 'unit_heading';
+    const TextTag = heading ? 'h2' : 'div';
+    return <div id={`seg-${row.index}`} data-lh-index={row.index} data-source-owner={row.sourceOwner} data-source-role={row.sourceRole}
+      class:list={['lh18-row', 'lh10-row', numbered && 'lh18-numbered reader-segment-pair', heading && 'lh18-structure']}>
+      <span class="lh18-anchor" id={row.canonicalAnchor}></span>
+      {numbered && <div class="lh18-actions lh-passage-actions">
+        <button type="button" data-lh-copy={row.index}>Copy passage with notes</button>
+        <button type="button" data-lh-save={row.index}>Save passage with notes</button>
+      </div>}
+      {['he','en'].map(lang => <div class:list={['lh18-side','reader-segment',`segment-${lang}`]}
+        data-index={row.index} lang={lang} dir={lang === 'he' ? 'rtl' : 'ltr'}>
+        {numbered && <span class="segment-number lh-published-reference">[{row.sourceReference}]</span>}
+        <TextTag data-lh18-block data-lh18-role={numbered ? 'numbered_source_paragraph' : row.sourceRole}>
+          {row.parts[lang].map((part,i) => <>{i > 0 && '\n'}<span class:list={['lh10-source-line', part.item && 'lh10-source-item']} data-lh11-source-line={part.p}><Lh10Inline {...part} /></span>{lang === 'en' && row.sourceQualifications.filter(note => note.afterParagraph === part.p).map(note => <sup><a class="lh11-note-cue" id={`${note.id}-call`} href={`#${note.id}`} aria-label="Translator’s note"></a></sup>)}</>)}
+        </TextTag>
+        {lang === 'en' && row.sourceQualifications.length > 0 && <aside class="lh-translator-notes" aria-label="Translator notes">
+          <strong>Translator notes</strong>
+          {row.sourceQualifications.map(note => <p id={note.id} data-lh11-note dir="auto"><span data-lh11-note-body><Lh10Inline {...note} /></span> <a href={`#${note.id}-call`}>Back to passage</a></p>)}
+        </aside>}
+      </div>)}
+      {row.relatedTeaching && <a class="lh11-reference-link" href={row.relatedTeaching}>Read the referenced teaching / לעיון בהלכה</a>}
+    </div>;
+  })}
+  <details class="lh-editorial lh18-aid" id={unit.aidAnchor} lang="en" dir="ltr">
+    <summary>Summary &amp; study aids — {unit.title}</summary>
+    {unit.aid.map(row => {
+      const Tag = /Heading|Title|Subhead/.test(row.style) ? 'h3' : 'p';
+      return <>{row.text && <Tag data-lh11-aid-line={row.p}><Lh10Inline {...row} /></Tag>}
+        {row.images.map(image => <figure class="lh18-diagram" id={`lh11-diagram-${row.p}`}>
+          <a href={image.url} aria-label={`Open full-size diagram: ${image.title}`}><img src={image.url} width={image.width} height={image.height} alt={image.title} loading="lazy" decoding="async" /></a>
+          <figcaption>{image.title}</figcaption>
+        </figure>)}
+      </>;
+    })}
+  </details>
+</>)}
+<style>
+  .lh11-reference-link {grid-column:1/-1;margin-block:.5rem}
+  [data-lh11-note], .lh11-note-cue {scroll-margin-top:9rem}
+  .lh11-note-cue::after {content:'†'}
+</style>

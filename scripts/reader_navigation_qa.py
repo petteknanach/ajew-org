@@ -27,6 +27,21 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def before_lh11_export(current):
+    """Remove only the authenticated Volume 11 insertion blocks."""
+    if sha(current) != '710af46cc4117547edb27e258d33111481aa7961377ab0c4a57dc862b7d2e1c8':
+        return current
+    for indent, label in ((4, b'edition preflight'), (4, b'entries'), (8, b'section writer'), (4, b'labels')):
+        start = b' ' * indent + b'# BEGIN Volume 11 ' + label + b'\n'
+        end = b' ' * indent + b'# END Volume 11 ' + label + b'\n'
+        require(current.count(start) == current.count(end) == 1, 'Volume 11 unique producer edit')
+        a, b = current.index(start), current.index(end)
+        require(a < b, 'Volume 11 producer edit order')
+        current = current[:a] + current[b + len(end):]
+    require(sha(current) == '6e6bc824fe58295b84140a93056b172c38727880429f2caeaec4893330eabb3f', 'Volume 11 complete producer inverse')
+    return current
+
+
 def before_lh10_export(current):
     """Undo the four insertion-only hunks of the reviewed Volume 10 producer."""
     if sha(current) != '6e6bc824fe58295b84140a93056b172c38727880429f2caeaec4893330eabb3f':
@@ -42,7 +57,7 @@ def before_lh10_export(current):
 
 def before_lh20_export(current):
     """Accept only the complete reviewed V20 change, then replay older guards."""
-    current = before_lh10_export(current)
+    current = before_lh10_export(before_lh11_export(current))
     if sha(current) != 'e9d08696d31a97f812bb7355725aef6a2be13f7a77a9835dd1798dbe4ef990ad':
         return current
     for indent, label in ((4, b'plain export integration'), (8, b'plain section writer'),

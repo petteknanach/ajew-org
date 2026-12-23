@@ -3,6 +3,7 @@ import Layout from '../../../../layouts/Layout.astro';
 import Comments from '../../../../components/Comments.astro';
 import TeachingVideo from '../../../../components/TeachingVideo.astro';
 import LhPublication from '../../../../components/LhPublication.astro';
+import { bindLh11Teaching, isLh11Teaching, lh11PlainEdition, lh11Transport } from '../../../../lib/lh11-edition.js';
 import { bindLh10Teaching, isLh10Teaching, lh10PlainEdition, lh10Transport } from '../../../../lib/lh10-edition.js';
 import { bindLh18Teaching, isLh18Teaching, lh18PlainEdition } from '../../../../lib/lh18-edition.js';
 import { bindLh20Teaching, isLh20Teaching, lh20ProjectionSHA256, lh20Transport } from '../../../../lib/lh20-edition.js';
@@ -49,6 +50,7 @@ const torahNum = parseInt(torah);
 let torahData = null;
 let error = null;
 let summaryEntries = [];
+let volume11 = null;
 let volume10 = null;
 let volume18 = null;
 let volume20 = null;
@@ -57,6 +59,7 @@ try {
   const filePath = path.join(process.cwd(), `public/reader/likutay-halachos/part-${partNum}/halacha-${torahNum}.json`);
   const raw = fs.readFileSync(filePath);
   torahData = JSON.parse(raw);
+  volume11 = bindLh11Teaching(part, torah, Astro.url.pathname, raw, torahData);
   volume10 = bindLh10Teaching(part, torah, Astro.url.pathname, raw, torahData);
   volume18 = bindLh18Teaching(part, torah, Astro.url.pathname, raw, torahData);
   volume20 = bindLh20Teaching(part, torah, Astro.url.pathname, raw, torahData);
@@ -64,9 +67,10 @@ try {
     readerTransportVersion: volume18.readerTransportVersion, segments: volume18.segments,
     legacyAnnotationContext: volume18.legacyAnnotationContext };
   if (volume20) torahData = lh20Transport(volume20);
+  if (volume11) torahData = lh11Transport(volume11, torahData);
   if (volume10) torahData = lh10Transport(volume10, torahData);
 } catch (e) {
-  if (isLh10Teaching(part, torah) || isLh18Teaching(part, torah) || isLh20Teaching(part, torah)) throw e;
+  if (isLh11Teaching(part, torah) || isLh10Teaching(part, torah) || isLh18Teaching(part, torah) || isLh20Teaching(part, torah)) throw e;
   error = `Halacha ${torahNum} not found`;
 }
 
@@ -77,7 +81,7 @@ if (torahData) {
   try {
     const summaryPath = path.join(process.cwd(), 'public/reader/likutay-halachos/summaries/index.json');
     const summaryIndex = JSON.parse(fs.readFileSync(summaryPath, 'utf8'));
-    if (!volume10 && !volume20) summaryEntries = (summaryIndex.items || []).filter((item) => item.part === partNum && (item.torah === torahNum || item.readerAliases?.includes(torahNum)));
+    if (!volume11 && !volume10 && !volume20) summaryEntries = (summaryIndex.items || []).filter((item) => item.part === partNum && (item.torah === torahNum || item.readerAliases?.includes(torahNum)));
   } catch (e) {}
 
   if (!torahData.navigation) {
@@ -95,7 +99,7 @@ if (torahData) {
 const bookName = 'Likutay Halachos';
 const bookHebrew = 'ליקוטי הלכות';
 const itemName = 'Halacha';
-const structuredSource = volume10 || volume18 || volume20;
+const structuredSource = volume11 || volume10 || volume18 || volume20;
 
 const pageTitle = torahData
   ? `${torahData.hebrewTitle || torahData.title} - Likutay Halachos`
@@ -117,7 +121,7 @@ const structuredData = torahData ? JSON.stringify({
 }) : '';
 ---
 
-<Layout title={pageTitle} description={pageDesc} readerPlainEdition={volume10 ? lh10PlainEdition(volume10) : volume18 ? lh18PlainEdition(volume18) : volume20 ? lh20PlainEdition(lh20ExportBinding, volume20, lh20ProjectionSHA256) : undefined}>
+<Layout title={pageTitle} description={pageDesc} readerPlainEdition={volume11 ? lh11PlainEdition(volume11) : volume10 ? lh10PlainEdition(volume10) : volume18 ? lh18PlainEdition(volume18) : volume20 ? lh20PlainEdition(lh20ExportBinding, volume20, lh20ProjectionSHA256) : undefined}>
   {torahData && structuredData && (
     <script type="application/ld+json" set:html={structuredData} slot="head" />
   )}
@@ -236,8 +240,8 @@ const structuredData = torahData ? JSON.stringify({
         <button class="reader-toc-close">&times;</button>
         <h3>Sections</h3>
         <ul class="reader-toc-list">
-          {torahData.segments.filter(seg => !(volume10 || volume20) || ['unit_heading','item_marker','embedded_subheading'].includes(seg.sourceRole)).map((seg, i) => (
-            <li><a href={`#seg-${seg.index}`} data-index={String(seg.index)}>{volume10 || volume20 ? seg.en.split('\n')[0] : seg.index}</a></li>
+          {torahData.segments.filter(seg => !(volume11 || volume10 || volume20) || ['unit_heading','item_marker','embedded_subheading'].includes(seg.sourceRole)).map((seg, i) => (
+            <li><a href={`#seg-${seg.index}`} data-index={String(seg.index)}>{volume11 || volume10 || volume20 ? seg.en.split('\n')[0] : seg.index}</a></li>
           ))}
         </ul>
       </div>
@@ -266,7 +270,7 @@ const structuredData = torahData ? JSON.stringify({
         ) : <span class="disabled">Next &rarr;</span>}
       </div>
 
-      {torahData.sourcePublication?.schema === 'lh-authenticated-publication-v1' ? <LhPublication data={torahData} volume10={volume10 ?? undefined} volume18={volume18 ?? undefined} volume20={volume20 ?? undefined} /> : (
+      {torahData.sourcePublication?.schema === 'lh-authenticated-publication-v1' ? <LhPublication data={torahData} volume11={volume11 ?? undefined} volume10={volume10 ?? undefined} volume18={volume18 ?? undefined} volume20={volume20 ?? undefined} /> : (
       <div class="reader-content mode-hebrew">
         <div class="reader-content-original">
 {torahData.segments.map((seg) => (

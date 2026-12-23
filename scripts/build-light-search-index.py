@@ -24,6 +24,7 @@ from qualified_yereach_haeitanim_exports import is_source as is_yereach_source, 
 from qualified_aitzoas362_exports import (is_archive as is_aitzoas_archive, is_source as is_aitzoas_source, load_edition as load_aitzoas_edition, checked_section as aitzoas_checked_section, search_text as aitzoas_search_text)
 from lh18_search import ROUTES as LH18_ROUTES, load_documents as load_lh18_documents, source_path as lh18_source_path, wanted as lh18_wanted
 from lh20_search import load_documents as load_lh20_documents
+from lh11_edition import search_documents as load_lh11_documents
 from lh10_edition import search_documents as load_lh10_documents
 
 READER_DIR = Path('public/reader')
@@ -195,7 +196,8 @@ if lh18_wanted(Path('.'), (r.route for r in routed_sources)):
     lh18_docs = load_lh18_documents(Path('.'))
 lh20_docs = load_lh20_documents(Path('.'), routed_sources)
 lh10_docs = load_lh10_documents(Path('.'), routed_sources)
-publication_docs = {**lh10_docs, **lh18_docs, **lh20_docs}
+lh11_docs = load_lh11_documents(Path('.'), routed_sources)
+publication_docs = {**lh11_docs, **lh10_docs, **lh18_docs, **lh20_docs}
 for routed in routed_sources:
     fpath = routed.source
     url = routed.route

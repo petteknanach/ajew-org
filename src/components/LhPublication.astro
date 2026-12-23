@@ -4,8 +4,9 @@ import path from 'node:path';
 import Lh18SourceRows from './Lh18SourceRows.astro';
 import Lh18Aid from './Lh18Aid.astro';
 import Lh20TeachingContent from './Lh20TeachingContent.astro';
+import Lh11TeachingContent from './Lh11TeachingContent.astro';
 import Lh10TeachingContent from './Lh10TeachingContent.astro';
-interface Props { data: any; volume10?: any; volume18?: any; volume20?: any }
+interface Props { data: any; volume11?: any; volume10?: any; volume18?: any; volume20?: any }
 const imageSizes = new Map<string, {width: number; height: number}>();
 function imageSize(url: string) {
   if (imageSizes.has(url)) return imageSizes.get(url)!;
@@ -21,7 +22,7 @@ function imageSize(url: string) {
   imageSizes.set(url, size);
   return size;
 }
-const { data, volume10, volume18, volume20 } = Astro.props;
+const { data, volume11, volume10, volume18, volume20 } = Astro.props;
 const edition = data.sourcePublication;
 const multiEdition = data.readerTransportVersion === 2;
 const publications = multiEdition ? [edition, ...(data.sourcePublications || [])] : [edition];
@@ -33,20 +34,21 @@ const isStructure = (segment: any) => segment.sourceEdition && ['unit_heading', 
 const body = JSON.stringify(data).replace(/</g, '\\u003c');
 ---
 
-<div class:list={['reader-content mode-hebrew lh-publication', (volume10 || volume18 || volume20) && 'lh18-reader', volume20 && 'lh20-reader']} data-lh-publication={edition.edition}>
+<div class:list={['reader-content mode-hebrew lh-publication', (volume11 || volume10 || volume18 || volume20) && 'lh18-reader', volume20 && 'lh20-reader']} data-lh-publication={edition.edition}>
   <p class="lh-edition-credit">{multiEdition ? `Matched source ${publications.length === 1 ? 'edition' : 'editions'} · ${publications.length === 1 ? 'Volume' : 'Volumes'} ${publications.map((publication: any) => publication.volume).join(', ')} · Bracketed references are separate from the traditional items.` : 'Matched source edition · Volume 5 · Bracketed references are separate from the traditional items.'}</p>
   {volume18 && <nav aria-label="Volume 18 apparatus">
     <a href="/reader/likutay-halachos/volume-18/">Volume 18 contents and supplements</a>{' · '}
     <a href={volume18.aidUrl}>Summary &amp; study aids</a>
   </nav>}
   {volume20 && <Lh20TeachingContent chapter={volume20} navigationOnly />}
+  {volume11 && <Lh11TeachingContent chapter={volume11} navigationOnly />}
   {volume10 && <Lh10TeachingContent chapter={volume10} navigationOnly />}
   {multiEdition && publications.map((publication: any) => publication.sourceQualifications?.length > 0 && <aside class="lh-translator-notes" aria-label={`Source edition qualifications, Volume ${publication.volume}`}>
     <strong>Source edition qualifications · Volume {publication.volume}</strong>
     {publication.sourceQualifications.map((note: any) => <p id={`edition-${publication.edition}-${note.id}`} dir="auto">{note.text}</p>)}
   </aside>)}
   <div class="reader-content-original">
-    {volume18 ? <><Lh18SourceRows edition={volume18} teaching /><Lh18Aid volume={volume18} /></> : volume20 ? <Lh20TeachingContent chapter={volume20} /> : volume10 ? <Lh10TeachingContent chapter={volume10} /> : data.segments.map((segment: any, position: number) => (
+    {volume18 ? <><Lh18SourceRows edition={volume18} teaching /><Lh18Aid volume={volume18} /></> : volume20 ? <Lh20TeachingContent chapter={volume20} /> : volume11 ? <Lh11TeachingContent chapter={volume11} /> : volume10 ? <Lh10TeachingContent chapter={volume10} /> : data.segments.map((segment: any, position: number) => (
       <>
         {multiEdition && publications.length > 1 && (position === 0 || data.segments[position - 1].sourceEdition !== segment.sourceEdition) && <h2 class="lh-edition-boundary" data-source-edition={segment.sourceEdition}>Source edition · Likutay Halachos, Volume {publications.find((publication: any) => publication.edition === segment.sourceEdition)!.volume}</h2>}
         {isStructure(segment) ? (
@@ -120,7 +122,7 @@ const body = JSON.stringify(data).replace(/</g, '\\u003c');
     <label>Earlier personal note<textarea data-lh-legacy-note={context.noteKey} dir="auto"></textarea></label>
     <button type="button" data-lh-save-legacy-note={context.noteKey}>Save earlier note</button>
   </details>)}
-  {(volume10 || volume18 || volume20) && <div data-lh18-earlier-selections hidden><h3>Earlier saved text selections on this route</h3>
+  {(volume11 || volume10 || volume18 || volume20) && <div data-lh18-earlier-selections hidden><h3>Earlier saved text selections on this route</h3>
     <p>These selections remain under their earlier identity. They are not reapplied to the corrected text.</p><ul></ul></div>}
 </details>
 <p class="lh-action-status" role="status" aria-live="polite"></p>
