@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 export const lh10Home = '/reader/likutay-halachos/volume-10';
+export const lh10DevotionalSections = Object.freeze(['tikun-haklali', 'short-prayer', 'holy-yearning-soul-factory', 'rabbi-nachman-s-personal-attention']);
 export const lh10ProjectionSHA256 = '071f1cf56b9777130639e7399a30bac22ac9d97c85cebf6d0125f6960159f513';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 let edition;

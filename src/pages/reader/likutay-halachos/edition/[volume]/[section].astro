@@ -1,0 +1,54 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import Layout from '../../../../../layouts/Layout.astro';
+import Lh10Inline from '../../../../../components/Lh10Inline.astro';
+import apparatus from '../../../../../data/lh45-supplements.json';
+import '../../../../../styles/lh10-reader.css';
+
+export function getStaticPaths() {
+  return Object.entries(apparatus).flatMap(([volume, {sections}]) =>
+    ['contents', ...Object.keys(sections)].map(section => ({params: {volume, section}})));
+}
+interface Row {p: number; text: string; lang: string; links?: [number, number, string][]; image?: string; heading?: boolean}
+interface Section {title: string; groups: Record<string, Row[]>}
+interface StudyAid {sourceEdition?: string; title: string; readerUrl: string; studyAidUrl: string; summaryUrl: string}
+const volume = Astro.params.volume as keyof typeof apparatus;
+const section = Astro.params.section!;
+const sections = apparatus[volume].sections as Record<string, Section>;
+const directory = section === 'contents';
+const title = directory ? 'Contents & supplements' : sections[section].title;
+const home = `/reader/likutay-halachos/edition/${volume}`;
+const edition = volume === '4' ? 'lh-volume-4-supplied-finals-v3' : 'lh-volume-5-en13-he2';
+const aids = directory ? (JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public/reader/likutay-halachos/summaries/index.json'), 'utf8')).items as StudyAid[]).filter(item => item.sourceEdition === edition) : [];
+---
+<Layout title={`${title} · Likutay Halachos Volume ${volume}`} description={`${title} for Likutay Halachos Volume ${volume}.`}>
+  <main class="lh10-apparatus" data-lh45-directory={directory ? volume : undefined} data-lh45-apparatus={directory ? undefined : section}>
+    <nav class="lh10-nav" aria-label={`Volume ${volume}`}>
+      <a href="/reader/likutay-halachos/1/">Orach Chaim 1 contents</a>
+      {!directory && <a href={`${home}/contents/`}>Volume {volume} contents &amp; supplements</a>}
+    </nav>
+    <h1>Volume {volume} · {title}</h1>
+    {directory ? <>
+      <h2>Front matter &amp; supplements</h2>
+      <ul>{Object.entries(sections).map(([slug, {title: name}]) => <li><a href={`${home}/${slug}/`}>{name}</a></li>)}</ul>
+      <h2>Teachings, summaries &amp; study aids</h2>
+      <ol>{aids.map(item => <li><span dir="auto">{item.title.replace(/^Translator’s summary and study aids — /, '')}</span>{' · '}
+        <a href={item.readerUrl}>Teaching</a>{' · '}<a href={item.studyAidUrl}>Study aids in the Reader</a>{' · '}<a href={item.summaryUrl}>Summary page</a>
+      </li>)}</ol>
+    </> : Object.entries(sections[section].groups).map(([lang, rows]) => <section lang={lang} dir={lang === 'he' ? 'rtl' : 'ltr'} data-lh45-group={lang}>
+      {section === 'front-matter' && <h2>{lang === 'he' ? 'עברית' : 'English'}</h2>}
+      {rows.map(row => <>
+        {row.text && (row.heading
+          ? <h2 data-lh45-line={row.p} lang={row.lang} dir="auto"><Lh10Inline text={row.text} links={row.links} /></h2>
+          : <p data-lh45-line={row.p} lang={row.lang} dir={row.lang === 'he' ? 'rtl' : 'ltr'}><Lh10Inline text={row.text} links={row.links} /></p>)}
+        {row.image && <figure><a href={row.image}><img src={row.image} alt="Facsimile of the Pettek" loading="lazy" decoding="async" /></a></figure>}
+      </>)}
+    </section>)}
+  </main>
+</Layout>
+<style>
+  [data-lh45-line]{white-space:pre-wrap;overflow-wrap:anywhere}
+  [data-lh45-directory] li{margin-block:.4rem}
+  [data-lh45-apparatus] img{max-width:100%;height:auto}
+</style>

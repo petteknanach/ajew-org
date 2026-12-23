@@ -2,9 +2,9 @@
 import Layout from '../../../../layouts/Layout.astro';
 import { lh11Home, loadLh11 } from '../../../../lib/lh11-edition.js';
 import '../../../../styles/lh10-reader.css';
-const { routes, ancillary } = loadLh11();
+const { routes } = loadLh11();
 ---
-<Layout title="Likutay Halachos · Volume 11" description="Evening Prayer 1–4 and Bedtime Shima 1–2 in Hebrew and English, with notes, study aids and indexes.">
+<Layout title="Likutay Halachos · Volume 11" description="Evening Prayer 1–4 and Bedtime Shima 1–2 in Hebrew and English, with notes, study aids and supplements.">
   <section class="lh10-apparatus" data-lh11-directory>
     <nav class="lh10-nav" aria-label="Reader"><a href="/reader/likutay-halachos/2/">Orach Chaim, Part 2</a></nav>
     <h1>Likutay Halachos · Volume 11</h1>
@@ -12,13 +12,9 @@ const { routes, ancillary } = loadLh11();
     <h2>Teachings</h2>
     <ol>{Object.values(routes).flatMap(chapter => chapter.units.map(unit =>
       <li><a href={`${chapter.url}/#${unit.anchor}`}>{unit.title}</a> · <bdi lang="he" dir="rtl">{unit.hebrewTitle}</bdi> · <a href={`${chapter.url}/#${unit.aidAnchor}`}>Study aids</a></li>))}</ol>
-    <h2>Indexes and front matter</h2>
+    <h2>Front matter and supplements</h2>
     <ul>
-      {Object.entries(ancillary).map(([slug,page]) => <li><a href={`${lh11Home}/${slug}/`}>{page.title}</a></li>)}
       <li><a href={`${lh11Home}/front-matter/`}>Front matter</a></li>
-    </ul>
-    <h2>Also in Volume 11</h2>
-    <ul>
       <li><a href="/reader/yisroel-karduner/2/">Rabbi Yisroel Karduner</a></li>
       <li><a href={`${lh11Home}/conclusion/`}>Conclusion</a></li>
     </ul>

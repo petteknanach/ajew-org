@@ -1,11 +1,11 @@
 ---
 import Layout from '../../../../layouts/Layout.astro';
-import { lh10Home, lh10ReferenceUrl, loadLh10 } from '../../../../lib/lh10-edition.js';
+import { lh10Home, lh10ReferenceUrl, loadLh10, lh10DevotionalSections } from '../../../../lib/lh10-edition.js';
 import '../../../../styles/lh10-reader.css';
 const { routes, ancillary } = loadLh10();
 const chapters = Object.values(routes);
 ---
-<Layout title="Likutay Halachos — Volume 10" description="Bilingual Afternoon Prayer 1–7, with translator’s aids, notes, and indices.">
+<Layout title="Likutay Halachos — Volume 10" description="Bilingual Afternoon Prayer 1–7, with translator’s aids, notes, and devotional readings.">
   <main class="lh10-apparatus" data-lh10-directory>
     <nav class="lh10-nav" aria-label="Reader"><a href="/reader/likutay-halachos/2/">Orach Chaim, Part 2</a></nav>
     <h1>Likutay Halachos — Volume 10</h1>
@@ -23,12 +23,12 @@ const chapters = Object.values(routes);
       <li><a href={`${routes['44'].url}/#lh10-first-outline`}>First closing outline [291–298]</a></li>
       <li><a href={`${routes['44'].url}/#lh10-second-outline`}>Second closing outline [299–303]</a></li>
     </ul>
-    <h2>Front matter, notes, indices, and devotional readings</h2>
-    <p class="lh10-measure">The Hebrew teaching ends at [303]. The study aids, diagrams, indices, and devotional back matter are supplied in the English edition.</p>
+    <h2>Front matter, notes, and devotional readings</h2>
+    <p class="lh10-measure">The Hebrew teaching ends at [303]. The study aids, diagrams, and devotional back matter are supplied in the English edition.</p>
     <ul>
       <li><a href={`${lh10Home}/front-matter/`}>Front matter</a></li>
       <li><a href={`${lh10Home}/reading-companion/`}>Reading companion and source notes</a></li>
-      {Object.entries(ancillary).map(([slug,page]) => <li><a href={`${lh10Home}/${slug}/`}>{page.title}</a></li>)}
+      {lh10DevotionalSections.map(slug => <li><a href={`${lh10Home}/${slug}/`}>{ancillary[slug].title}</a></li>)}
     </ul>
   </main>
 </Layout>

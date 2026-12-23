@@ -55,7 +55,7 @@ def test(source, origin):
         return nodes[0]
     def element(path,id):
         return node(path,f'//*[@id="{id}"]')
-    def piece(path, part, lang, selector=None, heading=None):
+    def piece(path, part, lang, selector=None, *, rendered=True):
         p = part['p']; text = part['text']; marker = part['marker']
         saved = exact[lang][p][0]
         visible = saved
@@ -75,12 +75,12 @@ def test(source, origin):
         assert p not in membership[lang], (lang,p,'duplicate physical paragraph')
         membership[lang].add(p)
         seen['source_paragraphs'] += 1
-        if origin and (selector or heading):
-            assert node(path,selector or heading).text_content() == text, (path,lang,p,selector)
+        if origin and rendered and selector:
+            assert node(path,selector).text_content() == text, (path,lang,p,selector)
         for a, target, raw in part['anchors']:
             assert a == raw-len(marker)
             assert len(xml[lang][p].xpath(f'.//w:bookmarkStart[@w:name="{target.removeprefix("lh11-spot-")}"]', namespaces={'w':W[1:-1]})) == 1
-            if origin:
+            if origin and rendered:
                 element(path,target)
         link_nodes = xml[lang][p].findall('.//'+W+'hyperlink')
         assert len(link_nodes) == len(part['links']), (lang,p)
@@ -94,7 +94,7 @@ def test(source, origin):
                 assert url.fragment == 'lh11-spot-'+anchor
                 if origin:
                     element(url.path,url.fragment)
-                wants.setdefault(path,Counter())[href] += 1
+                if rendered: wants.setdefault(path,Counter())[href] += 1
                 seen['internal_occurrence_links'] += 1
             else:
                 assert href == relationships[lang][original.get(R+'id')]
@@ -119,7 +119,7 @@ def test(source, origin):
                     assert context['originalContext'] == segment and context['noteKey'] == old['id']+':'+str(segment['index'])
                     element(url,'seg-'+str(segment['index']))
                     seen['legacy_anchors']+=1
-                assert node(url,f'//a[@href="{DIRECTORY}/"][contains(.,"indexes")]') is not None
+                assert node(url,f'//a[@href="{DIRECTORY}/"][contains(.,"contents & supplements")]') is not None
             for row in rows:
                 if origin:
                     element(url,row['canonicalAnchor']); element(url,'seg-'+row['index'])
@@ -166,7 +166,10 @@ def test(source, origin):
         path=DIRECTORY+'/'+slug
         for i, part in enumerate(section['rows']):
             if not i: assert part['text'] == section['title'] and not part['anchors'] and not part['links']
-            piece(path,part,'en',f'//*[@data-lh11-index-line="{part["p"]}"]' if i else None,'//section[@data-lh11-apparatus]/h1' if not i else None)
+            piece(path,part,'en',rendered=False)
+        if origin:
+            assert page(path).xpath('//*[@data-lh11-directory]')
+            assert not page(path).xpath('//*[@data-lh11-apparatus]')
         seen['indexes']+=1
     for lang, parts in decoded['front'].items():
         for part in parts: piece(DIRECTORY+'/front-matter',part,lang,f'//section[@lang="{lang}"]//*[@data-lh11-front-line="{part["p"]}"]')
@@ -179,6 +182,8 @@ def test(source, origin):
         for path, links in wants.items():
             assert not links-Counter(page(path).xpath('//a/@href')), path
         directory = page(DIRECTORY)
+        for slug in decoded['ancillary']:
+            assert all(link.rstrip('/') != DIRECTORY+'/'+slug for link in directory.xpath('//a/@href'))
         assert directory.xpath(f'//a[@href="{DIRECTORY}/conclusion/"]')
         assert directory.xpath('//a[@href="/reader/yisroel-karduner/2/"]')
         assert page('/reader/yisroel-karduner/2').xpath('//a[@href="/reader/yisroel-karduner/2/1/"]')

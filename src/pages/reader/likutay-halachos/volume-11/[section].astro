@@ -7,24 +7,17 @@ export function getStaticPaths() {
   return ['front-matter', ...Object.keys(loadLh11().ancillary)].map(section => ({ params: { section } }));
 }
 const section = Astro.params.section;
-const { front, ancillary } = loadLh11();
-const isFront = section === 'front-matter';
-const title = isFront ? 'Front matter' : ancillary[section].title;
+if (section !== 'front-matter') return Astro.redirect(`${lh11Home}/`, 301);
+const { front } = loadLh11();
+const title = 'Front matter';
 ---
 <Layout title={`${title} · Likutay Halachos Volume 11`} description={`${title} of the published Likutay Halachos Volume 11 edition.`}>
   <section class="lh10-apparatus" data-lh11-apparatus={section}>
     <nav class="lh10-nav" aria-label="Volume 11"><a href={`${lh11Home}/`}>Volume 11 contents</a></nav>
     <h1>{title}</h1>
-    {isFront ? Object.entries(front).map(([lang,rows]) => <section lang={lang} dir={lang === 'he' ? 'rtl' : 'ltr'}>
+    {Object.entries(front).map(([lang,rows]) => <section lang={lang} dir={lang === 'he' ? 'rtl' : 'ltr'}>
       <h2>{lang === 'he' ? 'עברית' : 'English'}</h2>
       {rows.map(row => <p data-lh11-front-line={row.p}><Lh10Inline {...row} /></p>)}
-    </section>) : <>
-      <p>Page numbers refer to the printed edition. The links open the cited passage in the Reader.</p>
-      {section === 'index-of-source-references' && <ul>{Object.entries(ancillary).slice(1,-1).map(([slug,page]) => <li><a href={`${lh11Home}/${slug}/`}>{page.title}</a></li>)}</ul>}
-      {ancillary[section].rows.slice(1).map(row => {
-        const Tag = !row.links.length && !row.text.startsWith('\t') ? 'h2' : 'p';
-        return <Tag class:list={['lh10-index-entry', !row.links.length && 'lh10-index-group']} data-lh11-index-line={row.p}><Lh10Inline {...row} /></Tag>;
-      })}
-    </>}
+    </section>)}
   </section>
 </Layout>

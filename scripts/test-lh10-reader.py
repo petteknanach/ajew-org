@@ -57,13 +57,13 @@ def test(args):
     def expect(path, identifier):
         assert identifier not in expected_ids.setdefault(path,set()), (path,identifier)
         expected_ids[path].add(identifier)
-    def spots(path, part):
+    def spots(path, part, rendered=True):
         for offset, anchor, raw in part.get('anchors',[]):
             assert offset == max(0,raw-len(part['marker']))
-            expect(path, anchor)
+            if rendered: expect(path, anchor)
         for a,b,href in part.get('links',[]):
             assert 0 <= a < b <= len(part['text']) and part['text'][a:b].strip(), (path,part['p'])
-            target_links.append((path, href, part['text'][a:b]))
+            if rendered: target_links.append((path, href, part['text'][a:b]))
     def text_holds(lang, part):
         if body:
             assert body[lang][part['p']][0] == part['marker']+part['text'], (lang,part['p'],repr(body[lang][part['p']][0][:50]),repr(part['text'][:50]))
@@ -143,14 +143,21 @@ def test(args):
     counts.update({'translator_notes':sum(note['kind']=='translator' for _,note in notes),
                    'author_citations':len(author), 'legacy_anchors':retained,'legacy_with_overlap':mapped,'diagrams':len(figures)})
     assert len(figures) == len(set(figures)) == 14
+    directory_sections = page(HOME).xpath('//a/@href') if args.url else []
     for slug, apparatus in source['ancillary'].items():
         path=HOME+'/'+slug
-        if args.url:
+        rendered = slug in {'tikun-haklali', 'short-prayer', 'holy-yearning-soul-factory', 'rabbi-nachman-s-personal-attention'}
+        if args.url and rendered:
+            assert path+'/' in directory_sections
             assert page(path).xpath('string(//main[@data-lh10-apparatus]/h1)') == apparatus['title']
+        elif args.url:
+            assert path+'/' not in directory_sections and path not in directory_sections
+            assert page(path+'/').xpath('//*[@data-lh10-directory]')
+            assert not page(path+'/').xpath('//*[@data-lh10-apparatus]')
         for position, part in enumerate(apparatus['rows']):
             text_holds('en',part)
-            spots(path,part)
-            if args.url and (part['text'] or part['anchors']):
+            spots(path,part,rendered)
+            if args.url and rendered and (part['text'] or part['anchors']):
                 element, = page(path).xpath(f'//*[@id="lh10-print-{part["p"]}"]')
                 expected_text = '' if position == 0 and part['text'] == apparatus['title'] else part['text']
                 assert element.text_content() == expected_text, (slug,part['p'])

@@ -33,6 +33,7 @@ const noticeHrefs: Record<string, string> = {
 };
 const multiEdition = data.readerTransportVersion === 2;
 const publications = multiEdition ? [edition, ...(data.sourcePublications || [])] : [edition];
+const earlyEditions = publications.filter((publication: any) => [4, 5].includes(publication.volume));
 if (new Set(publications.map((publication: any) => publication.edition)).size !== publications.length) throw new Error('Duplicate LH source edition');
 const finalRecords = new Map(publications.flatMap((publication: any) => publication.units.map((unit: any) => [`${publication.edition}:${unit.recordIndices.at(-1)}`, unit])));
 const sourceNotes = (segment: any) => multiEdition ? [...(segment.translatorNotes || []), ...(segment.sourceQualifications || [])] : (segment.translatorNotes || []);
@@ -50,6 +51,9 @@ const body = JSON.stringify(data).replace(/</g, '\\u003c');
 <div class:list={['reader-content mode-hebrew lh-publication', (volume11 || volume10 || volume18 || volume20) && 'lh18-reader', volume20 && 'lh20-reader']} data-lh-publication={edition.edition} data-lh-source-intervals={sourceIntervals ? '' : undefined}>
   <p class="lh-edition-credit">{multiEdition ? `Matched source ${publications.length === 1 ? 'edition' : 'editions'} · ${publications.length === 1 ? 'Volume' : 'Volumes'} ${publications.map((publication: any) => publication.volume).join(', ')} · Bracketed references are separate from the traditional items.` : 'Matched source edition · Volume 5 · Bracketed references are separate from the traditional items.'}</p>
   {sourceIntervals && <p class="lh-edition-credit">Numbered paragraphs match by the source-book reference. Unnumbered text between references is grouped by source order; its paragraph breaks need not match across languages.</p>}
+  {earlyEditions.length > 0 && <nav aria-label="Source-edition contents and supplements">
+    {earlyEditions.map((publication: any, i: number) => <>{i > 0 && ' · '}<a href={`/reader/likutay-halachos/edition/${publication.volume}/contents/`}>Volume {publication.volume} contents &amp; supplements</a></>)}
+  </nav>}
   {volume18 && <nav aria-label="Volume 18 apparatus">
     <a href="/reader/likutay-halachos/volume-18/">Volume 18 contents and supplements</a>{' · '}
     <a href={volume18.aidUrl}>Summary &amp; study aids</a>

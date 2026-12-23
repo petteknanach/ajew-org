@@ -6,7 +6,7 @@ import '../styles/lh10-reader.css';
 const { chapter, navigationOnly = false } = Astro.props;
 ---
 {navigationOnly ? <nav class="lh10-nav" aria-label="Volume 11 contents and study aids">
-  <a href={`${lh11Home}/`}>Volume 11 contents &amp; indexes</a>
+  <a href={`${lh11Home}/`}>Volume 11 contents &amp; supplements</a>
   {chapter.units.map(unit => <>
     <a href={`#${unit.anchor}`}>{unit.title}</a>
     <a href={`#${unit.aidAnchor}`}>Study aids — {unit.title}</a>

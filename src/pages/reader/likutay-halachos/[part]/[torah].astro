@@ -92,7 +92,7 @@ if (torahData) {
   try {
     const summaryPath = path.join(process.cwd(), 'public/reader/likutay-halachos/summaries/index.json');
     const summaryIndex = JSON.parse(fs.readFileSync(summaryPath, 'utf8'));
-    if (!volume89 && !volume11 && !volume10 && !volume20 && !wholeTopicsEdition) summaryEntries = (summaryIndex.items || []).filter((item) => item.part === partNum && (item.torah === torahNum || item.readerAliases?.includes(torahNum)));
+    if (!volume89 && !volume20 && !wholeTopicsEdition) summaryEntries = (summaryIndex.items || []).filter((item) => item.part === partNum && (item.torah === torahNum || item.readerAliases?.includes(torahNum)));
   } catch (e) {}
 
   if (!torahData.navigation) {

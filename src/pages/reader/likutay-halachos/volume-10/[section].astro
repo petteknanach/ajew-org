@@ -1,13 +1,16 @@
 ---
 import Layout from '../../../../layouts/Layout.astro';
 import Lh10Inline from '../../../../components/Lh10Inline.astro';
-import { lh10Home, lh10ReferenceUrl, loadLh10 } from '../../../../lib/lh10-edition.js';
+import { lh10Home, lh10ReferenceUrl, loadLh10, lh10DevotionalSections } from '../../../../lib/lh10-edition.js';
 import '../../../../styles/lh10-reader.css';
 export function getStaticPaths() {
   const { ancillary } = loadLh10();
   return [...Object.keys(ancillary), 'front-matter', 'reading-companion'].map(section => ({params:{section}}));
 }
 const { section } = Astro.params;
+if (section !== 'front-matter' && section !== 'reading-companion' && !lh10DevotionalSections.includes(section)) {
+  return Astro.redirect(`${lh10Home}/`, 301);
+}
 const edition = loadLh10();
 const page = edition.ancillary[section];
 const title = page?.title ?? (section === 'front-matter' ? 'Front matter' : 'Reading companion and source notes');
@@ -34,12 +37,10 @@ const title = page?.title ?? (section === 'front-matter' ? 'Front matter' : 'Rea
         <nav class="lh10-nav" aria-label="Passage links">{entry.references.map(ref => <a href={lh10ReferenceUrl(ref)}>[{ref}]</a>)}</nav>
       </article>)}
     </> : <section lang="en" dir="ltr" aria-label={title}>
-      {section === 'index-of-source-references' && <ul>{Object.entries(edition.ancillary).slice(1,8).map(([slug,item]) => <li><a href={`${lh10Home}/${slug}/`}>{item.title}</a></li>)}</ul>}
       {page?.rows.map((row, i) => {
         const Tag = i > 0 && /Heading|Subhead/.test(row.style) ? 'h2' : 'p';
         return <>
-          {(row.text || row.anchors.length) && <Tag class:list={[row.style.includes('IndexEntry') && 'lh10-index-entry', row.style.includes('IndexGroup') && 'lh10-index-group']}
-            id={`lh10-print-${row.p}`}><Lh10Inline {...{...row, text:i === 0 && row.text === title ? '' : row.text}} /></Tag>}
+          {(row.text || row.anchors.length) && <Tag id={`lh10-print-${row.p}`}><Lh10Inline {...{...row, text:i === 0 && row.text === title ? '' : row.text}} /></Tag>}
           {row.images.map(image => <figure><a href={image.url}><img src={image.url} alt={image.title} loading="lazy" decoding="async" /></a></figure>)}
         </>;
       })}
