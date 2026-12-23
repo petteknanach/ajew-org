@@ -253,6 +253,7 @@ def require_aitzoas_catalog_inventory(he, en):
 def main():
     from lh11_edition import PIN as lh11_projection, checked_light_catalogs as lh11_checked_light_catalogs
     from lh10_edition import PIN as lh10_projection, checked_light_catalogs as lh10_checked_light_catalogs
+    from lh89_edition import PIN as lh89_projection, checked_light_catalogs as lh89_checked_light_catalogs
     he = load_gz('light-search-index-he.json.gz')
     en = load_gz('light-search-index-en.json.gz')
     require_aitzoas_catalog_inventory(he, en)
@@ -260,6 +261,7 @@ def main():
     lh20_docs = lh20_checked_light_catalogs(ROOT, he, en)
     lh11_docs = lh11_checked_light_catalogs(ROOT, he, en)
     lh10_docs = lh10_checked_light_catalogs(ROOT, he, en)
+    lh89_docs = lh89_checked_light_catalogs(ROOT, he, en)
     # Light artifacts already contain canonical public links from the shared
     # source resolver.  Never run a second, lossy path rewrite here.
     by_link = {}
@@ -311,7 +313,10 @@ def main():
         book = (hd.get('b') or ed.get('b') or '').strip()
         aliases = (hd.get('a') or ed.get('a') or '').strip()
         qualified_locations = None
-        if link in lh10_docs or link in lh11_docs:
+        if link in lh89_docs:
+            current = lh89_docs[link]
+            he_text, en_text, qualified_locations = current.he, current.en, current.locations
+        elif link in lh10_docs or link in lh11_docs:
             current = (lh11_docs if link in lh11_docs else lh10_docs)[link]
             he_text, en_text, qualified_locations = current.he, current.en, current.locations
         elif link in lh18_docs or link in lh20_docs:
@@ -337,6 +342,8 @@ def main():
         # titles from t/h/c, and the audit uses p/c. Dropping it removes the
         # largest meta.json field (~1.5 MB decoded for 27,282 docs).
         item = {'t': title, 'h': hebrew, 'c': book, 'p': link}
+        if link in lh89_docs:
+            item['v89'] = lh89_projection
         if link in lh10_docs:
             item['v10'] = lh10_projection
         if link in lh11_docs:

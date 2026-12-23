@@ -569,6 +569,9 @@ def main() -> None:
     lh11_bindings = {lh11.ROUTES[url].relative_to(Path('public/reader')): (chapter,pins)
                      for url,(chapter,pins) in lh11.qualified(ROOT).items()} if (ROOT / lh11.PROJECTION).exists() else {}
     # END Volume 11 edition preflight
+    lh89 = _load_sibling('lh89_edition')
+    lh89_bindings = {lh89.ROUTES[url].relative_to(Path("public/reader")): chapter
+                      for url, chapter in lh89.qualified(ROOT).items()} if (ROOT / lh89.PROJECTION).exists() else {}
     if OUT_DIR.exists():
         shutil.rmtree(OUT_DIR)
     OUT_DIR.mkdir(parents=True)
@@ -577,12 +580,24 @@ def main() -> None:
     output_owners: dict = {}
     entry_sources: dict = {}
     lh10_entries = []
+    lh89_entries = []
     # BEGIN Volume 11 entries
     lh11_entries = []
     # END Volume 11 entries
     aitzoas_edition = None
     for path in sorted(READER_DIR.rglob("*.json")):
         rel = path.relative_to(READER_DIR)
+        if rel in lh89_bindings:
+            chapter = lh89_bindings[rel]
+            torah = chapter['url'].rsplit('/', 1)[-1]
+            source = register_output_owner(path, lh89.BOOK, lh89.PART, torah, output_owners)
+            entry = write_teaching(path, lh89.teaching_data(chapter), lh89.BOOK, lh89.PART, torah)
+            if entry is None:
+                raise ValueError(f'Missing Volume 8–9 export: {torah}')
+            lh89_entries.append((chapter, entry))
+            entry_sources[id(entry)] = source
+            entries.append(entry)
+            continue
         if rel in lh10_bindings:
             chapter,pins = lh10_bindings[rel]
             torah = chapter['url'].rsplit('/',1)[-1]
@@ -716,6 +731,8 @@ def main() -> None:
     held_catalog_sources = _navigation.reconcile_catalog_sources(OUT_DIR, entries)
     if held_catalog_sources:
         print("Held overwritten human exports: " + json.dumps(held_catalog_sources, ensure_ascii=False), file=sys.stderr)
+    for chapter, entry in lh89_entries:
+        lh89.label_plain_export(OUT_DIR, chapter, entry)
     for torah, expected_url, entry in lh10_entries:
         if entry.get('sourceUrl') != expected_url:
             raise ValueError(f'Volume 10 plain export lost its canonical owner: {expected_url}')

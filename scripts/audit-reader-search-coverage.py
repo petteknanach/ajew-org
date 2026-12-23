@@ -158,6 +158,7 @@ def load_gzip(name: str) -> list[dict]:
 def audit(output: Path) -> dict:
     from lh11_edition import PROJECTION as LH11_PROJECTION, search_documents as load_lh11_documents
     from lh10_edition import PROJECTION as LH10_PROJECTION, search_documents as load_lh10_documents
+    from lh89_edition import PROJECTION as LH89_PROJECTION, search_documents as load_lh89_documents, checked_light_catalogs as check_lh89
     canonical = {}
     source_for_route = {}
     routed_sources = canonical_sources()
@@ -165,6 +166,7 @@ def audit(output: Path) -> dict:
     lh20 = load_lh20_documents(ROOT, routed_sources)
     lh11 = load_lh11_documents(ROOT, routed_sources)
     lh10 = load_lh10_documents(ROOT, routed_sources)
+    lh89 = load_lh89_documents(ROOT, routed_sources)
     for routed in routed_sources:
         source = routed.source.relative_to(ROOT)
         if routed.route in lh18:
@@ -179,6 +181,9 @@ def audit(output: Path) -> dict:
         elif routed.route in lh11:
             data = {"segments": lh11[routed.route].segments}
             source = LH11_PROJECTION
+        elif routed.route in lh89:
+            data = {"segments": lh89[routed.route].segments}
+            source = LH89_PROJECTION
         elif routed.route in lh10:
             data = {"segments": lh10[routed.route].segments}
             source = LH10_PROJECTION
@@ -203,6 +208,7 @@ def audit(output: Path) -> dict:
     he_catalog = load_gzip("light-search-index-he.json.gz")
     en_catalog = load_gzip("light-search-index-en.json.gz")
     lh20_checked_light_catalogs(ROOT, he_catalog, en_catalog, lh20)
+    check_lh89(ROOT, he_catalog, en_catalog)
     light_he = {doc.get("l"): doc for doc in he_catalog if doc.get("l")}
     light_en = {doc.get("l"): doc for doc in en_catalog if doc.get("l")}
     del he_catalog, en_catalog

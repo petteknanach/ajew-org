@@ -1,7 +1,14 @@
 """LH authenticated-publication plain exports; no legacy-context teaching fallback."""
 import html
 import json
+from functools import lru_cache
 from pathlib import Path
+
+
+@lru_cache(maxsize=1)
+def earlier_summary_bank():
+    path = Path(__file__).resolve().parents[1] / 'src/data/lh6-9-earlier-summaries.json'
+    return json.loads(path.read_text(encoding='utf8'))
 
 
 def write_publication(out_dir, data, book, part, torah, source_url):
@@ -11,7 +18,15 @@ def write_publication(out_dir, data, book, part, torah, source_url):
                 and publication.get('volume') == 10 and publication.get('edition') == 'lh-volume-10-published-bilingual')
     volume11 = (str(part) == '2' and str(torah) in {'45','46','47','48'}
                 and publication.get('volume') == 11 and publication.get('edition') == 'lh-volume-11-published-bilingual')
-    if book != 'likutay-halachos' or not (str(part) == '1' or volume10 or volume11):
+    whole_topics = str(part) == '2' and any(
+        str(torah) in routes and publication.get('volume') == v
+        and publication.get('edition') == f'lh-volume-{v}-finished-bilingual'
+        for v, routes in ((6, {str(n) for n in range(1, 9)}), (7, {str(n) for n in range(9, 19)})))
+    volume = publication.get('volume')
+    volume89 = (str(part) == '2' and str(torah).isdigit() and
+                ((volume == 8 and 19 <= int(torah) <= 28) or (volume == 9 and 29 <= int(torah) <= 37))
+                and publication.get('edition') == f'lh-volume-{volume}-published-bilingual')
+    if book != 'likutay-halachos' or not (str(part) == '1' or whole_topics or volume89 or volume10 or volume11):
         raise ValueError('Unsupported LH publication route')
     multi = data.get("readerTransportVersion") == 2
     if not multi and (data.get("sourcePublications") or
@@ -34,7 +49,7 @@ def write_publication(out_dir, data, book, part, torah, source_url):
     credit = "Current matched Volume 5 source edition; unchanged Reader material is identified separately. Translator notes and learning aids are editorial layers, not original teaching paragraphs."
     if multi:
         credit = "Supplied source editions: " + "; ".join(f"Likutay Halachos, Volume {pub['volume']}" for pub in publications) + ". Additional supplied English paragraphs retain their nonexclusive reference spans and qualifications; no Hebrew counterpart is manufactured. Source qualifications and editorial learning aids remain separate from original teaching. Earlier personal annotations were not migrated."
-    if volume10 or volume11:
+    if whole_topics or volume89 or volume10 or volume11:
         credit = f'Matched source edition: Likutay Halachos, Volume {publication["volume"]}. Bracketed references are not traditional item numbers. Notes and study aids are separate from the original teaching.'
     txt = [title, hebrew_title, "Source: https://ajew.org" + canonical, credit, ""]
     md = ["# " + title, hebrew_title, "Source: https://ajew.org" + canonical, credit, ""]
@@ -77,17 +92,26 @@ def write_publication(out_dir, data, book, part, torah, source_url):
             heading = 3
         structure = current and role in ["unit_heading", "item_marker", "embedded_subheading"]
         txt += ["HE:", he, "EN:", en, ""] if structure else [label, "HE:", he, "EN:", en, ""]
-        md += ["#" * heading + " " + label, "HE:", he, ""] if structure else ["#" * heading + " " + label, "HE:", he, "EN:", en, ""]
+        md += ["#" * heading + " " + label, "HE:", he, ""] if structure and not whole_topics else ["#" * heading + " " + label, "HE:", he, "EN:", en, ""]
+        rendered_en = html.escape(en)
+        if volume89 and segment.get("sourceInlineLinks"):
+            parts, cursor = [], 0
+            for a, b, href in segment["sourceInlineLinks"]:
+                if not cursor <= a < b <= len(en) or not href.startswith('/reader/likutay-halachos/2/'):
+                    raise ValueError('Invalid V8–9 inline source link')
+                parts.extend([html.escape(en[cursor:a]), f'<a href="{html.escape(href, quote=True)}">{html.escape(en[a:b])}</a>'])
+                cursor = b
+            rendered_en = ''.join(parts) + html.escape(en[cursor:])
         escaped_anchor = html.escape(anchor, quote=True)
         toc.append(f'<li><a href="#{escaped_anchor}">{html.escape(label)}</a></li>')
         body = [f'<section id="{escaped_anchor}" class="source-record" data-source-role="{html.escape(role, quote=True)}">',
                 f'<h{heading}>{html.escape(label)}</h{heading}>',
                 f'<div class="he" lang="he" dir="rtl">{html.escape(he)}</div>',
-                f'<div class="en" lang="en" dir="ltr">{html.escape(en)}</div>' if not structure else ""]
+                f'<div class="en" lang="en" dir="ltr">{rendered_en}</div>' if not structure or whole_topics else ""]
         notes = ([*(owner or {}).get("sourceQualifications", []), *segment.get("translatorNotes", []), *segment.get("sourceQualifications", [])]
                  if multi else segment.get("translatorNotes", []))
         if notes:
-            note_label = "Source qualifications — separate from the original teaching" if multi else "Translator notes — separate from the original teaching"
+            note_label = "Source qualifications — separate from the original teaching" if multi and not whole_topics else "Translator notes — separate from the original teaching"
             txt += [note_label]
             md += ["#### " + note_label]
             body.append(f'<aside class="translator-notes" aria-label="{html.escape(note_label if multi else "Translator notes", quote=True)}">')
@@ -107,13 +131,19 @@ def write_publication(out_dir, data, book, part, torah, source_url):
         md += ["## " + aid_title, unit["editorialAttribution"], ""]
         body = [f'<section class="editorial" id="{html.escape(unit["aidAnchor"], quote=True)}"><h2>{html.escape(aid_title)}</h2>',
                 f'<p>{html.escape(unit["editorialAttribution"])}</p>']
-        for aid in unit["editorialAids"]:
-            text = aid["text"]
-            txt += [text, ""]
-            md += [("### " if "Heading" in aid["style"] or "Subhead" in aid["style"] else "") + text, ""]
-            tag = "h3" if "Heading" in aid["style"] or "Subhead" in aid["style"] else "p"
-            body.append(f'<{tag}>{html.escape(text)}</{tag}>')
-        for diagram in unit["diagrams"]:
+        aids = [('text', item) for item in unit['editorialAids']] + [('diagram', item) for item in unit['diagrams']]
+        if whole_topics:
+            aids.sort(key=lambda item: item[1]['p'])
+        elif unit.get('aidOrder'):
+            aids.sort(key=lambda item: item[1]['sourceParagraph'])
+        for kind, diagram in aids:
+            if kind == 'text':
+                text = diagram['text']
+                tag = 'h3' if 'Heading' in diagram['style'] or 'Subhead' in diagram['style'] else 'p'
+                txt += [text, '']
+                md += [('### ' if tag == 'h3' else '') + text, '']
+                body.append(f'<{tag}>{html.escape(text)}</{tag}>')
+                continue
             url = "https://ajew.org" + diagram["url"]
             title_text = diagram["title"]
             attribution = diagram["attribution"]
@@ -122,6 +152,20 @@ def write_publication(out_dir, data, book, part, torah, source_url):
             body.append(f'<figure id="{html.escape(diagram["id"], quote=True)}"><a href="{html.escape(diagram["url"], quote=True)}"><img loading="lazy" src="{html.escape(diagram["url"], quote=True)}" alt="{html.escape(title_text, quote=True)}"></a><figcaption>{html.escape(title_text)} — {html.escape(attribution)}</figcaption></figure>')
         body.append('</section>')
         rows.append("\n".join(body))
+    earlier = earlier_summary_bank().get(str(torah), []) if whole_topics or volume89 else []
+    if earlier:
+        label = 'Earlier translator’s summaries'
+        txt += [label, '']
+        md += ['## ' + label, '']
+        toc.append(f'<li><a href="#lh-earlier-summaries">{label}</a></li>')
+        body = [f'<section class="editorial" id="lh-earlier-summaries"><h2>{label}</h2>']
+        for group in earlier:
+            txt += [group['title'], '', *group['paragraphs'], '']
+            md += ['### ' + group['title'], '', *group['paragraphs'], '']
+            body.append(f'<section id="{html.escape(group["id"], quote=True)}"><h3>{html.escape(group["title"])}</h3>')
+            body.extend(f'<p>{html.escape(text)}</p>' for text in group['paragraphs'])
+            body.append('</section>')
+        rows.append(''.join(body) + '</section>')
     output = Path(out_dir) / book / str(part) / str(torah)
     output.mkdir(parents=True, exist_ok=True)
     (output / "index.txt").write_text("\n".join(txt) + "\n", encoding="utf8")
@@ -131,6 +175,8 @@ def write_publication(out_dir, data, book, part, torah, source_url):
            "sourcePublication": publication, "segments": segments}
     if multi:
         raw.update(readerTransportVersion=2, sourcePublications=data.get("sourcePublications", []))
+    if earlier:
+        raw['earlierTranslatorSummaries'] = earlier
     (output / "index.json").write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
     page = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -156,5 +202,12 @@ def reading_order(rows, reader_dir):
     for row in rows:
         if str(row["part"]) == "1" and str(row["torah"]) not in ranks:
             raise ValueError("LH export missing from source reading sequence")
-    return sorted(rows, key=lambda row: (str(row["part"]), ranks[str(row["torah"])]
-                  if str(row["part"]) == "1" else str(row["torah"])))
+    def key(row):
+        part, torah = str(row['part']), str(row['torah'])
+        if part == '1':
+            return part, ranks[torah]
+        if part == '2' and torah.isdecimal():
+            return part, int(torah)
+        return part, float('inf') if part == '2' else str(torah)
+
+    return sorted(rows, key=key)

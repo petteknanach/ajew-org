@@ -6,6 +6,7 @@ import path from 'node:path';
 import lh20SearchData from '../data/lh20-search-binding.json';
 import { lh11ProjectionSHA256 } from '../lib/lh11-edition.js';
 import { lh10ProjectionSHA256 } from '../lib/lh10-edition.js';
+import { lh89ProjectionSHA256 } from '../lib/lh89-edition.js';
 const lh20SearchBinding: { schema?: string; projectionSHA256?: string; routes?: Record<string, unknown> } = lh20SearchData;
 // Reuse approved catalog titles verbatim; never display internal book slugs.
 const searchBookLabels = Object.fromEntries(
@@ -106,6 +107,7 @@ const lh20SearchJSON = JSON.stringify({
   <script type="application/json" id="lh20-search-binding" set:html={lh20SearchJSON} />
   <script type="application/json" id="lh11-search-pin" set:html={JSON.stringify(lh11ProjectionSHA256)} />
   <script type="application/json" id="lh10-search-pin" set:html={JSON.stringify(lh10ProjectionSHA256)} />
+  <script type="application/json" id="lh89-search-pin" set:html={JSON.stringify(lh89ProjectionSHA256)} />
   <script>
     import { displayBookLabel } from '../lib/search-book-labels.mjs';
     import { qualifiedSearchAnchor, qualifiedSearchLocation } from '../lib/qualified-search-arrival.mjs';
@@ -133,6 +135,7 @@ const lh20SearchJSON = JSON.stringify({
       const lh20Search = JSON.parse(document.getElementById('lh20-search-binding')?.textContent || '{}');
       const lh11Pin = JSON.parse(document.getElementById('lh11-search-pin')?.textContent || 'null');
       const lh10Pin = JSON.parse(document.getElementById('lh10-search-pin')?.textContent || 'null');
+      const lh89Pin = JSON.parse(document.getElementById('lh89-search-pin')?.textContent || 'null');
       // Preserve the original dates widget/listeners, but keep it in normal
       // document flow so it cannot cover search counts, snippets or controls.
       const dates = document.getElementById('search-dates') as HTMLDetailsElement;
@@ -355,6 +358,32 @@ const lh20SearchJSON = JSON.stringify({
         });
       }
 
+      function lh89RouteNumber(path) {
+        return Number(String(path || '').match(/^\/reader\/likutay-halachos\/2\/(19|2[0-9]|3[0-7])$/)?.[1] || 0);
+      }
+
+      function admissibleLh89Doc(id, item, doc, number) {
+        if (!lh89Pin || item.v89 !== lh89Pin || doc.v89 !== lh89Pin || id !== doc.id || item.p !== doc.p ||
+            item.t !== doc.t || item.h !== doc.h || item.c !== 'likutay-halachos' || doc.c !== item.c ||
+            typeof doc.he !== 'string' || typeof doc.en !== 'string' || !Array.isArray(doc.m)) return false;
+        const volume = number < 29 ? 8 : 9;
+        const anchors = new Set(), end = [0, 0], text = [doc.he, doc.en];
+        return doc.m.length > 0 && doc.m.every(row => {
+          if (!Array.isArray(row) || row.length !== 6 || typeof row[0] !== 'string' || anchors.has(row[0])) return false;
+          if (Number.isSafeInteger(row[1]) ? row[0] !== `lh${volume}-ref-${row[1]}`
+            : row[0] !== row[1] || !row[0].startsWith(`lh${volume}-${number}-`)) return false;
+          anchors.add(row[0]);
+          return text.every((body, i) => {
+            const [a, b] = row.slice(2 + 2*i, 4 + 2*i);
+            if (!Number.isInteger(a) || !Number.isInteger(b) || b < a || b > body.length) return false;
+            if (a === b) return a === end[i];
+            if (a !== end[i] + Number(end[i] > 0) || (end[i] && body[end[i]] !== ' ')) return false;
+            end[i] = b;
+            return true;
+          });
+        }) && end.every((stop, i) => stop === text[i].length);
+      }
+
       function lh10RouteNumber(path) {
         return Number(String(path || '').match(/^\/reader\/likutay-halachos\/2\/(38|39|4[0-4])\/?$/)?.[1] || 0);
       }
@@ -402,6 +431,9 @@ const lh20SearchJSON = JSON.stringify({
 
       function admissibleSearchDoc(id, doc) {
         const item = readerMeta?.items?.[id];
+        const v89 = lh89RouteNumber(item?.p);
+        if (v89) return admissibleLh89Doc(id, item, doc, v89);
+        if (lh89RouteNumber(doc.p) || item?.v89 !== undefined || doc.v89 !== undefined) return false;
         const v11 = lh11RouteNumber(item?.p);
         if (v11) return admissibleLh11Doc(id, item, doc, v11);
         if (lh11RouteNumber(doc.p) || item?.v11 !== undefined || doc.v11 !== undefined) return false;
@@ -870,7 +902,8 @@ const lh20SearchJSON = JSON.stringify({
         const lh20 = lh20Route(doc.p);
         const lh10 = lh10RouteNumber(doc.p);
         const lh11 = lh11RouteNumber(doc.p);
-        const row = (!(lh11 || lh10 || lh18 || lh20) || range.start < range.end)
+        const lh89 = lh89RouteNumber(doc.p);
+        const row = (!(lh89 || lh11 || lh10 || lh18 || lh20) || range.start < range.end)
           ? map.find(entry => entry[startColumn] <= range.start && entry[endColumn] >= range.end) || null
           : null;
         const segmentStart = row ? row[startColumn] : 0;
@@ -882,10 +915,11 @@ const lh20SearchJSON = JSON.stringify({
         const snippet = (start > segmentStart ? '…' : '') + raw.slice(start, end).replace(/\s+/g, ' ').trim() + (end < segmentEnd ? '…' : '');
         return {
           snippet,
-          anchor: qualifiedSearchAnchor(doc.p, row),
+          anchor: lh89 && row ? `#${row[0]}` : qualifiedSearchAnchor(doc.p, row),
           location: lh18 === 81 ? (row ? `Earlier Reader text · Segment ${row[0]}` : 'Earlier Reader text')
             : lh18 ? (row?.[1] ? `Volume 18 · [${row[1]}]` : 'Volume 18')
             : lh20 ? (row?.[1] ? `Volume 20 · [${row[1]}]` : 'Volume 20')
+            : lh89 ? `Volume ${lh89 < 29 ? 8 : 9}${Number.isInteger(row?.[1]) ? ` · [${row[1]}]` : ''}`
             : lh11 ? (row?.[1] ? `Volume 11 · [${row[1]}]` : 'Volume 11')
             : lh10 ? (row?.[1] ? `Volume 10 · [${row[1]}]` : 'Volume 10')
             : qualifiedSearchLocation(doc.p,row) || readerReference(doc.p, row?.[1] || row?.[0] || null)

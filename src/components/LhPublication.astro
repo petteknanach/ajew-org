@@ -6,11 +6,12 @@ import Lh18Aid from './Lh18Aid.astro';
 import Lh20TeachingContent from './Lh20TeachingContent.astro';
 import Lh11TeachingContent from './Lh11TeachingContent.astro';
 import Lh10TeachingContent from './Lh10TeachingContent.astro';
-interface Props { data: any; volume11?: any; volume10?: any; volume18?: any; volume20?: any }
+import Lh10Inline from './Lh10Inline.astro';
+interface Props { data: any; earlierSummaries?: { id: string; title: string; paragraphs: string[] }[]; volume11?: any; volume10?: any; volume18?: any; volume20?: any }
 const imageSizes = new Map<string, {width: number; height: number}>();
 function imageSize(url: string) {
   if (imageSizes.has(url)) return imageSizes.get(url)!;
-  if (!/^\/images\/lh-study\/volume-(4|5)\/[a-z0-9-]+\.png$/.test(url)) throw new Error('Unexpected LH diagram path');
+  if (!/^\/images\/lh-study\/volume-[4-9]\/[a-z0-9-]+\.png$/.test(url)) throw new Error('Unexpected LH diagram path');
   const file = path.join(process.cwd(), 'public', url.slice(1));
   const descriptor = fs.openSync(file, 'r');
   const header = Buffer.alloc(24);
@@ -22,8 +23,14 @@ function imageSize(url: string) {
   imageSizes.set(url, size);
   return size;
 }
-const { data, volume11, volume10, volume18, volume20 } = Astro.props;
+const { data, earlierSummaries = [], volume11, volume10, volume18, volume20 } = Astro.props;
 const edition = data.sourcePublication;
+const sourceIntervals = [8, 9].includes(edition.volume);
+const noticeHrefs: Record<string, string> = {
+  'lh8-23-notice-washing-hands-6': '/reader/likutay-halachos/2/8',
+  'lh9-30-notice-fragrance-1': '/reader/likutay-halachos/2/24#lh8-ref-312',
+  'lh9-30-notice-fragrance-4': '/reader/likutay-halachos/2/27#lh8-ref-380',
+};
 const multiEdition = data.readerTransportVersion === 2;
 const publications = multiEdition ? [edition, ...(data.sourcePublications || [])] : [edition];
 if (new Set(publications.map((publication: any) => publication.edition)).size !== publications.length) throw new Error('Duplicate LH source edition');
@@ -31,11 +38,18 @@ const finalRecords = new Map(publications.flatMap((publication: any) => publicat
 const sourceNotes = (segment: any) => multiEdition ? [...(segment.translatorNotes || []), ...(segment.sourceQualifications || [])] : (segment.translatorNotes || []);
 const sourceLanguageClass = (segment: any) => !multiEdition || !segment.sourceEdition ? '' : !segment.he_nikud ? 'lh-source-en-only' : !segment.en ? 'lh-source-he-only' : '';
 const isStructure = (segment: any) => segment.sourceEdition && ['unit_heading', 'item_marker', 'embedded_subheading'].includes(segment.sourceRole);
+function orderedAid(unit: any) {
+  const position = unit.aidOrder ? 'sourceParagraph' : 'p';
+  const records = [...unit.editorialAids.map((aid: any) => ({ aid, p: aid[position] })),
+    ...unit.diagrams.map((diagram: any) => ({ diagram, p: diagram[position] }))];
+  return (unit.aidOrder || edition.alignmentQualification) ? records.sort((a, b) => a.p - b.p) : records;
+}
 const body = JSON.stringify(data).replace(/</g, '\\u003c');
 ---
 
-<div class:list={['reader-content mode-hebrew lh-publication', (volume11 || volume10 || volume18 || volume20) && 'lh18-reader', volume20 && 'lh20-reader']} data-lh-publication={edition.edition}>
+<div class:list={['reader-content mode-hebrew lh-publication', (volume11 || volume10 || volume18 || volume20) && 'lh18-reader', volume20 && 'lh20-reader']} data-lh-publication={edition.edition} data-lh-source-intervals={sourceIntervals ? '' : undefined}>
   <p class="lh-edition-credit">{multiEdition ? `Matched source ${publications.length === 1 ? 'edition' : 'editions'} · ${publications.length === 1 ? 'Volume' : 'Volumes'} ${publications.map((publication: any) => publication.volume).join(', ')} · Bracketed references are separate from the traditional items.` : 'Matched source edition · Volume 5 · Bracketed references are separate from the traditional items.'}</p>
+  {sourceIntervals && <p class="lh-edition-credit">Numbered paragraphs match by the source-book reference. Unnumbered text between references is grouped by source order; its paragraph breaks need not match across languages.</p>}
   {volume18 && <nav aria-label="Volume 18 apparatus">
     <a href="/reader/likutay-halachos/volume-18/">Volume 18 contents and supplements</a>{' · '}
     <a href={volume18.aidUrl}>Summary &amp; study aids</a>
@@ -48,6 +62,7 @@ const body = JSON.stringify(data).replace(/</g, '\\u003c');
     {publication.sourceQualifications.map((note: any) => <p id={`edition-${publication.edition}-${note.id}`} dir="auto">{note.text}</p>)}
   </aside>)}
   <div class="reader-content-original">
+    {edition.alignmentQualification && <p class="lh-edition-credit">{edition.alignmentQualification}</p>}
     {volume18 ? <><Lh18SourceRows edition={volume18} teaching /><Lh18Aid volume={volume18} /></> : volume20 ? <Lh20TeachingContent chapter={volume20} /> : volume11 ? <Lh11TeachingContent chapter={volume11} /> : volume10 ? <Lh10TeachingContent chapter={volume10} /> : data.segments.map((segment: any, position: number) => (
       <>
         {multiEdition && publications.length > 1 && (position === 0 || data.segments[position - 1].sourceEdition !== segment.sourceEdition) && <h2 class="lh-edition-boundary" data-source-edition={segment.sourceEdition}>Source edition · Likutay Halachos, Volume {publications.find((publication: any) => publication.edition === segment.sourceEdition)!.volume}</h2>}
@@ -70,6 +85,7 @@ const body = JSON.stringify(data).replace(/</g, '\\u003c');
               <button type="button" data-lh-copy={segment.index}>Copy passage</button>
               <button type="button" data-lh-save={segment.index}>Save passage</button>
             </div>
+            {sourceIntervals && noticeHrefs[segment.canonicalAnchor] && <p class="lh-source-part-label"><a href={noticeHrefs[segment.canonicalAnchor]}>Referenced teaching</a></p>}
             {multiEdition && segment.sourceRole === 'supplied_english_source_paragraph' && <p class="lh-source-part-label" lang="en" dir="ltr">Additional supplied English source paragraph · Related references {segment.relatedReferences.map((ref: number) => `[${ref}]`).join(', ')}</p>}
             <div class="reader-segment segment-he" data-index={String(segment.index)} lang="he" dir="rtl">
               {segment.sourceReference != null ? <span class="segment-number lh-published-reference">[{segment.sourceReference}]</span> : !segment.sourceEdition && <span class="segment-number">{segment.index}</span>}
@@ -77,7 +93,7 @@ const body = JSON.stringify(data).replace(/</g, '\\u003c');
             </div>
             <div class={`reader-segment segment-en ${!segment.en ? 'empty-translation' : ''}`} data-index={String(segment.index)} lang="en" dir="ltr">
               {segment.sourceReference != null ? <span class="segment-number lh-published-reference">[{segment.sourceReference}]</span> : !segment.sourceEdition && <span class="segment-number">{segment.index}</span>}
-              <p>{segment.en || (multiEdition ? '' : 'Translation not yet available')}</p>
+              <p>{sourceIntervals && segment.sourceInlineLinks ? <Lh10Inline text={segment.en} links={segment.sourceInlineLinks} /> : segment.en || (multiEdition ? '' : 'Translation not yet available')}</p>
             </div>
             {sourceNotes(segment).length > 0 && <aside class="lh-translator-notes segment-en" aria-label={segment.sourceQualifications?.length ? 'Source qualifications' : 'Translator notes'}>
               <strong>{segment.sourceQualifications?.length ? 'Source qualifications' : 'Translator notes'}</strong>
@@ -90,12 +106,9 @@ const body = JSON.stringify(data).replace(/</g, '\\u003c');
           return <details class="lh-editorial" id={unit.aidAnchor}>
             <summary>Summary &amp; study aids — {unit.title}</summary>
             <p class="lh-editorial-credit">{unit.editorialAttribution}</p>
-            <div lang="en" dir="ltr">
-              {unit.editorialAids.map((aid: any) => /Heading|Subhead/.test(aid.style)
-                ? <h3>{aid.displayText ?? aid.text}</h3> : <p>{aid.displayText ?? aid.text}</p>)}
-            </div>
-            <div class="lh-diagrams">
-              {unit.diagrams.map((diagram: any) => <figure id={diagram.id}>
+            <div lang="en" dir="ltr" class="lh-aid-path">
+              {orderedAid(unit).map(({aid, diagram}: any) => aid ? (/Heading|Subhead/.test(aid.style)
+                ? <h3>{aid.displayText ?? aid.text}</h3> : <p>{aid.displayText ?? aid.text}</p>) : <figure id={diagram.id} class="lh-diagrams">
                 <a href={diagram.url} target="_blank" rel="noopener" aria-label={`Open full-size: ${diagram.title}`}>
                   <img src={diagram.url} alt={diagram.title} width={imageSize(diagram.url).width} height={imageSize(diagram.url).height} loading="lazy" decoding="async" />
                 </a>
@@ -106,12 +119,20 @@ const body = JSON.stringify(data).replace(/</g, '\\u003c');
         })()}
       </>
     ))}
+    {earlierSummaries.length > 0 && <details class="lh-editorial" id="lh-earlier-summaries">
+      <summary>Earlier translator’s summaries</summary>
+      <p class="lh-editorial-credit">Editorial study aids from the earlier translation, separate from the original teaching and the current edition’s study aids.</p>
+      {earlierSummaries.map(({ id, title, paragraphs }) => <section id={id} lang="en" dir="ltr">
+        <h3>{title}</h3>
+        {paragraphs.map(paragraph => <p>{paragraph}</p>)}
+      </section>)}
+    </details>}
   </div>
 </div>
 
 <details class="lh-legacy-contexts">
   <summary>Earlier annotations and link context</summary>
-  <p>Earlier Reader contexts are retained separately. Their links identify current source references; they do not assert that an earlier English selection has the same meaning in the corrected edition.</p>
+  <p>{edition.alignmentQualification ? 'Earlier Reader paragraphs and personal notes are retained separately. No earlier English selection is reapplied to this edition.' : 'Earlier Reader contexts are retained separately. Their links identify current source references; they do not assert that an earlier English selection has the same meaning in the corrected edition.'}</p>
   {data.legacyAnnotationContext.map((context: any) => <details class="lh-legacy-context" id={`seg-${context.index}`} data-legacy-note-key={context.noteKey}>
     <summary>Earlier paragraph {context.index}</summary>
     <p class="lh-context-credit">{context.contextQualification}</p>
@@ -122,7 +143,7 @@ const body = JSON.stringify(data).replace(/</g, '\\u003c');
     <label>Earlier personal note<textarea data-lh-legacy-note={context.noteKey} dir="auto"></textarea></label>
     <button type="button" data-lh-save-legacy-note={context.noteKey}>Save earlier note</button>
   </details>)}
-  {(volume11 || volume10 || volume18 || volume20) && <div data-lh18-earlier-selections hidden><h3>Earlier saved text selections on this route</h3>
+  {(volume11 || volume10 || volume18 || volume20 || edition.alignmentQualification) && <div data-lh18-earlier-selections hidden><h3>Earlier saved text selections on this route</h3>
     <p>These selections remain under their earlier identity. They are not reapplied to the corrected text.</p><ul></ul></div>}
 </details>
 <p class="lh-action-status" role="status" aria-live="polite"></p>
@@ -158,8 +179,10 @@ const body = JSON.stringify(data).replace(/</g, '\\u003c');
   .lh-editorial,.lh-legacy-contexts{margin:1.5rem 0;padding:1rem;border:1px solid currentColor;border-radius:.5rem;scroll-margin-top:9rem}
   .lh-editorial summary,.lh-legacy-contexts summary{cursor:pointer;font-weight:600;line-height:1.65;overflow-wrap:anywhere}
   .lh-editorial p{font-size:1rem;line-height:1.8}
+  [data-lh-source-intervals] .reader-segment p{white-space:pre-wrap;overflow-wrap:anywhere}
   .lh-diagrams{display:grid;gap:1.5rem}
   .lh-diagrams figure{margin:0;min-width:0}
+  .lh-aid-path figure{margin:1rem 0;min-width:0}
   .lh-diagrams img{display:block;width:100%;height:auto;border:1px solid #6b7280;background:white}
   figcaption{display:grid;gap:.4rem;font:1rem/1.65 system-ui,sans-serif;margin-top:.6rem}
   figcaption a{min-height:2.75rem;display:inline-flex;align-items:center;text-decoration:underline}

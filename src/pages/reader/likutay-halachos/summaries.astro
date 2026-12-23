@@ -3,10 +3,25 @@ import Layout from '../../../layouts/Layout.astro';
 import published from '../../../data/lh23-links.json';
 import fs from 'node:fs';
 import path from 'node:path';
+import { lh89StudyAidLinks } from '../../../lib/lh89-edition.js';
+import earlierSummaryBank from '../../../data/lh6-9-earlier-summaries.json';
 
 const dataPath = path.join(process.cwd(), 'public/reader/likutay-halachos/summaries/index.json');
 const summaryData = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
 const items = summaryData.items || [];
+const wholeTopicsAids = Array.from({ length: 18 }, (_, i) => {
+  const number = i + 1;
+  const file = path.join(process.cwd(), `public/reader/likutay-halachos/part-2/halacha-${number}.json`);
+  const { title, hebrewTitle, sourcePublication } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const volume = number <= 8 ? 6 : 7;
+  if (sourcePublication?.edition !== `lh-volume-${volume}-finished-bilingual`) throw new Error(`Unexpected Volume ${volume} study aid owner`);
+  return { title, hebrewTitle, volume, href: `/reader/likutay-halachos/2/${number}#${sourcePublication.units[0].aidAnchor}` };
+});
+const showAid = (aid: { title: string; hebrewTitle: string; volume: number; href: string }) => ({
+  ...aid,
+  earlier: Object.hasOwn(earlierSummaryBank, aid.href.split('#')[0].split('/').at(-1) ?? '')
+    ? `${aid.href.split('#')[0]}#lh-earlier-summaries` : null,
+});
 const pageTitle = 'Likutay Halachos Summaries';
 const pageDesc = 'Concise study summaries for Likutay Halachos by Rabbi Nosson of Breslov.';
 const anchorFor = (item) => (item.summaryUrl?.split('#')[1] || `summary-${item.torah || item.id}`);
@@ -213,6 +228,19 @@ const publicationFor = (item) => {
         ))}
       </div>
     </nav>
+
+    {[
+      { id: 'volumes-6-7', title: 'Volumes 6 and 7', aids: wholeTopicsAids },
+      { id: 'volumes-8-9', title: 'Volumes 8 and 9', aids: lh89StudyAidLinks() },
+    ].map(group => <nav class="summary-toc" id={group.id} aria-label={`${group.title} study aids`}>
+      <h2>Orach Chaim 2 · {group.title} study aids</h2>
+      <div class="toc-grid">
+        {group.aids.map(showAid).map(aid => <div>
+          <a href={aid.href}><span class="heb" lang="he">{aid.hebrewTitle}</span><span>Volume {aid.volume} · {aid.title}</span></a>
+          {aid.earlier && <a href={aid.earlier}>Earlier translator’s summaries</a>}
+        </div>)}
+      </div>
+    </nav>)}
 
     {items.map((item) => {
       const publication = publicationFor(item);

@@ -4,6 +4,7 @@ import ReaderDirectory from '../../../../components/ReaderDirectory.astro';
 import { lh20DirectoryItems, lh20Home } from '../../../../lib/lh20-edition.js';
 import { lh11DirectoryItems, lh11Home } from '../../../../lib/lh11-edition.js';
 import { lh10DirectoryItems, lh10Home } from '../../../../lib/lh10-edition.js';
+import { lh89DirectoryItems } from '../../../../lib/lh89-edition.js';
 import '../../../../styles/lh20-reader.css';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,7 +30,7 @@ try {
   console.error('Error loading index:', e);
 }
 
-const entries = partNum === 4 ? lh20DirectoryItems(indexData?.torahs || []) : partNum === 2 ? lh11DirectoryItems(lh10DirectoryItems(indexData?.torahs || [])) : (indexData?.torahs || []);
+const entries = partNum === 4 ? lh20DirectoryItems(indexData?.torahs || []) : partNum === 2 ? lh89DirectoryItems(lh11DirectoryItems(lh10DirectoryItems(indexData?.torahs || []))) : (indexData?.torahs || []);
 const totalSections = entries.length;
 // Directory safeguard: ReaderDirectory renders item title/hebrewTitle fields equivalent to {t.title} and t.hebrewTitle.
 ---
@@ -47,7 +48,7 @@ const totalSections = entries.length;
       <p><a href="/reader/likutay-halachos/publication/3/contents/">Volume 3 · Laws of the Morning Blessings — full edition and study aids →</a></p>
     </div>}
     {partNum === 4 && <p slot="part-navigation" class="lh20-feature"><a href={`${lh20Home}/`}>Volume 20 — corrected bilingual teachings, notes, and study aids →</a></p>}
-    {partNum === 2 && <div slot="part-navigation" class="lh20-feature"><p><a href={`${lh10Home}/`}>Volume 10 — Afternoon Prayer 1–7, bilingual text, notes, and study aids →</a></p><p><a href={`${lh11Home}/`}>Volume 11 — Evening Prayer 1–4 and Bedtime Shima 1–2, with notes, indexes, and study aids →</a></p></div>}
+    {partNum === 2 && <div slot="part-navigation" class="lh20-feature"><p><a href="/reader/likutay-halachos/summaries#volumes-6-7">Volumes 6–7 — summaries and study aids →</a></p><p><a href="/reader/likutay-halachos/summaries#volumes-8-9">Volumes 8–9 — bilingual blessings, with notes and study aids →</a></p><p><a href={`${lh10Home}/`}>Volume 10 — Afternoon Prayer 1–7, bilingual text, notes, and study aids →</a></p><p><a href={`${lh11Home}/`}>Volume 11 — Evening Prayer 1–4 and Bedtime Shima 1–2, with notes, indexes, and study aids →</a></p></div>}
   </ReaderDirectory>
   {partNum === 1 && (<div style="text-align:center; margin:-56px auto 70px;"><a href="/reader/likutay-halachos/summaries" style="display:inline-block; padding:11px 18px; border-radius:999px; background:#173b67; color:#ffe9b3; text-decoration:none; font-weight:800; box-shadow:0 10px 24px rgba(23,59,103,.18);">Study summaries for Orach Chaim A →</a></div>)}
   {partNum === 3 && <p style="text-align:center; margin:-56px auto 70px;"><a href="/reader/likutay-halachos/volume-18/">Volume 18 — published contents, supplements, and study aids →</a></p>}

@@ -13,6 +13,7 @@ import json, os, re, gzip, subprocess, sys
 from pathlib import Path
 from reader_search_routes import KABALA_BOOK_RE, discover_routed_sources
 from reader_segment_order import in_reading_order
+from lh06_07_search import project as project_lh06_07
 from reviewed_chayay_exports import is_reviewed_source, search_document
 from reviewed_alim_exports import is_reviewed_source as is_alim_source, search_document as alim_search_document
 from reviewed_wrapup_exports import is_reviewed_source as is_wrapup_source, search_document as wrapup_search_document
@@ -26,6 +27,7 @@ from lh18_search import ROUTES as LH18_ROUTES, load_documents as load_lh18_docum
 from lh20_search import load_documents as load_lh20_documents
 from lh11_edition import search_documents as load_lh11_documents
 from lh10_edition import search_documents as load_lh10_documents
+from lh89_edition import search_documents as load_lh89_documents
 
 READER_DIR = Path('public/reader')
 OUT_DIR = Path('public/data')
@@ -197,7 +199,8 @@ if lh18_wanted(Path('.'), (r.route for r in routed_sources)):
 lh20_docs = load_lh20_documents(Path('.'), routed_sources)
 lh10_docs = load_lh10_documents(Path('.'), routed_sources)
 lh11_docs = load_lh11_documents(Path('.'), routed_sources)
-publication_docs = {**lh11_docs, **lh10_docs, **lh18_docs, **lh20_docs}
+lh89_docs = load_lh89_documents(Path('.'), routed_sources)
+publication_docs = {**lh11_docs, **lh10_docs, **lh18_docs, **lh20_docs, **lh89_docs}
 for routed in routed_sources:
     fpath = routed.source
     url = routed.route
@@ -255,7 +258,7 @@ for routed in routed_sources:
             raise ValueError("Qualified search route drift")
         he_text, en_text, segment_map = aitzoas_search_text(aitzoas_edition, section)
     else:
-        he_text, en_text, segment_map = extract_segments(data)
+        he_text, en_text, segment_map = project_lh06_07(data, url) or extract_segments(data)
     if fpath.parent.name == 'chayey-moharan' and fpath.stem == 'hashmata-162':
         he_text = str(data.get('hashmata_he', '') or '').strip()
         en_text = '\n'.join(filter(None, [str(data.get('hashmata_en', '') or '').strip(), str(data.get('note', '') or '').strip()]))
