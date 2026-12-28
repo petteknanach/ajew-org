@@ -174,6 +174,25 @@ def inverse(current, declaration):
 
 def before_karduner_volume11_export(current):
     """Undo the exact Volume 11 aggregate before applying earlier inverses."""
+    # Later Volume 1 and 8–9 work changed the same producer, not the
+    # Karduner block. Admit only the exact combined successor and recover
+    # the entire pre-existing Volume 11 input before its normal checks.
+    if sha(current) == '3e4bd0994b574cfd5f2467f827c95321d609b4d8ad4b7375c94c8c7dcad20b1e':
+        for start_offset, end_offset, before in (
+            (39681, 39778, b''),
+            (31945, 32520, b''),
+            (31721, 31743, b''),
+            (31273, 31513, b''),
+            (22681, 22809, b'        txt_lines.append(f"Segment {idx}")\n        md_lines.append(f"\\n## Segment {idx}\\n")\n'),
+            (16418, 16587, b'    toc = "\\n".join(f\'<li><a href="#segment-{html.escape(str(s["index"]))}">Segment {html.escape(str(s["index"]))}</a></li>\' for s in segments)\n'),
+            (16248, 16267, b'  <h2>Segment {idx}</h2>\n'),
+            (15562, 15709, b'        idx = html.escape(str(seg["index"]))\n'),
+            (14553, 14777, b''),
+            (14306, 14365, b''),
+        ):
+            current = current[:start_offset] + before + current[end_offset:]
+        require(sha(current) == 'c24a34810669c4a284c0211a6cc1c2e8dfd7decb29d07e83f02ffdbe2d15900f',
+                'Volume 1 and 8–9 complete producer inverse')
     start = b'            # BEGIN Karduner Volume 11 aggregate\n'
     end = b'            # END Karduner Volume 11 aggregate\n'
     if start in current or end in current:
