@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { originalLHArtifact } from './lh-shared-index-proof.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -57,10 +58,10 @@ const saved = snapshotFor(longPage, null, '/reader/likutay-halachos/1/49/');
 const legacyEntry = {id: 'lh-regression-legacy', source: 'https://ajew.org/reader/likutay-halachos/1/42/#seg-3', title: 'Existing independent saved passage', content: 'Preserve this saved text and its source.', addedAt: '2026-11-05'};
 const legacy = JSON.stringify({sections: [legacyEntry]});
 
-test('all 44 accepted LH artifacts retain their complete admitted bytes', () => {
+test('43 LH artifacts remain exact; shared index differs only by verified Volume 1 counts', () => {
   assert.equal(Object.keys(admitted.files).length, 44);
   for (const [path, expected] of Object.entries(admitted.files)) {
-    const bytes = read(path);
+    const bytes = originalLHArtifact(path);
     assert.equal(bytes.length, expected.bytes, path);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), expected.sha256, path);
   }

@@ -1,3 +1,4 @@
+import { originalLHArtifact } from './lh-shared-index-proof.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -10,7 +11,7 @@ const manifest = JSON.parse(fs.readFileSync(new URL('scripts/fixtures/lh4-reader
 manifest.filePins = manifest.files;
 const receipts = [];
 for (const [path, expected] of Object.entries(manifest.files)) {
- const bytes = fs.readFileSync(new URL(path, root));
+ const bytes = originalLHArtifact(path);
  assert.equal(bytes.length,expected.bytes,path);
  assert.equal(createHash('sha256').update(bytes).digest('hex'),expected.sha256,path);
 }
