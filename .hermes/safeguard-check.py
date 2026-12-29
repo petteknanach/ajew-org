@@ -48,12 +48,66 @@ def _admitted_lh_item_markers(fp, data):
                 admitted.add(id(segment))
     return admitted
 
+# Published masters: V1 fc873ce706 and V6–7 b8b46be93c. Each pin covers
+# the complete file, including both languages, row order and source metadata.
+_LH1_PINS = {
+    1: (9, "e3275670ee61bac0752dedd2547ca24fa85a4c1a70a5c614d3f936e9b7d353df"),
+    2: (39, "8c121d1092ea0e746be6806ac33b36d1a317acbf52944015703c113b859df0c4"),
+    3: (8, "628f43596a52fa340c7e55aa2ff1d6c939770da6ba69c10c230e22c0949a2248"),
+    4: (18, "df4efb12b135daa83b6a2995e4e987a622b16554e6c2ee43826dbff3791dd0e3"),
+    5: (61, "033c60828d00005c6866e9f53dd0efadc264b8846434219666d86cfe40f0c8a5"),
+    6: (35, "816809d5570751d8b03ac0881e11b407bdfd7890d6939e3f7a9f998b818f0900"),
+    7: (13, "4f7083285fffe72152225bf168fa22728126c6f36911d9710b6e5570a8583710"),
+    8: (63, "4a6e1ff08f5cad13b4e3e350eb1d7685397f500f96a8dbd7603f50a4213d1409"),
+    9: (58, "257c8a467fce8bd2706b51d6a3d511eb41fa689a35b59787bb8113436eb2cb67"),
+    10: (78, "f1fb22efcc920436ab5fdb2ead9f926d8fa31289ebbc4c57622a0a594f5bb5b4"),
+    11: (12, "cd168f068d9abf9186767c77eada5016c6b16d75382ead1a25350c38b2eb1003"),
+    12: (34, "f24a6c81623295260c696357b1e8ed8f9bcf0769db782a9a179dc529f98c6018"),
+    13: (122, "973f2b6d383ee3cb3c7d6f5dd500dfa589fd2766e702bbd6ac18450d35e5cbcf"),
+    14: (1, "c8478aa807c9ce1fa02b3a5b501b6d830c8cf1293c62b3e9a84213e0e799b423"),
+    15: (102, "15e7d492f3571abb5bac76a5e80389223bfa66d1e59b6a7005f4e99495117915"),
+    16: (1, "2c818e86346b537ef36428377e2b21aa18c797fbe06ea781703d7e82cf88da06"),
+    17: (39, "982836b004fa8281400e7d0c7fafdbd3a07f2966e064a18a438d182a2b9267fd"),
+}
+_LH67_PINS = {
+    3: (67, "b1673fc830942e001c274b1c4d737db13d3199ed3e52c108558f353c46a56d27"),
+    4: (15, "57647c630e3e13036247df9015feb691fa300a1f957813dad5e8cab6bc0595ba"),
+    6: (22, "228573b88aa971f0365d9de797fd785a6d2011d676e74e43e013338b011cee3d"),
+    7: (38, "e4427bc3b2c7ece4c69aae16ce9d065f1f75966b393620d35f08e30fd674ec45"),
+    8: (356, "774b0de348a49e89b3f0e70fe6896247494c168de902a4aab0098f82cc6ffe87"),
+    11: (30, "bcfdd474a5c8a612dd80481921408afcd4f7baa591541b198d98827daa764695"),
+    12: (102, "614b99e05b43bda50424e89cb8dd2fc9097488405b2e358abbd3c25dd00c687f"),
+    13: (158, "a3f2cd3c7f25b149e3f6b208133048315189858258383148597f6de012318ab9"),
+    16: (58, "d42f663ee9a416571c63e5bbf79c3453d1b144906682f6f9ac1c2a3e2f33ec2a"),
+    17: (89, "b20f4369b4e9f0fcd0ef4fa1017543e55efb54827efcb2f8ed1a562864526905"),
+    18: (32, "285eeb9297adb0eee447de893acbca92ede6eac5366024fdfbbfaeff19cf62f5"),
+}
+
+def _matches_publication(fp, data, pin):
+    count, digest = pin
+    if os.path.realpath(fp) != os.path.abspath(fp) or len(data.get('segments', [])) != count:
+        return False
+    with open(fp, 'rb') as source:
+        raw = source.read()
+    return hashlib.sha256(raw).hexdigest() == digest and json.loads(raw) == data
+
+
+def _published_heading(row):
+    coords = row.get('sourceCoordinates', {}).get('en', [])
+    return (row.get('sourceEdition') in ('lh-volume-6-finished-bilingual', 'lh-volume-7-finished-bilingual')
+            and row.get('sourceRole') == 'item_marker' and not row.get('he')
+            and len(coords) == 1 and coords[0].get('style') == 'Heading2'
+            and coords[0].get('text') == coords[0].get('body') == row.get('en')
+            and re.fullmatch(r'[1-9][0-9]*', row['en']))
+
+
 def check_lh_english():
     """Verify LH English: no scrambled Psalm text, no placeholder numbers."""
     lh_dir = os.path.join(ROOT, 'public', 'reader', 'likutay-halachos')
     errors = []
     files_ok = 0
     
+    pending = {f'halacha-{n}.json': pin for n, pin in _LH67_PINS.items()}
     for d in sorted(os.listdir(lh_dir)):
         if not d.startswith('part-'):
             continue
@@ -69,6 +123,11 @@ def check_lh_english():
                 continue
             
             admitted_item_markers = _admitted_lh_item_markers(fp, data)
+            if d == 'part-2' and f in pending:
+                if not _matches_publication(fp, data, pending.pop(f)):
+                    errors.append(f'LH V6–7 PUBLICATION DRIFT: {fp}')
+                else:
+                    admitted_item_markers.update(id(row) for row in data['segments'] if _published_heading(row))
             for key in ['segments', 'aligned_segments']:
                 segs = data.get(key, [])
                 if not segs:
@@ -103,6 +162,7 @@ def check_lh_english():
             
             files_ok += 1
     
+    errors.extend(f'LH V6–7 MISSING: part-2/{name}' for name in sorted(pending))
     print(f"LH: {files_ok} ok, {len(errors)} issues")
     return errors
 
@@ -220,7 +280,7 @@ def check_lh_orach_chaim1_docx_alignment():
         6: ('Laws of Rising in the Morning — Halacha 5', 'השכמת הבוקר ה', 22, 250, 271),
         7: ('Laws of Washing the Hands in the Morning — Halacha 1', 'נטילת ידים שחרית א', 12, 300, 311),
         8: ('Laws of Washing the Hands in the Morning — Halacha 2', 'נטילת ידים שחרית ב', 46, 350, 395),
-        9: ('Laws of Washing the Hands in the Morning — Halacha 3', 'נטילת ידים שחרית ג', 43, 401, 449),
+        9: ('Laws of Washing the Hands in the Morning — Halacha 3', 'נטילת ידים שחרית ג', 51, 401, 457),
         10: ('Laws of Washing the Hands in the Morning — Halacha 4', 'נטילת ידים שחרית ד', 66, 450, 515),
         11: ('Laws of Tzitzis — Halacha 1', 'ציצית א', 10, 500, 509),
         12: ('Laws of Tzitzis — Halacha 2', 'ציצית ב', 27, 550, 576),
@@ -247,7 +307,16 @@ def check_lh_orach_chaim1_docx_alignment():
         except Exception as e:
             errors.append(f"LH OC1 CORRUPT: halacha-{n}.json ({e})")
             continue
-        segs = data.get('segments', [])
+        rows = segs = data.get('segments', [])
+        published = n in _LH1_PINS and _matches_publication(fp, data, _LH1_PINS[n])
+        if n in _LH1_PINS and not published:
+            errors.append(f'LH OC1 PUBLICATION DRIFT: halacha-{n}')
+        if published:
+            # Retain the original numbered paragraph checks independently of
+            # additional source divisions and closing lines in the print edition.
+            segs = [row for row in rows if row['index'] < 100000]
+            if data.get('totalParagraphs') != len(rows):
+                errors.append(f'LH OC1 ROW COUNT: halacha-{n}')
         if data.get('title') != title:
             errors.append(f"LH OC1 TITLE: halacha-{n} title is {data.get('title')!r}, expected {title!r}")
         if data.get('hebrewTitle') != hebrew_title:
@@ -257,10 +326,14 @@ def check_lh_orach_chaim1_docx_alignment():
         if segs:
             if segs[0].get('index') != first_idx or segs[-1].get('index') != last_idx:
                 errors.append(f"LH OC1 INDEX RANGE: halacha-{n} is {segs[0].get('index')}-{segs[-1].get('index')}, expected {first_idx}-{last_idx}")
-        for seg in segs:
+        for seg in rows:
             he = norm_text(seg.get('he'))
             en = norm_text(seg.get('en'))
-            if not he or not en:
+            # In the pinned masters, the last Hebrew paragraph of 2 includes
+            # the closing whose English continues on its own line.
+            division = seg.get('lh1Role') == 'source-structure' and (he, en) in {('א', ''), ('', '§ 1')}
+            closing = n == 2 and seg.get('index') == 110226 and seg.get('lh1Role') == 'closing' and en
+            if (not he or not en) and not (published and (division or closing)):
                 errors.append(f"LH OC1 EMPTY HE/EN: halacha-{n} seg {seg.get('index')}")
                 break
             if 'Translation not yet available' in en or 'Content not available' in en:
@@ -290,6 +363,8 @@ def check_lh_orach_chaim1_docx_alignment():
                 continue
             if entry.get('title') != title or entry.get('hebrewTitle') != hebrew_title:
                 errors.append(f"LH OC1 INDEX LABEL: entry {n} not bilingual/correct")
+            if n in _LH1_PINS:
+                count = _LH1_PINS[n][0]
             if entry.get('paragraphs') != count:
                 errors.append(f"LH OC1 INDEX COUNT: entry {n} has {entry.get('paragraphs')}, expected {count}")
     except Exception as e:
