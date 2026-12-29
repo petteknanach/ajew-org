@@ -1,4 +1,5 @@
 ---
+import ReaderPartLinks from '../../components/ReaderPartLinks.astro';
 import Layout from '../../layouts/Layout.astro';
 import '../../styles/reader-index.css';
 import SiachSarfayExternalVolumes from '../../components/SiachSarfayExternalVolumes.astro';
@@ -665,6 +666,7 @@ const directorySchema = {
                               </span>
                               <span class="book-directory-count">{row.totalPages}</span>
                             </a>
+                            {book.parts.length > 1 && book.id !== 'likutay-moharan' && <ReaderPartLinks book={book} />}
                           </li>
                         );
                       })}
@@ -688,6 +690,7 @@ const directorySchema = {
                   </span>
                   <span class="book-directory-count">{row.totalPages}</span>
                 </a>
+                {book.parts.length > 1 && book.id !== 'likutay-moharan' && <ReaderPartLinks book={book} />}
                 {book.id === 'siach-sarfei-kodesh' && <SiachSarfayExternalVolumes />}
               </li>
             );
@@ -893,7 +896,9 @@ const directorySchema = {
         book.hidden = !visible;
         if (visible) {
           matches += 1;
-          onlyMatchUrl = book.querySelector('a')?.getAttribute('href') || '';
+          const requested = query.match(/(?:^| )(?:part|volume) (\d+)(?: |$)/);
+          const target = requested && book.querySelector(`.reader-parts a[data-part="${requested[1]}"]`);
+          onlyMatchUrl = (target || book.querySelector('a'))?.getAttribute('href') || '';
         }
       });
 

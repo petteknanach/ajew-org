@@ -1,0 +1,20 @@
+---
+const {book, current} = Astro.props;
+const prayers = book.id === 'likutay-tefilos';
+const volumes = ['siach-sarfei-kodesh','otzar-hayirah','michtevay-shmuel'].includes(book.id);
+---
+<nav class="reader-parts" aria-label={book.title}>
+  {prayers && <a href="/reader/likutay-tefilos/1/0/">Introduction · <span lang="he" dir="rtl">הקדמה</span></a>}
+  {book.parts.map(part => (
+    <a href={`/reader/${book.id}/${part.part}/`} data-part={part.part} aria-current={current === part.part ? 'page' : undefined}>
+      {book.id === 'yisroel-karduner' ? part.title : `${volumes ? 'Volume' : 'Part'} ${part.part}`}
+      {prayers && <span lang="he" dir="rtl">{part.part === 1 ? 'חלק ראשון' : 'חלק שני'}</span>}
+    </a>
+  ))}
+</nav>
+<style>
+  .reader-parts { display:flex; flex-wrap:wrap; gap:6px; margin:0 8px 14px; }
+  .reader-parts a { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; min-height:44px; box-sizing:border-box; border:1px solid currentColor; border-radius:12px; color:inherit; font-size:0.94rem; font-weight:600; text-decoration:none; }
+  .reader-parts a[aria-current], .reader-parts a:hover, .reader-parts a:focus-visible { background:#173b67; color:white; }
+  .reader-parts a:focus-visible { outline:3px solid #bf8431; }
+</style>

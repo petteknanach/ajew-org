@@ -1,5 +1,8 @@
 ---
 import Layout from '../../../../layouts/Layout.astro';
+import ReaderPartLinks from '../../../../components/ReaderPartLinks.astro';
+import catalog from '../../../../../public/reader/catalog.json';
+const book = catalog.books.find(entry => entry.id === 'likutay-tefilos');
 import ReaderDirectory from '../../../../components/ReaderDirectory.astro';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,7 +50,9 @@ try {
     items={indexData?.torahs || []}
     hrefBase={`/reader/likutay-tefilos/${partNum}/`}
     itemKind="prayers"
-  />
+  >
+    <ReaderPartLinks slot="part-navigation" book={book} current={partNum} />
+  </ReaderDirectory>
   <div style="max-width:1180px; margin:-58px auto 70px; padding:0 18px;">
     <div style="text-align:center; margin-bottom:26px;">
       <a href="/reader/likutay-tefilos/special" style="display:inline-block; padding:12px 20px; background:linear-gradient(135deg,#173b67,#27598f); color:#ffe9b3; border-radius:999px; text-decoration:none; font-weight:900; box-shadow:0 14px 32px rgba(23,59,103,.20);">✨ Special Prayers for Every Need & Occasion →</a>
