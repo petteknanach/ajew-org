@@ -363,6 +363,51 @@
           }
         ]
       }
+    },
+    "chokOptionalDay1230": {
+      "parent": "shimosCommentaryLinks1230",
+      "paths": {
+        "public/chok.js": [
+          {
+            "atBefore": 17521,
+            "atAfter": 17521,
+            "before": "  function fetchJSON(url, raw) {\n    // concurrency-limited + one retry: bursts of data fetches were\n",
+            "after": "  function fetchJSON(url, raw, firstAttempt) {\n    // concurrency-limited + two retries: bursts of data fetches were\n"
+          },
+          {
+            "atBefore": 17767,
+            "atAfter": 17783,
+            "before": "      var run = function () { return rawJSON(url, raw); };\n",
+            "after": "      var run = function () { return !attempt && firstAttempt ? firstAttempt() : rawJSON(url, raw); };\n"
+          },
+          {
+            "atBefore": 81983,
+            "atAfter": 82043,
+            "before": "  function commentaryKnownAbsent(filename) {\n    return freshCommentaryAvailability().then(function (files) {\n      return files !== null && files.indexOf(filename) === -1;\n",
+            "after": "  // If the roster was inconclusive, ask the origin for the actual day, not\n  // another roster. Outside /reader/ so the worker cannot cache a negative.\n  // Only an explicit versioned 204 means absent. On transport/protocol error\n  // the queue retries the original URL, including its normal offline cache.\n  function optionalDay(filename) {\n    var controller, timer;\n    var work = Promise.resolve().then(function () {\n      controller = new AbortController();\n      return fetch('/chok-optional-v1/' + encodeURIComponent(filename), {\n        method: 'GET', mode: 'same-origin', credentials: 'same-origin',\n        cache: 'no-store', redirect: 'error', headers: { Accept: 'application/json' },\n        signal: controller.signal\n      });\n    }).then(function (response) {\n      if (response.status === 204 && response.headers.get('X-Chok-Optional') === 'absent-v1') return null;\n      if (response.status !== 200) throw new Error('Optional day unavailable');\n      return response.json();\n"
+          },
+          {
+            "atBefore": 82164,
+            "atAfter": 83043,
+            "before": "",
+            "after": "    var deadline = new Promise(function (_, reject) {\n      timer = setTimeout(function () {\n        if (controller) controller.abort();\n        reject(new Error('Optional day timeout'));\n      }, 5000);\n    });\n    return Promise.race([work, deadline]).finally(function () { clearTimeout(timer); });\n"
+          },
+          {
+            "atBefore": 82255,
+            "atAfter": 83435,
+            "before": "    return commentaryKnownAbsent(week + '-' + slug + '.json').then(function (absent) {\n      if (absent) return null;\n      return fetchJSON('/reader/chok/commentary/' + encodeURIComponent(week) + '-' + slug + '.json')\n        .catch(function () { return null; });\n",
+            "after": "    var filename = week + '-' + slug + '.json';\n    return freshCommentaryAvailability().then(function (files) {\n      if (files !== null && files.indexOf(filename) === -1) return null;\n      var url = '/reader/chok/commentary/' + encodeURIComponent(filename);\n      var lookup = files === null ? function () { return optionalDay(filename); } : null;\n      return fetchJSON(url, false, lookup).catch(function () { return null; });\n"
+          }
+        ],
+        "src/pages/reader/chok.astro": [
+          {
+            "atBefore": 16642,
+            "atAfter": 16642,
+            "before": "<script is:inline src=\"/chok.js?v=d6e7bc8ea2ad4a8f5b810d5af39d3e6e41bfbc78c26283f5d7104da8577e6234\" integrity=\"sha384-uPqCl1Zy2hQ2Qrxius5s/9aC/HBRgIu6xbrCqOf5K1RFBIMSRHPFEiURhfItqcJi\" crossorigin=\"anonymous\" defer></script>\n",
+            "after": "<script is:inline src=\"/chok.js?v=31741a3fba5ed4eb8a762cd9690303f1f0b71fd05f1485d04035a75df2a07e42\" integrity=\"sha384-lXe9DVeqOsbkHKdhDdnX2mqD6AuvwMA6B9ZuEbDLmSa+1P0DkbYJuN309OBcUAAv\" crossorigin=\"anonymous\" defer></script>\n"
+          }
+        ]
+      }
     }
   },
   "phases": {
@@ -464,6 +509,16 @@
       "src/pages/reader/chok.astro": {
         "bytes": 50354,
         "sha256": "19ccb87899dce69bce8f41ca8ed2d92bf06191752078ec28883703f303eb3837"
+      }
+    },
+    "chokOptionalDay1230": {
+      "public/chok.js": {
+        "bytes": 544417,
+        "sha256": "31741a3fba5ed4eb8a762cd9690303f1f0b71fd05f1485d04035a75df2a07e42"
+      },
+      "src/pages/reader/chok.astro": {
+        "bytes": 50354,
+        "sha256": "eb33354928ee8c936756a3527a513814ea2f442627104336f0b799de4d9671e5"
       }
     }
   },

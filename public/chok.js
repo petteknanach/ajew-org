@@ -268,12 +268,12 @@
       return raw ? r.text() : r.json();
     });
   }
-  function fetchJSON(url, raw) {
-    // concurrency-limited + one retry: bursts of data fetches were
+  function fetchJSON(url, raw, firstAttempt) {
+    // concurrency-limited + two retries: bursts of data fetches were
     // resetting connections and silently dropping whole day sections
     return new Promise(function (resolve, reject) {
       var attempt = 0;
-      var run = function () { return rawJSON(url, raw); };
+      var run = function () { return !attempt && firstAttempt ? firstAttempt() : rawJSON(url, raw); };
       var go = function () {
         __fq.push({ run: run, done: resolve, fail: function (e) {
           attempt++;
@@ -1028,17 +1028,40 @@
     });
     return commentaryAvailabilityFlight;
   }
-  function commentaryKnownAbsent(filename) {
-    return freshCommentaryAvailability().then(function (files) {
-      return files !== null && files.indexOf(filename) === -1;
+  // If the roster was inconclusive, ask the origin for the actual day, not
+  // another roster. Outside /reader/ so the worker cannot cache a negative.
+  // Only an explicit versioned 204 means absent. On transport/protocol error
+  // the queue retries the original URL, including its normal offline cache.
+  function optionalDay(filename) {
+    var controller, timer;
+    var work = Promise.resolve().then(function () {
+      controller = new AbortController();
+      return fetch('/chok-optional-v1/' + encodeURIComponent(filename), {
+        method: 'GET', mode: 'same-origin', credentials: 'same-origin',
+        cache: 'no-store', redirect: 'error', headers: { Accept: 'application/json' },
+        signal: controller.signal
+      });
+    }).then(function (response) {
+      if (response.status === 204 && response.headers.get('X-Chok-Optional') === 'absent-v1') return null;
+      if (response.status !== 200) throw new Error('Optional day unavailable');
+      return response.json();
     });
+    var deadline = new Promise(function (_, reject) {
+      timer = setTimeout(function () {
+        if (controller) controller.abort();
+        reject(new Error('Optional day timeout'));
+      }, 5000);
+    });
+    return Promise.race([work, deadline]).finally(function () { clearTimeout(timer); });
   }
   function fetchCommentary(week, day) {
     var slug = DAY_SLUGS[day] || 'yom-rishon';
-    return commentaryKnownAbsent(week + '-' + slug + '.json').then(function (absent) {
-      if (absent) return null;
-      return fetchJSON('/reader/chok/commentary/' + encodeURIComponent(week) + '-' + slug + '.json')
-        .catch(function () { return null; });
+    var filename = week + '-' + slug + '.json';
+    return freshCommentaryAvailability().then(function (files) {
+      if (files !== null && files.indexOf(filename) === -1) return null;
+      var url = '/reader/chok/commentary/' + encodeURIComponent(filename);
+      var lookup = files === null ? function () { return optionalDay(filename); } : null;
+      return fetchJSON(url, false, lookup).catch(function () { return null; });
     });
   }
   // A separate authored study layer. The original and classical HTML stay with their owners.
