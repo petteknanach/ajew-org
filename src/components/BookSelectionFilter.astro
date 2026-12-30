@@ -111,7 +111,7 @@ const categories: Category[] = [
   },
   {
     icon: '📘', label: "ספרי רבי שמואל הורוויץ — R' Shmuel Horowitz",
-    books: ['michtevay-shmuel', 'yimay-shmuel']
+    books: ['michtevay-shmuel', 'yimay-shmuel', 'kuntrass-hiskashrus']
       .filter(id => bookCounts[id])
       .map(id => ({ id, name: hebrewNames[id] || id, count: bookCounts[id] || 0 }))
   },
