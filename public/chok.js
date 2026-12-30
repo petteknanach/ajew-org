@@ -1979,6 +1979,23 @@
       a.href = '#' + section.id; a.textContent = labels[key] || key;
       a.setAttribute('data-ck-open-source',section.id);
       nav.appendChild(a);
+      // Advertise only rendered layers. The existing source jump opens its
+      // own disclosure on request, without changing any initial open state.
+      if (state.focus || state.language === 'original' || !state.commentary ||
+          state.weeks.length !== 1 || state.weeks[0] !== 'שמות') return;
+      var target = key === 'mishna' ? section.querySelector('.ck-mishna .ck-comm') :
+                   key === 'talmud' ? section.querySelector('.ck-gemara .ck-comm') :
+                   key === 'kabbala' ? section.querySelector('[data-ck-zohar-guide]') : null;
+      var summary = target && target.querySelector('summary');
+      if (!summary || !summary.textContent.trim()) return;
+      var link = document.createElement('a'), title = summary.textContent.trim();
+      var pair = title.split(' · ');
+      if (pair.length === 2 && state.language !== 'both') title = pair[state.language === 'he' ? 0 : 1];
+      target.id = target.id || section.id + '-commentary';
+      link.href = '#' + target.id;
+      link.textContent = title;
+      link.setAttribute('data-ck-open-source',target.id);
+      nav.appendChild(link);
     });
   }
 
@@ -2061,7 +2078,8 @@
         state.weeks = fw.filter(function (x) { return state.sched.weeks[x]; });
       }
       if (!state.dayFromUrl) state.day = rr.day;
-      var heb = (state.map.filter(function (e) { return e.date === rr.sat; })[0] || {}).heb;
+      var anchor = state.map.filter(function (e) { return e.date === rr.sat; })[0] || {};
+      var heb = anchor.readingHeb || anchor.heb;
       $('ck-date').textContent = rr.today.toDateString() + (heb ? ' · Shabbos: ' + heb.replace(/-/g,' / ') : '');
       $('ck-week').textContent = 'פרשת ' + state.weeks.join(' · ');
       buildWeekSelect();

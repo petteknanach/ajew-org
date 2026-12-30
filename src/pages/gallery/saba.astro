@@ -1,7 +1,9 @@
 ---
+import { sabaByUrl, newSabaPictures, rights, credit, archive } from '../../lib/saba-collection.mjs';
+import SabaPhotoCards from '../../components/SabaPhotoCards.astro';
 import Layout from '../../layouts/Layout.astro';
 import GallerySearch from '../../components/GallerySearch.astro';
-import { getGalleryMetadata, gallerySearchText, galleryMediaKind, galleryMediaLabel, galleryExtraFiles } from '../../lib/gallery-metadata.mjs';
+import { getGalleryMetadata, gallerySearchText, galleryMediaKind as previousKind, galleryMediaLabel as previousLabel, galleryExtraFiles } from '../../lib/gallery-metadata.mjs';
 import fs from 'node:fs';
 
 const imageDir = './public/images/saba/';
@@ -44,15 +46,18 @@ function metadataString(value) {
 function metadataList(value) {
   return Array.isArray(value) && value.every(item => metadataString(item)) ? value : undefined;
 }
+function archivePhoto(filename) { return sabaByUrl.get(`/images/saba/${encodeURIComponent(filename)}`); }
+function galleryMediaKind(folder, filename) { return archivePhoto(filename)?.kind || previousKind(folder, filename); }
+function galleryMediaLabel(folder, filename) { return archivePhoto(filename)?.kindLabel || previousLabel(folder, filename); }
 function imageTitle(filename) {
-  return metadataString(imageMetadata(filename).title) || getGalleryMetadata('saba', filename).title || formatFilename(filename);
+  return archivePhoto(filename)?.title || metadataString(imageMetadata(filename).title) || getGalleryMetadata('saba', filename).title || formatFilename(filename);
 }
 function imageAlt(filename) {
   return metadataString(imageMetadata(filename).alt) || getGalleryMetadata('saba', filename).alt || imageTitle(filename);
 }
 function imageSearch(filename) {
   const item = imageMetadata(filename);
-  return [gallerySearchText('saba', filename, item), imageTitle(filename), imageAlt(filename), filename,
+  return [archivePhoto(filename)?.search, gallerySearchText('saba', filename, item), imageTitle(filename), imageAlt(filename), filename,
     ...(metadataList(item.categories) || []), ...(metadataList(item.tags) || []),
     ...(metadataList(item.aliases) || []), ...(metadataList(item.archivedAliases) || []),
     metadataString(item.source), metadataString(item.credit)].filter(Boolean).join(' ');
@@ -124,9 +129,10 @@ const other = allImages.filter(img => (!categorized.has(img) ||
 <Layout title="Saba Gallery / גלריית סבא" description="Photos of Rabbi Yisroel Ber Odesser">
   <section class="page-header">
     <h1>Rabbi Yisroel Ber Odesser (Saba) <span class="hebrew">רבי ישראל בר אודסר</span></h1>
+    <p class="saba-archive"><a href="/gallery/saba-collection/">Saba photograph collection · <span lang="he" dir="rtl">אוסף תמונות סבא</span></a> · <a href="/gallery/saba-collection/?q=Shazar">Saba with Zalman Shazar</a></p>
     <p>1904-1994 • Recipient of the Holy Petek</p>
     <p class="hebrew">רבי ישראל בר אודסר ז"ל</p>
-    <p class="stats">{allImages.length} images (image-type review is partial)</p>
+    <p class="stats">{allImages.length + newSabaPictures.length} images (image-type review is partial)</p>
     <a href="/gallery" class="back-link">← Back to Gallery / חזרה לגלריה</a>
   </section>
 
@@ -157,7 +163,7 @@ const other = allImages.filter(img => (!categorized.has(img) ||
     </div>
   </section>
 
-  <GallerySearch />
+  <GallerySearch includeStills />
 
   <section class="gallery">
     <div class="container">
@@ -344,6 +350,14 @@ const other = allImages.filter(img => (!categorized.has(img) ||
     </div>
   </section>
 
+  <section class="gallery category-section" id="archive-additions">
+    <div class="container">
+      <h2><a href="/gallery/saba-collection/">From the Saba photograph collection</a></h2>
+      <p>Source: <a href={archive}>{credit}</a>. {rights}</p>
+      <SabaPhotoCards pictures={newSabaPictures} />
+    </div>
+  </section>
+
   <section class="navigation">
     <div class="container">
       <div class="nav-buttons">
@@ -356,6 +370,7 @@ const other = allImages.filter(img => (!categorized.has(img) ||
 </Layout>
 
 <style>
+  .page-header .saba-archive a { color:white; text-decoration:underline; text-underline-offset:.18em; line-height:1.8; }
   .page-header { background: linear-gradient(135deg, #2c5282 0%, #1a365d 100%); color: white; padding: 4rem 2rem; text-align: center; }
   .page-header h1 { font-family: var(--font-hebrew); font-size: 2.5rem; margin-bottom: 0.5rem; }
   .page-header p { opacity: 0.9; font-size: 1.2rem; }

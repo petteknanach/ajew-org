@@ -1,5 +1,6 @@
 ---
 const {
+  includeStills = false,
   placeholder = 'Search names, subjects and labels… / חיפוש בשמות ובתוויות',
   label = 'Search Gallery / חיפוש בגלריה'
 } = Astro.props;
@@ -14,6 +15,7 @@ const {
       <select id="galleryMediaKind">
         <option value="">All images / כל התמונות</option>
         <option value="photograph">Reviewed photographs / צילומים שנבדקו</option>
+        {includeStills && <option value="video-still">Video stills / פריימים מסרטים</option>}
         <option value="document-facsimile">Document facsimiles / צילומי מסמכים</option>
         <option value="flat-texture">Flat textures / טקסטורות שטוחות</option>
         <option value="composite">Collages and text overlays / קולאז׳ים</option>

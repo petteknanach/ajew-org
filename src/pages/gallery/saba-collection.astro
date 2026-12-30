@@ -1,0 +1,38 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import GallerySearch from '../../components/GallerySearch.astro';
+import SabaPhotoCards from '../../components/SabaPhotoCards.astro';
+import { sabaCollection, credit, rights, archive } from '../../lib/saba-collection.mjs';
+const subjects = [...new Set(sabaCollection.flatMap(p => p.subjects))].sort();
+---
+<Layout title="Saba photograph collection / אוסף תמונות סבא" description="Photographs and video stills of Rabbi Yisroel Ber Odesser (Saba), with links to the original archive files.">
+  <header class="collection-intro">
+    <nav aria-label="Gallery navigation"><a href="/gallery/">Gallery</a> · <a href="/gallery/saba/">Saba gallery</a></nav>
+    <h1>Saba photograph collection <span lang="he" dir="rtl">אוסף תמונות סבא</span></h1>
+    <p>{sabaCollection.length} photographs and video stills selected from the archive of Rabbi Yisroel Ber Odesser (Saba). Open a picture for the original file.</p>
+    <nav aria-label="Browse by subject" class="subjects">
+      <a href="/gallery/saba-collection/">All</a>
+      <a href="?q=Shazar">With Zalman Shazar</a>
+      {subjects.map(subject => <a href={`?q=${encodeURIComponent(subject)}`}>{subject}</a>)}
+      <a href="?type=video-still">Video stills</a>
+    </nav>
+  </header>
+  <GallerySearch includeStills placeholder="Search this collection / חיפוש באוסף" />
+  <section class="album" aria-label="Saba photographs and video stills">
+    <p class="source-note">Source: <a href={archive}>{credit}</a>. {rights}</p>
+    <SabaPhotoCards pictures={sabaCollection} />
+  </section>
+</Layout>
+<style>
+  .collection-intro { text-align:center; background:#1a365d; color:white; padding:2.25rem 1rem; }
+  .collection-intro a, .collection-intro h1 { color:white; }
+  h1 { margin:.65rem auto; font-size:clamp(1.6rem,5vw,2.75rem); line-height:1.25; }
+  h1 span { display:block; font-family:var(--font-hebrew); font-size:.8em; }
+  p { line-height:1.6; max-width:48rem; margin:1rem auto; }
+  .subjects { display:flex; flex-wrap:wrap; gap:.55rem; justify-content:center; max-width:65rem; margin:1rem auto 0; }
+  .subjects a { border:1px solid #fff9; border-radius:2rem; padding:.55rem .85rem; text-decoration:none; }
+  .subjects a:hover, .subjects a:focus-visible { background:white; color:#1a365d; }
+  .album { max-width:90rem; margin:auto; padding:.5rem clamp(.8rem,3vw,2rem) 3rem; }
+  .source-note { text-align:center; font-size:.92rem; color:#455367; padding-bottom:.7rem; }
+  .source-note a { color:#254e80; text-decoration:underline; }
+</style>

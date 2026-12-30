@@ -1,0 +1,33 @@
+---
+const { pictures } = Astro.props;
+---
+<div class="collection-grid">
+  {pictures.map(p => (
+    <figure id={`photo-${p.id}`} data-gallery-search-item data-media-kind={p.kind} data-search={p.search}>
+      <a class="preview" href={p.sources[0].original} aria-label={`Open original: ${p.title}`}>
+        <img src={p.url} alt={p.alt} loading="lazy" decoding="async" width={p.width} height={p.height} />
+      </a>
+      <figcaption>
+        <small>{p.kindLabel} · {p.subjects.join(' · ')}</small>
+        <h3>{p.title}</h3>
+        {p.alt !== p.title && <p>{p.alt}</p>}
+        {p.credit && <small>{p.credit}</small>}
+        {p.sources.map(s => <p class="source"><a href={s.original}>Original {p.format}</a> · <a href={s.post}>Source #{s.id}</a></p>)}
+      </figcaption>
+    </figure>
+  ))}
+</div>
+<style>
+  .collection-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr)); gap:1.3rem; text-align:start; }
+  figure { background:white; border:1px solid #d8dee6; border-radius:.65rem; margin:0; overflow:hidden; scroll-margin-top:7rem; color:#1a365d; }
+  figure:target { outline:4px solid #b88a32; }
+  .preview { display:block; background:#f1eee7; }
+  .preview img { display:block; width:100%; height:clamp(15rem,25vw,21rem); object-fit:contain; }
+  figcaption { padding:1rem; line-height:1.5; overflow-wrap:anywhere; }
+  h3 { font-size:1.05rem; line-height:1.35; margin:.35rem 0; }
+  p { margin:.5rem 0; color:#334155; font-size:.95rem; }
+  small { color:#645020; display:block; line-height:1.4; }
+  a { color:#24558f; text-underline-offset:.2em; }
+  .source { margin:.8rem 0 0; }
+  a:focus-visible { outline:3px solid #265795; outline-offset:-3px; }
+</style>

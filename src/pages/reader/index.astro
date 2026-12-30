@@ -47,7 +47,7 @@ function loadBookIndexes(book) {
 
 // Group books by category
 const categories = [
-  { title: '1. Rabbi Nachman of Breslov / רבי נחמן מברסלב', ids: ['likutay-moharan', 'pettek-nanach-commentary', 'kitzur-likutay-moharan', 'sefer-hamidos', 'sipurey-maasiyos', 'sipurey-maasiyos-english', 'sichos-haran', 'shivchay-haran', 'praises-of-rabbi-nachman', 'chayey-moharan', 'chayey-moharan-hosafos', 'toldos-adam'] },
+  { title: '1. Rabbi Nachman of Breslov / רבי נחמן מברסלב', ids: ['likutay-moharan', 'pettek-nanach-commentary', 'listeners-share', 'kitzur-likutay-moharan', 'sefer-hamidos', 'sipurey-maasiyos', 'sipurey-maasiyos-english', 'sichos-haran', 'shivchay-haran', 'praises-of-rabbi-nachman', 'chayey-moharan', 'chayey-moharan-hosafos', 'toldos-adam'] },
   { title: '2. Rabbi Nosson of Breslov / רבי נתן מברסלב', ids: ['likutay-halachos', 'likutay-tefilos', 'likutay-eitzos', 'alim-litrufa', 'yemei-moharnat', 'shemos-hatzadikim', 'yemei-hatlaos'] },
   { title: '3. Saba — Rabbi Yisroel Dov Odesser / סבא רבי ישראל דב אודסר זצ"ל', ids: ['ebay-hanachal', 'liroas-biebay-hanachal', 'yisroel-saba', 'fires-of-israel', 'sichos-chayay-saba', 'saba-tape-transcripts', 'saba-says', 'netzach-yisrael', 'misc-אגרת-הפורים'] },
   { title: "4. R' Shimshon Barsky / ר' שמשון בארסקי", ids: ['shimshon-גבורות-שמשון', 'gevuros-shimshon', 'aitzoas-hamivooaroas', 'aitzoas-yeshuroas'] },
@@ -100,7 +100,12 @@ const facsimileBooks = [{
   directoryHref: '/reader/precious-stones/english/',
 }];
 categories.push({ title: 'Original PDF Books / ספרי PDF מקוריים', ids: facsimileBooks.map((book) => book.id) });
-const visibleBooks = [...masterCatalog.books.filter((book) => book.parts.some((part) => part.totalTorahs > 0)), ...facsimileBooks];
+// This standalone edition has its own chapter links and bilingual study index.
+const listenersShare = {
+  id: 'listeners-share', title: 'The Listener’s Share · Likutay Moharan I:1–34', hebrewTitle: 'חלקו של השומע',
+  parts: [], pageCount: 34, directoryHref: '/reader/listeners-share/',
+};
+const visibleBooks = [...masterCatalog.books.filter((book) => book.parts.some((part) => part.totalTorahs > 0)), ...facsimileBooks, listenersShare];
 const alphabeticalBooks = [...visibleBooks].sort((a, b) =>
   String(a.title || '').localeCompare(String(b.title || ''), 'en', { sensitivity: 'base' })
 );
@@ -259,6 +264,7 @@ const chayeyChapterTitles = {
 };
 
 const bookSearchAliases = {
+  'listeners-share': 'Listeners Share commentary supercommentary LKM עיונים בליקוטי מוהר״ן',
   'meshivas-nefesh': 'Meshivas Nefesh Restore My Soul Restoration of the Soul Revival of the Soul Restoring the Soul',
   'hashtatfchus-hanefesh': 'Hishtapchus Hanefesh Hishtapchut HaNefesh Outpouring of the Soul',
   'rimzei-hamaasiyos': 'Rimzay Maaseyos Rimzei HaMaasiyos Hints Allusions of the Stories',

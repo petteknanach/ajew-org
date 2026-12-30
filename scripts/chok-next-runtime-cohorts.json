@@ -330,6 +330,39 @@
           }
         ]
       }
+    },
+    "shimosCommentaryLinks1230": {
+      "parent": "shimosWeekGuides1228",
+      "paths": {
+        "public/chok.js": [
+          {
+            "atBefore": 534111,
+            "atAfter": 534111,
+            "before": "      a.setAttribute('data-ck-open-source',section.id);\n      nav.appendChild(a);",
+            "after": "      a.setAttribute('data-ck-open-source',section.id);\n      nav.appendChild(a);\n      // Advertise only rendered layers. The existing source jump opens its\n      // own disclosure on request, without changing any initial open state.\n      if (state.focus || state.language === 'original' || !state.commentary ||\n          state.weeks.length !== 1 || state.weeks[0] !== 'שמות') return;\n      var target = key === 'mishna' ? section.querySelector('.ck-mishna .ck-comm') :\n                   key === 'talmud' ? section.querySelector('.ck-gemara .ck-comm') :\n                   key === 'kabbala' ? section.querySelector('[data-ck-zohar-guide]') : null;\n      var summary = target && target.querySelector('summary');\n      if (!summary || !summary.textContent.trim()) return;\n      var link = document.createElement('a'), title = summary.textContent.trim();\n      var pair = title.split(' · ');\n      if (pair.length === 2 && state.language !== 'both') title = pair[state.language === 'he' ? 0 : 1];\n      target.id = target.id || section.id + '-commentary';\n      link.href = '#' + target.id;\n      link.textContent = title;\n      link.setAttribute('data-ck-open-source',target.id);\n      nav.appendChild(link);"
+          },
+          {
+            "atBefore": 537886,
+            "atAfter": 539019,
+            "before": "      var heb = (state.map.filter(function (e) { return e.date === rr.sat; })[0] || {}).heb;",
+            "after": "      var anchor = state.map.filter(function (e) { return e.date === rr.sat; })[0] || {};\n      var heb = anchor.readingHeb || anchor.heb;"
+          }
+        ],
+        "src/pages/reader/chok.astro": [
+          {
+            "atBefore": 16676,
+            "atAfter": 16676,
+            "before": "0613b274d759cfd7e5165f8faaf5b72cd9df67de69ecda615a1d5c67643b59ae",
+            "after": "d6e7bc8ea2ad4a8f5b810d5af39d3e6e41bfbc78c26283f5d7104da8577e6234"
+          },
+          {
+            "atBefore": 16753,
+            "atAfter": 16753,
+            "before": "sha384-3TWaJoWMK/3vrm/YZzH6u/SM1i3T0Y5ov/A/VA76zdZ3ijGaJ5j6avMsx32n0dUz",
+            "after": "sha384-uPqCl1Zy2hQ2Qrxius5s/9aC/HBRgIu6xbrCqOf5K1RFBIMSRHPFEiURhfItqcJi"
+          }
+        ]
+      }
     }
   },
   "phases": {
@@ -421,6 +454,16 @@
       "src/pages/reader/chok.astro": {
         "bytes": 50354,
         "sha256": "d78edadaf537abfba809b66fd10f0053e402556874b632a38715a6deb18de85e"
+      }
+    },
+    "shimosCommentaryLinks1230": {
+      "public/chok.js": {
+        "bytes": 543071,
+        "sha256": "d6e7bc8ea2ad4a8f5b810d5af39d3e6e41bfbc78c26283f5d7104da8577e6234"
+      },
+      "src/pages/reader/chok.astro": {
+        "bytes": 50354,
+        "sha256": "19ccb87899dce69bce8f41ca8ed2d92bf06191752078ec28883703f303eb3837"
       }
     }
   },
