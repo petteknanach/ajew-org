@@ -108,6 +108,10 @@ def route_for_source(source: Path, reader_dir: Path) -> str | None:
     if len(parts) > 3:
         return f"/reader/{'/'.join(parts)}"
     if len(parts) == 2:
+        if book == "pettek-nanach-commentary":
+            tinyana = re.fullmatch(r"tinyana-([1-9][0-9]*)", stem)
+            if tinyana:
+                return f"/reader/{book}/2/{tinyana.group(1)}"
         return f"/reader/{book}/1/{_numbered_leaf(stem)}"
     return None
 
