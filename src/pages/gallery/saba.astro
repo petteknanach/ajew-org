@@ -129,7 +129,7 @@ const other = allImages.filter(img => (!categorized.has(img) ||
 <Layout title="Saba Gallery / גלריית סבא" description="Photos of Rabbi Yisroel Ber Odesser">
   <section class="page-header">
     <h1>Rabbi Yisroel Ber Odesser (Saba) <span class="hebrew">רבי ישראל בר אודסר</span></h1>
-    <p class="saba-archive"><a href="/gallery/saba-collection/">Saba photograph collection · <span lang="he" dir="rtl">אוסף תמונות סבא</span></a> · <a href="/gallery/saba-collection/?q=Shazar">Saba with Zalman Shazar</a></p>
+    <p class="saba-archive"><a href="/gallery/saba-collection/">Saba photograph collection ({sabaByUrl.size.toLocaleString('en-US')}) · <span lang="he" dir="rtl">אוסף תמונות סבא</span></a> · <a href="/gallery/saba-collection/?q=Shazar">Saba with Zalman Shazar</a></p>
     <p>1904-1994 • Recipient of the Holy Petek</p>
     <p class="hebrew">רבי ישראל בר אודסר ז"ל</p>
     <p class="stats">{allImages.length + newSabaPictures.length} images (image-type review is partial)</p>
@@ -146,6 +146,7 @@ const other = allImages.filter(img => (!categorized.has(img) ||
       <div class="quick-index">
         <h3>Quick Index <span class="hebrew">מפתח מהיר</span></h3>
         <div class="index-links">
+          <a href="#archive-additions" class="index-link"><span class="name">More from the archive <span class="hebrew-name">עוד מהאוסף</span></span><span class="count">{newSabaPictures.length}</span></a>
           {handsUp.length > 0 && <a href="#handsup" class="index-link"><span class="icon">🙌</span><span class="name">Hands Up <span class="hebrew-name">ידיים למעלה</span></span><span class="count">{handsUp.length}</span></a>}
           {withPetek.length > 0 && <a href="#withpetek" class="index-link"><span class="icon">✡️</span><span class="name">With Petek <span class="hebrew-name">עם הפתק</span></span><span class="count">{withPetek.length}</span></a>}
           {wheelchair.length > 0 && <a href="#wheelchair" class="index-link"><span class="icon">🦽</span><span class="name">Wheelchair <span class="hebrew-name">כיסא גלגלים</span></span><span class="count">{wheelchair.length}</span></a>}

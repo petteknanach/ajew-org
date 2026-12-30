@@ -1,6 +1,7 @@
 ---
 import { sabaByUrl, newSabaPictures } from '../../lib/saba-collection.mjs';
 import Layout from '../../layouts/Layout.astro';
+import GalleryPages from '../../components/GalleryPages.astro';
 import GallerySearch from '../../components/GallerySearch.astro';
 import { getGalleryMetadata, gallerySearchText, galleryExtraFiles, mediaLabels } from '../../lib/gallery-metadata.mjs';
 import fs from 'node:fs';
@@ -128,7 +129,7 @@ for (const row of newSabaPictures) {
 <Layout title="Gallery / גלריה" description="Photo galleries of Na Nach Breslov - Rabbi Nachman, Saba, Uman, and the movement">
   <section class="page-header">
     <h1>✡ Gallery <span class="hebrew">גלריה</span> ✡</h1>
-    <p class="saba-archive"><a href="/gallery/saba-collection/">Saba photograph collection · <span lang="he" dir="rtl">אוסף תמונות סבא</span></a> · <a href="/gallery/saba-collection/?q=Shazar">Saba with Zalman Shazar</a></p>
+    <p class="saba-archive"><a href="/gallery/saba-collection/">Saba photograph collection ({sabaByUrl.size.toLocaleString('en-US')}) · <span lang="he" dir="rtl">אוסף תמונות סבא</span></a> · <a href="/gallery/saba-collection/?q=Shazar">Saba with Zalman Shazar</a></p>
     <p>"Na Nach Nachma Nachman Meuman"</p>
     <p class="hebrew-banner">נַ נַחְ נַחְמָ נַחְמָן מאוּמָן</p>
   </section>
@@ -147,6 +148,7 @@ for (const row of newSabaPictures) {
   <section class="gallery-global-results" aria-label="Picture search results">
     <div class="container">
       <h2>Picture Search Results <span class="hebrew">תוצאות חיפוש תמונות</span></h2>
+      <GalleryPages label="Picture search results">
       <div class="picture-search-grid">
         {galleryPictures.map((picture) => (
           <a class="picture-search-card" data-gallery-search-item data-media-kind={picture.kind} data-search={compactSearchText(`${picture.search} ${picture.gallery}`)} href={picture.detailPage || picture.url} target="_blank" rel="noopener">
@@ -159,6 +161,7 @@ for (const row of newSabaPictures) {
           </a>
         ))}
       </div>
+      </GalleryPages>
     </div>
   </section>
 

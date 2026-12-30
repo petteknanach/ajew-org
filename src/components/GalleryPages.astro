@@ -1,0 +1,101 @@
+---
+// A normal, searchable grid without JavaScript. Search owns the hidden
+// attribute; pagination affects only the display of matching cards.
+const { label = 'Pictures' } = Astro.props;
+---
+<div data-album-pages>
+  {['top', 'bottom'].map((position, i) => (
+    <Fragment>
+      {i === 1 && <slot />}
+      <nav class="pages" hidden data-page-controls aria-label={`${label} · ${position}`} dir="ltr">
+        <button type="button" data-step="-1" aria-label="Previous page">‹ Prev</button>
+        <select aria-label="Choose picture range"></select>
+        <button type="button" data-step="1" aria-label="Next page">Next ›</button>
+      </nav>
+    </Fragment>
+  ))}
+</div>
+<script is:inline>
+  (() => {
+    function initPages() {
+      const root = document.querySelector('[data-album-pages]');
+      if (!root || root.dataset.paged) return;
+      root.dataset.paged = '1';
+      const cards = [...root.querySelectorAll('[data-gallery-search-item]')];
+      const bars = [...root.querySelectorAll('[data-page-controls]')];
+      const size = 48;
+      let page = 1, matches = [], shown = new Set();
+      const format = n => n.toLocaleString('en-US');
+      const photoLink = () => /^#photo-\d+$/.test(location.hash);
+      function draw(request, mode) {
+        const pages = Math.ceil(matches.length / size);
+        page = Math.max(1, Math.min(request || 1, pages));
+        const start = (page - 1) * size;
+        const next = new Set(matches.slice(start, start + size));
+        for (const el of shown) if (!next.has(el)) el.setAttribute('data-off-page', '');
+        for (const el of next) el.removeAttribute('data-off-page');
+        shown = next;
+        for (const bar of bars) {
+          bar.hidden = pages <= 1;
+          const menu = bar.querySelector('select');
+          if (mode !== 'turn') {
+            menu.replaceChildren();
+            for (let n = 0; n < pages; n++) {
+              const range = `${format(n * size + 1)}–${format(Math.min((n + 1) * size, matches.length))}`;
+              menu.add(new Option(`${range} of ${format(matches.length)}`, String(n + 1)));
+            }
+          }
+          menu.value = String(page);
+          bar.querySelector('[data-step="-1"]').disabled = page === 1;
+          bar.querySelector('[data-step="1"]').disabled = page === pages;
+        }
+        if (mode === 'turn' || mode === 'filter') {
+          const url = new URL(location.href);
+          if (page > 1) url.searchParams.set('albumPage', String(page));
+          else url.searchParams.delete('albumPage');
+          if (photoLink()) url.hash = '';
+          history.replaceState(history.state, '', url);
+        }
+        if (mode === 'turn') {
+          bars[0].querySelector('select').focus({ preventScroll: true });
+          bars[0].scrollIntoView({ block: 'start', behavior: 'instant' });
+        }
+      }
+      function refresh(mode) {
+        matches = cards.filter(card => !card.hidden);
+        const target = photoLink() ? document.getElementById(location.hash.slice(1)) : null;
+        const index = matches.indexOf(target);
+        const value = Number(new URL(location.href).searchParams.get('albumPage'));
+        const request = index >= 0 ? Math.floor(index / size) + 1 : (Number.isSafeInteger(value) ? value : 1);
+        draw(mode === 'filter' ? 1 : request, mode);
+        if (mode !== 'filter' && index >= 0) {
+          requestAnimationFrame(() => target.scrollIntoView({ block: 'start', behavior: 'instant' }));
+        }
+      }
+      for (const bar of bars) {
+        bar.querySelector('select').addEventListener('change', e => draw(Number(e.target.value), 'turn'));
+        for (const button of bar.querySelectorAll('button')) {
+          button.addEventListener('click', () => draw(page + Number(button.dataset.step), 'turn'));
+        }
+      }
+      for (const [id, event] of [['gallerySearchInput', 'input'], ['galleryMediaKind', 'change'], ['gallerySearchClear', 'click']]) {
+        document.getElementById(id)?.addEventListener(event, () => refresh('filter'));
+      }
+      window.addEventListener('hashchange', () => refresh('link'));
+      shown = new Set(cards);
+      refresh('link');
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPages, { once: true });
+    else initPages();
+  })();
+</script>
+<style>
+  [data-album-pages] :global([data-off-page]), .pages[hidden] { display:none !important; }
+  .pages { display:flex; gap:clamp(.2rem,1vw,.7rem); align-items:center; justify-content:center; margin:1rem 0; scroll-margin-top:6rem; }
+  .pages button, .pages select { min-height:44px; padding:.5rem clamp(.3rem,1.5vw,.85rem); border:1px solid #9a7835; border-radius:.5rem; color:#17375d; background:#fff; font:inherit; font-size:clamp(.84rem,2.6vw,1rem); cursor:pointer; }
+  .pages select { min-width:0; max-width:100%; font-variant-numeric:tabular-nums; }
+  .pages button { white-space:nowrap; font-weight:600; background:#1a365d; color:#fff; border-color:#1a365d; }
+  .pages button:disabled { background:#edf1f5; color:#576675; border-color:#c6cfd9; cursor:default; }
+  .pages button:hover:not(:disabled) { background:#275485; }
+  .pages :focus-visible { outline:3px solid #ca9228; outline-offset:2px; }
+</style>

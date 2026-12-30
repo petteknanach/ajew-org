@@ -1,6 +1,8 @@
 ---
+import GalleryPages from './GalleryPages.astro';
 const { pictures } = Astro.props;
 ---
+<GalleryPages label="Saba collection">
 <div class="collection-grid">
   {pictures.map(p => (
     <figure id={`photo-${p.id}`} data-gallery-search-item data-media-kind={p.kind} data-search={p.search}>
@@ -17,6 +19,7 @@ const { pictures } = Astro.props;
     </figure>
   ))}
 </div>
+</GalleryPages>
 <style>
   .collection-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr)); gap:1.3rem; text-align:start; }
   figure { background:white; border:1px solid #d8dee6; border-radius:.65rem; margin:0; overflow:hidden; scroll-margin-top:7rem; color:#1a365d; }

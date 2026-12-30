@@ -1,6 +1,7 @@
 ---
 const {
   includeStills = false,
+  albumOnly = false,
   placeholder = 'Search names, subjects and labels… / חיפוש בשמות ובתוויות',
   label = 'Search Gallery / חיפוש בגלריה'
 } = Astro.props;
@@ -9,23 +10,27 @@ const {
 <section class="gallery-search-panel" aria-label={label}>
   <div class="gallery-search-inner">
     <label class="gallery-search-label" for="gallerySearchInput">🔎 {label}</label>
-    <input id="gallerySearchInput" class="gallery-search-input" type="search" placeholder={placeholder} autocomplete="off" />
+    <input id="gallerySearchInput" data-album-only={albumOnly ? '1' : undefined} class="gallery-search-input" type="search" placeholder={placeholder} autocomplete="off" />
     <div class="gallery-search-controls">
       <label for="galleryMediaKind">Image type / סוג תמונה</label>
       <select id="galleryMediaKind">
         <option value="">All images / כל התמונות</option>
         <option value="photograph">Reviewed photographs / צילומים שנבדקו</option>
         {includeStills && <option value="video-still">Video stills / פריימים מסרטים</option>}
-        <option value="document-facsimile">Document facsimiles / צילומי מסמכים</option>
-        <option value="flat-texture">Flat textures / טקסטורות שטוחות</option>
-        <option value="composite">Collages and text overlays / קולאז׳ים</option>
-        <option value="illustration">Illustrations / איורים</option>
-        <option value="generated-artwork">Generated artwork / אמנות שנוצרה</option>
-        <option value="unreviewed">Unclassified medium / סוג המדיה לא נקבע</option>
+        {!albumOnly && <>
+          <option value="document-facsimile">Document facsimiles / צילומי מסמכים</option>
+          <option value="flat-texture">Flat textures / טקסטורות שטוחות</option>
+          <option value="composite">Collages and text overlays / קולאז׳ים</option>
+          <option value="illustration">Illustrations / איורים</option>
+          <option value="generated-artwork">Generated artwork / אמנות שנוצרה</option>
+          <option value="unreviewed">Unclassified medium / סוג המדיה לא נקבע</option>
+        </>}
       </select>
       <button id="gallerySearchClear" type="button">Clear / ניקוי</button>
     </div>
-    <p class="gallery-search-help">Pettek / Petek / פתק · tallis / tallit / talis / טלית. Only a reviewed subset has subject and image-type labels; unknown images remain searchable.</p>
+    {albumOnly ? <p class="gallery-search-help">Search all pages by subject, name or source number.</p> : (
+      <p class="gallery-search-help">Pettek / Petek / פתק · tallis / tallit / talis / טלית. Only a reviewed subset has subject and image-type labels; unknown images remain searchable.</p>
+    )}
     <div id="gallerySearchStatus" class="gallery-search-status" aria-live="polite"></div>
   </div>
 </section>
@@ -92,7 +97,7 @@ const {
         if (status) status.textContent = active
           ? ([visibleSources.size && pictureMatches, visibleGalleries && galleryMatches].filter(Boolean).join(' · ')
              || '0 matching pictures — try All images or a shorter query')
-          : `${total} searchable pictures (image-type review is partial)`;
+          : (input.dataset.albumOnly === '1' ? `${total.toLocaleString('en-US')} searchable pictures` : `${total} searchable pictures (image-type review is partial)`);
       }
       // Result links are shareable and reloadable; do not add history entries.
       const initial = new URL(window.location.href);
