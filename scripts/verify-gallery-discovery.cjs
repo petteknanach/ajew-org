@@ -26,25 +26,27 @@ function check(name, fn) { fn(); passed++; console.log('PASS', name); }
  function setup(url) {
   const listeners = {};
   const input = {value:'',dataset:{},addEventListener:(name,fn)=>listeners['input:'+name]=fn,focus:()=>input.focused=true};
-  const kind = {value:'', options:[{value:''},{value:'composite'},{value:'photograph'}],addEventListener:(name,fn)=>listeners['kind:'+name]=fn};
+  const kind = {value:'', options:[{value:''},{value:'composite'},{value:'photograph'},{value:'video-still'}],addEventListener:(name,fn)=>listeners['kind:'+name]=fn};
   const clear = {addEventListener:(name,fn)=>listeners['clear:'+name]=fn};
   const status = {textContent:''};
   function card(search,src,mediaKind) {
    const attrs = {'data-search':search}; const img = src ? {getAttribute:k=>k==='src'?src:k==='alt'?search:null} : null;
-   return {dataset:{mediaKind},hidden:false,textContent:search,getAttribute:k=>attrs[k]??null,querySelector:s=>s==='img'?img:null};
+   return {classList:{contains:s=>s==='main-gallery-card'&&!img},dataset:{mediaKind},hidden:false,textContent:search,getAttribute:k=>attrs[k]??null,querySelector:s=>s==='img'?img:null};
   }
   const target=card(text,'/images/nanach/'+filename,'composite');
   const duplicate=card(text,'/images/nanach/'+filename,'composite');
   const other=card('controlled landscape fixture','/unit-only-tree.png','photograph');
   const directory=card('gallery directory',null,'');
-  const items=[target,duplicate,other,directory];
+  const still=card('Saba video still','/unit-only-still.jpg','video-still');
+  const items=[target,duplicate,other,directory,still];
   const sections=[{hidden:false,querySelectorAll:()=>[target,duplicate]},{hidden:false,querySelectorAll:()=>[other]}];
   const byId={gallerySearchInput:input,galleryMediaKind:kind,gallerySearchStatus:status,gallerySearchClear:clear};
   const state={preserve:'existing-state'};
   const window={location:{href:url},history:{state,replaceState:(s,unused,relative)=>{assert.equal(s,state);window.location.href=new URL(relative,window.location.href).href;}}};
-  const document={readyState:'complete',getElementById:id=>byId[id],querySelectorAll:selector=>selector==='.category-section'?sections:items,documentElement:{classList:{toggle:()=>{}}}};
+  const results={hidden:false};
+  const document={readyState:'complete',querySelector:s=>s==='.gallery-global-results'?results:null,getElementById:id=>byId[id],querySelectorAll:selector=>selector==='.category-section'?sections:items,documentElement:{classList:{toggle:()=>{}}}};
   vm.runInNewContext(inline,{window,document,URL});
-  return {input,kind,clear,status,target,duplicate,other,sections,listeners,window};
+  return {input,kind,clear,status,target,duplicate,other,sections,listeners,window,results,still};
  }
  const page=setup('https://ajew.org/gallery/?keep=yes&q=Mr%20Miyagi&type=composite#arrival');
  check('query-bearing link initializes search',()=>assert.equal(page.input.value,'Mr Miyagi'));
@@ -62,6 +64,10 @@ function check(name, fn) { fn(); passed++; console.log('PASS', name); }
  check('clear focuses search input',()=>assert.ok(page.input.focused));
  const bad=setup('https://ajew.org/gallery/?type=not-a-real-type');
  check('unknown URL image type does not blank gallery',()=>assert.equal(bad.kind.value,''));
+ const video=setup('https://ajew.org/gallery/saba-collection/?type=video-still');
+ check('video still deep link filters photographs and composites',()=>assert.ok(!video.still.hidden && !video.results.hidden && video.target.hidden && video.other.hidden && video.status.textContent.startsWith('1 matching picture')));
+ const directories=setup('https://ajew.org/gallery/?q=directory');
+ check('gallery cards are not pictures',()=>assert.ok(directories.results.hidden && directories.status.textContent==='1 matching gallery'));
  const detailSource=fs.readFileSync('src/pages/gallery/nanach/mr-miyagi-karate-kid-na-nach-beanie.astro','utf8');
  check('detail uses Layout main, not a nested main landmark',()=>assert.ok(detailSource.includes('<article class="picture-page">')&&!/<main[\s>]/.test(detailSource)));
  const gallerySource=fs.readFileSync('src/pages/gallery/nanach.astro','utf8');
@@ -72,7 +78,7 @@ function check(name, fn) { fn(); passed++; console.log('PASS', name); }
  check('detail-anchor handler keeps navigation and skips lightbox',()=>assert.deepEqual(activate(true),{prevented:false,opened:false}));
  check('ordinary image handler still opens the lightbox',()=>assert.deepEqual(activate(false),{prevented:true,opened:true}));
  const {transform}=require('@astrojs/compiler');
- const astroFiles=['src/components/GallerySearch.astro','src/pages/gallery/index.astro','src/pages/gallery/nanach.astro','src/pages/gallery/nanach/mr-miyagi-karate-kid-na-nach-beanie.astro'];
+ const astroFiles=['src/components/GallerySearch.astro','src/pages/gallery/index.astro','src/pages/gallery/nanach.astro','src/pages/gallery/nanach/mr-miyagi-karate-kid-na-nach-beanie.astro','src/components/SabaPhotoCards.astro','src/pages/gallery/saba.astro','src/pages/gallery/saba-collection.astro'];
  for(const filename of astroFiles){await transform(fs.readFileSync(filename,'utf8'),{filename});passed++;console.log('PASS Astro compile',filename);}
  console.log(JSON.stringify({status:'PASS',checks:passed,scope:'Real helper/metadata plus actual inline-search source in controlled unit DOM; actual Astro compiler. Not a native-browser receipt.'}));
 })().catch(error=>{console.error(error);process.exitCode=1;});
