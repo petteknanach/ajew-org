@@ -27,6 +27,12 @@ for (const pack of fs.readdirSync(packDir)) {
   }
 }
 let usedPreviews = 0;
+const kindLabels = {
+  photograph: 'Photograph / צילום',
+  'video-still': 'Video still / פריים מסרט',
+  'document-facsimile': 'Document facsimile / צילום מסמך',
+  'archive-graphic': 'Archival graphic / גרפיקה ארכיונית',
+};
 function preview(p) {
   const local = `public${decodeURIComponent(p.url)}`;
   const name = p.url.split('/').at(-1);
@@ -42,7 +48,7 @@ export const sabaCollection = pictures.map(p => {
   if (!/^\/images\/(?:saba\/(?:[\w.-]|%20|%25)+|saba-collection\/[\w.-]+)\.jpe?g$/i.test(p.url) ||
       p.existing !== p.url.startsWith('/images/saba/') || sabaByUrl.has(p.url) ||
       hashes.has(p.digest) || !p.sources.length || !p.title || !p.alt || !p.subjects.length ||
-      !['photograph', 'video-still'].includes(p.kind) || p.sources[0].id !== p.id ||
+      !Object.hasOwn(kindLabels, p.kind) || p.sources[0].id !== p.id ||
       createHash('sha256').update(preview(p)).digest('hex') !== p.digest) {
     throw new Error(`Invalid or changed Saba photograph: ${p.id}`);
   }
@@ -53,7 +59,7 @@ export const sabaCollection = pictures.map(p => {
     originalIds.add(source.id);
   }
   hashes.add(p.digest);
-  const kindLabel = p.kind === 'video-still' ? 'Video still / פריים מסרט' : 'Photograph / צילום';
+  const kindLabel = kindLabels[p.kind];
   const search = ['Saba Sabba Yisroel Ber Dov Odesser Na Nach סבא ישראל בר אודסר נ נח k20_nJJ',
     kindLabel, p.title, p.alt, ...p.subjects, ...p.tags, ...p.sources.map(s => s.id)].join(' ');
   const picture = { ...p, kindLabel, search, detailPage: `/gallery/saba-collection/#photo-${p.id}` };
@@ -63,7 +69,7 @@ export const sabaCollection = pictures.map(p => {
 if (usedPreviews !== stillPreviews.size) throw new Error('Unlisted Saba video still');
 // Keep the featured photos in their original order; interleave previously
 // selected stills with their neighbours from the same sequence.
-sabaCollection.sort((a, b) => a.kind === b.kind
-  ? (a.kind === 'video-still' ? a.id - b.id : 0)
-  : (a.kind === 'photograph' ? -1 : 1));
+const kindOrder = Object.keys(kindLabels);
+sabaCollection.sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind) ||
+  (a.kind === 'video-still' ? a.id - b.id : 0));
 export const newSabaPictures = sabaCollection.filter(p => !p.existing);

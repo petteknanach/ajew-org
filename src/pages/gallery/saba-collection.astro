@@ -3,19 +3,21 @@ import Layout from '../../layouts/Layout.astro';
 import GallerySearch from '../../components/GallerySearch.astro';
 import SabaPhotoCards from '../../components/SabaPhotoCards.astro';
 import { sabaCollection, credit, rights, archive } from '../../lib/saba-collection.mjs';
-const photos = sabaCollection.filter(p => p.kind === 'photograph').length;
+const media = [
+  ['photograph', 'photographs'], ['video-still', 'video stills'],
+  ['document-facsimile', 'document facsimiles'], ['archive-graphic', 'archival graphics'],
+].map(([kind, label]) => ({ kind, label, total: sabaCollection.filter(p => p.kind === kind).length }));
 const count = (n: number) => n.toLocaleString('en-US');
 const subjects = [...new Set(sabaCollection.flatMap(p => p.subjects))].sort();
 ---
-<Layout title="Saba photograph collection / אוסף תמונות סבא" description="Photographs and video stills of Rabbi Yisroel Ber Odesser (Saba), with links to the original archive files.">
+<Layout title="Saba photograph collection / אוסף תמונות סבא" description="Photographs, video stills, document facsimiles and archival graphics from the Rabbi Yisroel Ber Odesser (Saba) collection, with links to the original archive files.">
   <header class="collection-intro">
     <nav aria-label="Gallery navigation"><a href="/gallery/">Gallery</a> · <a href="/gallery/saba/">Saba gallery</a></nav>
     <h1>Saba photograph collection <span lang="he" dir="rtl">אוסף תמונות סבא</span></h1>
     <p>{count(sabaCollection.length)} pictures from the archive of Rabbi Yisroel Ber Odesser (Saba). Open any picture for the original file.</p>
     <nav aria-label="Browse the collection" class="subjects">
       <a href="/gallery/saba-collection/">All</a>
-      <a href="?type=photograph">{count(photos)} photographs</a>
-      <a href="?type=video-still">{count(sabaCollection.length - photos)} video stills</a>
+      {media.filter(entry => entry.total).map(entry => <a href={`?type=${entry.kind}`}>{count(entry.total)} {entry.label}</a>)}
       <a href="?q=Shazar">With Zalman Shazar</a>
     </nav>
     <details>
@@ -25,8 +27,8 @@ const subjects = [...new Set(sabaCollection.flatMap(p => p.subjects))].sort();
       </nav>
     </details>
   </header>
-  <GallerySearch includeStills albumOnly placeholder="Search this collection / חיפוש באוסף" />
-  <section class="album" aria-label="Saba photographs and video stills">
+  <GallerySearch includeStills includeArchiveGraphics albumOnly placeholder="Search this collection / חיפוש באוסף" />
+  <section class="album" aria-label="Saba collection images">
     <p class="source-note">Source: <a href={archive}>{credit}</a>. {rights}</p>
     <SabaPhotoCards pictures={sabaCollection} />
   </section>

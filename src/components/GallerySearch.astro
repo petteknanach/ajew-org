@@ -1,6 +1,7 @@
 ---
 const {
   includeStills = false,
+  includeArchiveGraphics = false,
   albumOnly = false,
   placeholder = 'Search names, subjects and labels… / חיפוש בשמות ובתוויות',
   label = 'Search Gallery / חיפוש בגלריה'
@@ -17,8 +18,9 @@ const {
         <option value="">All images / כל התמונות</option>
         <option value="photograph">Reviewed photographs / צילומים שנבדקו</option>
         {includeStills && <option value="video-still">Video stills / פריימים מסרטים</option>}
+        {includeArchiveGraphics && <option value="archive-graphic">Archival graphics / גרפיקה ארכיונית</option>}
+        {(!albumOnly || includeArchiveGraphics) && <option value="document-facsimile">Document facsimiles / צילומי מסמכים</option>}
         {!albumOnly && <>
-          <option value="document-facsimile">Document facsimiles / צילומי מסמכים</option>
           <option value="flat-texture">Flat textures / טקסטורות שטוחות</option>
           <option value="composite">Collages and text overlays / קולאז׳ים</option>
           <option value="illustration">Illustrations / איורים</option>
