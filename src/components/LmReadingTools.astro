@@ -1,11 +1,7 @@
 ---
-import registry from '../data/lm-commentaries.json';
-const {route} = Astro.props;
-const partNum = Number(route[2]);
-const torahNum = Number(route[3]);
-const commentaryEntry = registry[route[2]]?.[route[3]];
+const {partNum, torahNum, commentaryEntry} = Astro.props;
 ---
-      {route[1] === 'likutay-moharan' && commentaryEntry?.running_commentary && (
+      {commentaryEntry?.running_commentary && (
         <div class="lm-tools">
           <button type="button" aria-controls="commentary-sidebar" id="lm-open-sources">
             <strong>Commentaries · <span lang="he" dir="rtl">פירושים</span></strong>
@@ -15,14 +11,6 @@ const commentaryEntry = registry[route[2]]?.[route[3]];
           {partNum === 1 && torahNum <= 34 && <a class="listeners-share-launch" href={`/reader/listeners-share/#b${torahNum}`}>The Listener’s Share · I:{torahNum} <span lang="he" dir="rtl">חלקו של השומע</span></a>}
         </div>
       )}
-      {route[1] === 'pettek-nanach-commentary' && <nav class="lm-compare" aria-label="Study this Torah">
-        <a href={`/reader/likutay-moharan/${partNum}/${torahNum}/`}>Torah {partNum === 1 ? 'I' : 'II'}:{torahNum} · All commentaries</a>
-        {partNum === 1 && torahNum <= 34 && <a href={`/reader/listeners-share/#b${torahNum}`}>The Listener’s Share · <span lang="he" dir="rtl">חלקו של השומע</span></a>}
-      </nav>}
-      <style>
-        .lm-compare { display:flex; justify-content:center; flex-wrap:wrap; gap:0 20px; margin-bottom:10px; }
-        .lm-compare a { display:inline-flex; align-items:center; gap:6px; min-height:44px; color:inherit; font-weight:600; text-underline-offset:4px; }
-      </style>
 <style is:global>
   .lm-tools { max-width:700px; margin:0 auto 12px; text-align:center; border:1px solid var(--reader-border,#caba96); border-radius:10px; overflow:hidden; }
   .lm-tools button,.lm-tools a { display:block; box-sizing:border-box; width:100%; min-height:44px; padding:9px 12px; font:500 .95rem/1.5 system-ui,sans-serif; border:0; color:var(--reader-text,#193957); background:var(--reader-bg,#fffaf1); cursor:pointer; white-space:normal; }
@@ -49,7 +37,7 @@ const commentaryEntry = registry[route[2]]?.[route[3]];
 </style>
 <script is:inline>
   document.addEventListener('DOMContentLoaded', () => {
-    const tools = document.querySelector('.lm-tools, .lm-compare');
+    const tools = document.querySelector('.lm-tools');
     const crumb = document.querySelector('.reader-container .reader-breadcrumb');
     if (tools && crumb) crumb.after(tools);
   });

@@ -170,7 +170,9 @@ const sectionLabels = torah.segments.map((segment: any) => {
         </div>
         <button id="sr-dock-close" aria-label="Close study desk">×</button>
       </div>
-      <LmDeskSources torah={7} biur={true} prayer={true} />
+      <LmDeskSources torah={7} biur={true} prayer={true}>
+        <button data-source="saved">Saved</button>
+      </LmDeskSources>
       <div class="sr-dock-toolbar">
         <label class="sr-search-wrap">
           <span>⌕</span>

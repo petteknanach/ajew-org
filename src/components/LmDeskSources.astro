@@ -6,7 +6,7 @@ const { torah, biur, prayer } = Astro.props;
   <button data-source="guide">Guide</button>
   {prayer && <button data-source="prayer">Prayer</button>}
   <button data-source="notes">Notes</button>
-  <button data-source="saved">Saved</button>
+  <slot />
   <button class="lm-book" data-source="pettek">Pettek Nanach</button>
   <a class="lm-book" href={`/reader/listeners-share/#b${torah}`}>The Listener’s Share ↗</a>
   {biur && <button class="lm-book" data-source="biur">Biur HaLikutim</button>}

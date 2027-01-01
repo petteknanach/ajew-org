@@ -17,6 +17,7 @@
  * Running commentary (Pettek Nanach) — original three-layer commentary (Beginner/Intermediate/Scholarly).
  */
 
+import LmReadingTools from './LmReadingTools.astro';
 export interface Props {
   part: number;
   torah: number;
@@ -29,6 +30,7 @@ const entryJson = hasAny ? JSON.stringify(entry) : 'null';
 const subjectLabel = entry?.subjectLabel || `Torah ${torah}`;
 ---
 
+{hasAny && entry.running_commentary?.book === 'pettek-nanach-commentary' && <LmReadingTools partNum={part} torahNum={torah} commentaryEntry={entry} />}
 {hasAny && (
   <div
     class="commentary-sidebar"

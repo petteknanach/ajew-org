@@ -18,8 +18,7 @@ interface Props {
 
 import Navigation from '../components/Navigation.astro';
 import CompactYahrzeit from '../components/CompactYahrzeit.astro';
-import LmReadingTools from '../components/LmReadingTools.astro';
-const lmReadingRoute = Astro.url.pathname.match(/^\/reader\/(likutay-moharan|pettek-nanach-commentary)\/([12])\/([1-9]\d*)\/?$/);
+const lmCompare = Astro.url.pathname.match(/^\/reader\/pettek-nanach-commentary\/([12])\/([1-9]\d*)\/?$/);
 import ReaderAmazonBooks from '../components/ReaderAmazonBooks.astro';
 import { getReaderPlainAvailability, readerPlainAlternates } from '../lib/reader-plain-availability.mjs';
 // The --ds-* tokens components style themselves with. Without these, every
@@ -263,9 +262,23 @@ const hasYouTubeReader = Boolean(readerPlainMatch) || /^\/reader\/chayey-moharan
     <Navigation currentPath={Astro.url.pathname} />
     <CompactYahrzeit />
     
+      {lmCompare && <nav class="lm-compare" aria-label="Study this Torah">
+        <a href={`/reader/likutay-moharan/${Number(lmCompare[1])}/${Number(lmCompare[2])}/`}>Torah {Number(lmCompare[1]) === 1 ? 'I' : 'II'}:{Number(lmCompare[2])} · All commentaries</a>
+        {Number(lmCompare[1]) === 1 && Number(lmCompare[2]) <= 34 && <a href={`/reader/listeners-share/#b${Number(lmCompare[2])}`}>The Listener’s Share · <span lang="he" dir="rtl">חלקו של השומע</span></a>}
+      </nav>}
+      <style>
+        .lm-compare { display:flex; justify-content:center; flex-wrap:wrap; gap:0 20px; margin-bottom:10px; }
+        .lm-compare a { display:inline-flex; align-items:center; gap:6px; min-height:44px; color:inherit; font-weight:600; text-underline-offset:4px; }
+      </style>
+      {lmCompare && <script is:inline>
+        document.addEventListener('DOMContentLoaded', () => {
+          const nav = document.querySelector('.lm-compare');
+          const crumb = document.querySelector('.reader-container .reader-breadcrumb');
+          if (nav && crumb) crumb.after(nav);
+        });
+      </script>}
     <main id="main-content">
       <ReaderAmazonBooks pathname={Astro.url.pathname} />
-      {lmReadingRoute && <LmReadingTools route={lmReadingRoute} />}
       <slot />
     </main>
 
