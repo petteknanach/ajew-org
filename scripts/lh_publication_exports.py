@@ -26,7 +26,10 @@ def write_publication(out_dir, data, book, part, torah, source_url):
     volume89 = (str(part) == '2' and str(torah).isdigit() and
                 ((volume == 8 and 19 <= int(torah) <= 28) or (volume == 9 and 29 <= int(torah) <= 37))
                 and publication.get('edition') == f'lh-volume-{volume}-published-bilingual')
-    if book != 'likutay-halachos' or not (str(part) == '1' or whole_topics or volume89 or volume10 or volume11):
+    volume1213 = (str(part) == '3' and str(torah).isdigit() and
+                  ((volume == 12 and 1 <= int(torah) <= 7) or (volume == 13 and 8 <= int(torah) <= 13))
+                  and publication.get('edition') == f'lh-volume-{volume}-published-bilingual')
+    if book != 'likutay-halachos' or not (str(part) == '1' or whole_topics or volume89 or volume10 or volume11 or volume1213):
         raise ValueError('Unsupported LH publication route')
     multi = data.get("readerTransportVersion") == 2
     if not multi and (data.get("sourcePublications") or
@@ -49,7 +52,7 @@ def write_publication(out_dir, data, book, part, torah, source_url):
     credit = "Current matched Volume 5 source edition; unchanged Reader material is identified separately. Translator notes and learning aids are editorial layers, not original teaching paragraphs."
     if multi:
         credit = "Supplied source editions: " + "; ".join(f"Likutay Halachos, Volume {pub['volume']}" for pub in publications) + ". Additional supplied English paragraphs retain their nonexclusive reference spans and qualifications; no Hebrew counterpart is manufactured. Source qualifications and editorial learning aids remain separate from original teaching. Earlier personal annotations were not migrated."
-    if whole_topics or volume89 or volume10 or volume11:
+    if whole_topics or volume89 or volume10 or volume11 or volume1213:
         credit = f'Matched source edition: Likutay Halachos, Volume {publication["volume"]}. Bracketed references are not traditional item numbers. Notes and study aids are separate from the original teaching.'
     txt = [title, hebrew_title, "Source: https://ajew.org" + canonical, credit, ""]
     md = ["# " + title, hebrew_title, "Source: https://ajew.org" + canonical, credit, ""]
@@ -110,6 +113,14 @@ def write_publication(out_dir, data, book, part, torah, source_url):
                 f'<div class="en" lang="en" dir="ltr">{rendered_en}</div>' if not structure or whole_topics else ""]
         notes = ([*(owner or {}).get("sourceQualifications", []), *segment.get("translatorNotes", []), *segment.get("sourceQualifications", [])]
                  if multi else segment.get("translatorNotes", []))
+        if volume1213:
+            for language, parts in segment['parts'].items():
+                for part_row in parts:
+                    for image in part_row['images']:
+                        href, caption = image['url'], image['title']
+                        txt += [caption, 'https://ajew.org' + href, '']
+                        md += [f'![{caption}](https://ajew.org{href})', '']
+                        body.append(f'<figure lang="{language}" dir="auto"><a href="{html.escape(href)}"><img alt="{html.escape(caption)}" src="{html.escape(href)}"></a><figcaption>{html.escape(caption)}</figcaption></figure>')
         if notes:
             note_label = "Source qualifications — separate from the original teaching" if multi and not whole_topics else "Translator notes — separate from the original teaching"
             txt += [note_label]
@@ -132,7 +143,7 @@ def write_publication(out_dir, data, book, part, torah, source_url):
         body = [f'<section class="editorial" id="{html.escape(unit["aidAnchor"], quote=True)}"><h2>{html.escape(aid_title)}</h2>',
                 f'<p>{html.escape(unit["editorialAttribution"])}</p>']
         aids = [('text', item) for item in unit['editorialAids']] + [('diagram', item) for item in unit['diagrams']]
-        if whole_topics:
+        if whole_topics or volume1213:
             aids.sort(key=lambda item: item[1]['p'])
         elif unit.get('aidOrder'):
             aids.sort(key=lambda item: item[1]['sourceParagraph'])
@@ -142,7 +153,15 @@ def write_publication(out_dir, data, book, part, torah, source_url):
                 tag = 'h3' if 'Heading' in diagram['style'] or 'Subhead' in diagram['style'] else 'p'
                 txt += [text, '']
                 md += [('### ' if tag == 'h3' else '') + text, '']
-                body.append(f'<{tag}>{html.escape(text)}</{tag}>')
+                if volume1213 and diagram.get('table'):
+                    table = diagram['table']
+                    body.append('<div style="overflow:auto"><table style="border-collapse:collapse;text-align:center">')
+                    for cells in table:
+                        span = len(table[0]) if len(cells) == 1 else 1
+                        body.append('<tr>' + ''.join(f'<td dir="auto" colspan="{span}" style="border:1px solid;padding:.5em;white-space:pre-line">{html.escape(cell)}</td>' for cell in cells) + '</tr>')
+                    body.append('</table></div>')
+                else:
+                    body.append(f'<{tag}>{html.escape(text)}</{tag}>')
                 continue
             url = "https://ajew.org" + diagram["url"]
             title_text = diagram["title"]

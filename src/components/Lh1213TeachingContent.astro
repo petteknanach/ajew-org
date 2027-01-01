@@ -1,0 +1,62 @@
+---
+import { lh1213Home } from '../lib/lh1213-edition.js';
+import '../styles/lh18-reader.css';
+import '../styles/lh10-reader.css';
+const { chapter, navigationOnly = false } = Astro.props;
+---
+{navigationOnly ? <nav class="lh10-nav" aria-label="Volumes 12–13 contents and study aids">
+  <a href={`${lh1213Home}/`}>Part 3 contents</a>
+  {chapter.units.map(unit => <>
+    <a href={`#${unit.anchor}`}>{unit.title}</a>
+    <a href={`#${unit.aidAnchor}`}>Study aids — {unit.title}</a>
+  </>)}
+</nav> : chapter.units.map(unit => <>
+  {chapter.segments.filter(row => row.sourceUnit === unit.unit).map(row => {
+    const numbered = row.sourceReference !== null;
+    const heading = row.sourceRole === 'unit_heading';
+    const TextTag = heading ? 'h2' : 'div';
+    return <div id={`seg-${row.index}`} data-lh-index={row.index} data-source-owner={row.sourceOwner} data-source-role={row.sourceRole}
+      class:list={['lh18-row', 'lh10-row', numbered && 'lh18-numbered reader-segment-pair', heading && 'lh18-structure']}>
+      <span class="lh18-anchor" id={row.canonicalAnchor}></span>
+      {numbered && <div class="lh18-actions lh-passage-actions">
+        <button type="button" data-lh-copy={row.index}>Copy passage with notes</button>
+        <button type="button" data-lh-save={row.index}>Save passage with notes</button>
+      </div>}
+      {['he','en'].map(lang => <div class:list={['lh18-side','reader-segment',`segment-${lang}`]}
+        data-index={row.index} lang={lang} dir={lang === 'he' ? 'rtl' : 'ltr'}>
+        {numbered && <span class="segment-number lh-published-reference">[{row.sourceReference}]</span>}
+        <TextTag data-lh18-block data-lh18-role={numbered ? 'numbered_source_paragraph' : row.sourceRole}>
+          {row.parts[lang].map((part,i) => <>{i > 0 && '\n'}<span class:list={['lh10-source-line', part.item && 'lh10-source-item']} data-lh1213-source-line={part.p}>{(part.calls || []).map((note,k) => <>{Array.from(part.text).slice(k ? part.calls[k-1].offset : 0,note.offset).join('')}<sup><a class="lh1213-note-cue" id={`${note.id}-call`} href={`#${note.id}`} aria-label="Translator’s note"></a></sup></>)}{Array.from(part.text).slice(part.calls?.at(-1)?.offset ?? 0).join('')}</span>
+          {part.images.map(image => <figure class="lh18-diagram"><a href={image.url}><img src={image.url} width={image.width} height={image.height} alt={image.title} loading="lazy" /></a><figcaption>{image.title}</figcaption></figure>)}</>)}
+        </TextTag>
+        {lang === 'en' && row.sourceQualifications.length > 0 && <aside class="lh-translator-notes" aria-label="Translator notes">
+          <strong>Translator notes</strong>
+          {row.sourceQualifications.map(note => <p id={note.id} data-lh1213-note dir="auto"><span data-lh1213-note-body>{note.text}</span> <a href={`#${note.id}-call`}>Back to passage</a></p>)}
+        </aside>}
+      </div>)}
+      {row.relatedTeaching && <a class="lh1213-reference-link" href={row.relatedTeaching}>Read the referenced teaching / לעיון בהלכה</a>}
+    </div>;
+  })}
+  <details class="lh-editorial lh18-aid" id={unit.aidAnchor} lang="en" dir="ltr">
+    <summary>Summary &amp; study aids — {unit.title}</summary>
+    {unit.aid.map(row => {
+      const Tag = /Heading|Title|Subhead/.test(row.style) ? 'h3' : 'p';
+      return <>{row.table ? <div class="diagram-table" tabindex="0"><table><tbody>{row.table.map(cells => <tr>{cells.map(cell => <td dir="auto" colspan={cells.length === 1 ? row.table[0].length : 1}>{cell}</td>)}</tr>)}</tbody></table></div> : row.text && <Tag data-lh1213-aid-line={row.p}>{row.text}</Tag>}
+        {row.images.map(image => <figure class="lh18-diagram" id={`lh${chapter.volume}-diagram-${row.p}`}>
+          <a href={image.url} aria-label={`Open full-size diagram: ${image.title}`}><img src={image.url} width={image.width} height={image.height} alt={image.title} loading="lazy" decoding="async" /></a>
+          <figcaption>{image.title}</figcaption>
+        </figure>)}
+      </>;
+    })}
+  </details>
+</>)}
+<style>
+  .diagram-table {overflow:auto;max-width:100%;margin:1em 0}
+  table {border-collapse:collapse;width:100%;text-align:center}
+  td {border:1px solid currentColor;padding:.5em;white-space:pre-line;overflow-wrap:anywhere}
+  img {max-width:100%;height:auto}
+  .lh1213-note-cue {padding-inline:.12em}
+  .lh1213-reference-link {grid-column:1/-1;margin-block:.5rem}
+  [data-lh1213-note], .lh1213-note-cue {scroll-margin-top:9rem}
+  .lh1213-note-cue::after {content:'†'}
+</style>

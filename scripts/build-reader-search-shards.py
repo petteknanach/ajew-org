@@ -251,6 +251,7 @@ def require_aitzoas_catalog_inventory(he, en):
 
 
 def main():
+    from lh1213_edition import PIN as lh1213_projection, checked_light_catalogs as lh1213_checked_light_catalogs
     from lh11_edition import PIN as lh11_projection, checked_light_catalogs as lh11_checked_light_catalogs
     from lh10_edition import PIN as lh10_projection, checked_light_catalogs as lh10_checked_light_catalogs
     from lh89_edition import PIN as lh89_projection, checked_light_catalogs as lh89_checked_light_catalogs
@@ -259,6 +260,7 @@ def main():
     require_aitzoas_catalog_inventory(he, en)
     lh18_docs = lh18_checked_light_catalogs(ROOT, he, en)
     lh20_docs = lh20_checked_light_catalogs(ROOT, he, en)
+    lh1213_docs = lh1213_checked_light_catalogs(ROOT, he, en)
     lh11_docs = lh11_checked_light_catalogs(ROOT, he, en)
     lh10_docs = lh10_checked_light_catalogs(ROOT, he, en)
     lh89_docs = lh89_checked_light_catalogs(ROOT, he, en)
@@ -316,6 +318,9 @@ def main():
         if link in lh89_docs:
             current = lh89_docs[link]
             he_text, en_text, qualified_locations = current.he, current.en, current.locations
+        elif link in lh1213_docs:
+            current = lh1213_docs[link]
+            he_text, en_text, qualified_locations = current.he, current.en, current.locations
         elif link in lh10_docs or link in lh11_docs:
             current = (lh11_docs if link in lh11_docs else lh10_docs)[link]
             he_text, en_text, qualified_locations = current.he, current.en, current.locations
@@ -346,6 +351,8 @@ def main():
             item['v89'] = lh89_projection
         if link in lh10_docs:
             item['v10'] = lh10_projection
+        if link in lh1213_docs:
+            item['v1213'] = lh1213_projection
         if link in lh11_docs:
             item['v11'] = lh11_projection
         if link in lh18_docs:

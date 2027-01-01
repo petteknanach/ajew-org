@@ -174,6 +174,12 @@ def inverse(current, declaration):
 
 def before_karduner_volume11_export(current):
     """Undo the exact Volume 11 aggregate before applying earlier inverses."""
+    if sha(current) == 'df876225d50d3c101eb4e7c31bb0dd712f1d734c0992a047b30f510060122fb5':
+        lines = current.splitlines(keepends=True)
+        for start, length in [(761, 7), (619, 13), (588, 3), (566, 5)]:
+            del lines[start:start + length]
+        current = b''.join(lines)
+        require(sha(current) == '3e4bd0994b574cfd5f2467f827c95321d609b4d8ad4b7375c94c8c7dcad20b1e', 'Volumes 12–13 complete producer inverse')
     # Later Volume 1 and 8–9 work changed the same producer, not the
     # Karduner block. Admit only the exact combined successor and recover
     # the entire pre-existing Volume 11 input before its normal checks.

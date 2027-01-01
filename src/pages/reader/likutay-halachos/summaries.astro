@@ -1,4 +1,5 @@
 ---
+import { loadLh1213 } from '../../../lib/lh1213-edition.js';
 import Layout from '../../../layouts/Layout.astro';
 import published from '../../../data/lh23-links.json';
 import fs from 'node:fs';
@@ -242,6 +243,14 @@ const publicationFor = (item) => {
       </div>
     </nav>)}
 
+    <nav class="summary-toc" id="volumes-12-13" aria-label="Volumes 12 and 13 study aids">
+      <h2>Orach Chaim 3 · Volumes 12 and 13 study aids</h2>
+      <div class="toc-grid">
+        {Object.values(loadLh1213().routes).map((chapter: any) => <a href={`${chapter.url}/#${chapter.units[0].aidAnchor}`}>
+          <span class="heb" lang="he">{chapter.hebrewTitle}</span><span>Volume {chapter.volume} · {chapter.title}</span>
+        </a>)}
+      </div>
+    </nav>
     {items.map((item) => {
       const publication = publicationFor(item);
       return (

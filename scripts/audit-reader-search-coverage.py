@@ -156,6 +156,7 @@ def load_gzip(name: str) -> list[dict]:
 
 
 def audit(output: Path) -> dict:
+    from lh1213_edition import PROJECTION as LH1213_PROJECTION, search_documents as load_lh1213_documents
     from lh11_edition import PROJECTION as LH11_PROJECTION, search_documents as load_lh11_documents
     from lh10_edition import PROJECTION as LH10_PROJECTION, search_documents as load_lh10_documents
     from lh89_edition import PROJECTION as LH89_PROJECTION, search_documents as load_lh89_documents, checked_light_catalogs as check_lh89
@@ -164,6 +165,7 @@ def audit(output: Path) -> dict:
     routed_sources = canonical_sources()
     lh18 = load_lh18_documents(ROOT) if lh18_wanted(ROOT, (r.route for r in routed_sources)) else {}
     lh20 = load_lh20_documents(ROOT, routed_sources)
+    lh1213 = load_lh1213_documents(ROOT, routed_sources)
     lh11 = load_lh11_documents(ROOT, routed_sources)
     lh10 = load_lh10_documents(ROOT, routed_sources)
     lh89 = load_lh89_documents(ROOT, routed_sources)
@@ -178,6 +180,9 @@ def audit(output: Path) -> dict:
         elif routed.route in lh20:
             data = {"segments": lh20[routed.route].segments}
             source = LH20_PROJECTION
+        elif routed.route in lh1213:
+            data = {"segments": lh1213[routed.route].segments}
+            source = LH1213_PROJECTION
         elif routed.route in lh11:
             data = {"segments": lh11[routed.route].segments}
             source = LH11_PROJECTION
