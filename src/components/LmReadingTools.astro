@@ -1,0 +1,56 @@
+---
+import registry from '../data/lm-commentaries.json';
+const {route} = Astro.props;
+const partNum = Number(route[2]);
+const torahNum = Number(route[3]);
+const commentaryEntry = registry[route[2]]?.[route[3]];
+---
+      {route[1] === 'likutay-moharan' && commentaryEntry?.running_commentary && (
+        <div class="lm-tools">
+          <button type="button" aria-controls="commentary-sidebar" id="lm-open-sources">
+            <strong>Commentaries · <span lang="he" dir="rtl">פירושים</span></strong>
+            <span>Pettek Nanach · Beginner / Intermediate / Advanced</span>
+            {commentaryEntry.related_commentaries.length > 0 && <span>{[...new Set(commentaryEntry.related_commentaries.map(c => c.label))].join(' · ')}</span>}
+          </button>
+          {partNum === 1 && torahNum <= 34 && <a class="listeners-share-launch" href={`/reader/listeners-share/#b${torahNum}`}>The Listener’s Share · I:{torahNum} <span lang="he" dir="rtl">חלקו של השומע</span></a>}
+        </div>
+      )}
+      {route[1] === 'pettek-nanach-commentary' && <nav class="lm-compare" aria-label="Study this Torah">
+        <a href={`/reader/likutay-moharan/${partNum}/${torahNum}/`}>Torah {partNum === 1 ? 'I' : 'II'}:{torahNum} · All commentaries</a>
+        {partNum === 1 && torahNum <= 34 && <a href={`/reader/listeners-share/#b${torahNum}`}>The Listener’s Share · <span lang="he" dir="rtl">חלקו של השומע</span></a>}
+      </nav>}
+      <style>
+        .lm-compare { display:flex; justify-content:center; flex-wrap:wrap; gap:0 20px; margin-bottom:10px; }
+        .lm-compare a { display:inline-flex; align-items:center; gap:6px; min-height:44px; color:inherit; font-weight:600; text-underline-offset:4px; }
+      </style>
+<style is:global>
+  .lm-tools { max-width:700px; margin:0 auto 12px; text-align:center; border:1px solid var(--reader-border,#caba96); border-radius:10px; overflow:hidden; }
+  .lm-tools button,.lm-tools a { display:block; box-sizing:border-box; width:100%; min-height:44px; padding:9px 12px; font:500 .95rem/1.5 system-ui,sans-serif; border:0; color:var(--reader-text,#193957); background:var(--reader-bg,#fffaf1); cursor:pointer; white-space:normal; }
+  .lm-tools button > span { display:block; }
+  .lm-tools a { background:#114d4c; color:white; text-underline-offset:3px; }
+  .lm-tools :is(button,a):is(:hover,:focus-visible) { outline:3px solid #c59440; outline-offset:-4px; }
+  #commentary-sidebar.lm-sources .commentary-sidebar-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:auto; max-height:30dvh; flex-shrink:0; gap:5px; }
+  .lm-sources .commentary-sidebar-tab,.lm-sources .lm-listener,.lm-sources .commentary-sidebar-layer-btn { font:600 .9rem/1.25 system-ui,sans-serif; background:var(--reader-bg,#fffaf1); color:var(--reader-text,#193957); border:1px solid var(--reader-border,#caba96); border-radius:6px; padding:5px; min-height:44px; white-space:normal; cursor:pointer; max-width:none; overflow-wrap:anywhere; }
+  .lm-sources .commentary-sidebar-tab[aria-pressed=true],.lm-sources .commentary-sidebar-layer-btn[aria-selected=true] { background:#193957; color:white; }
+  .lm-sources .lm-listener { display:grid; place-content:center; text-align:center; box-sizing:border-box; text-underline-offset:3px; }
+  .lm-sources [data-tab-id=running]:only-child { grid-column:1 / -1; }
+  .lm-sources .commentary-sidebar-layers { display:grid; grid-template-columns:1fr 1.35fr 1fr; gap:4px; margin:8px 0 16px; }
+  .lm-sources .commentary-sidebar-layer-btn small { display:block; font-weight:400; margin-top:4px; }
+  .lm-sources :is(button,a):focus-visible { outline:3px solid #bf8431; outline-offset:-3px; }
+  .lm-tools a.listeners-share-launch { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:3px 12px; }
+  @media(max-width:900px) {
+    #commentary-sidebar.lm-sources.is-open::before { right:100%; }
+    body:has(.lm-sources.is-open) #compactYahrzeit { visibility:hidden; }
+    #commentary-sidebar.lm-sources .commentary-sidebar-body { padding-inline:10px; }
+  }
+  @media(max-width:420px) { .lm-sources .commentary-sidebar-layer-btn { font-size:.79rem; padding:3px 1px; } }
+  @media(min-width:901px) { body.has-commentary-sidebar-open .lm-tools { max-width:min(700px,55%); margin-right:42%; } }
+  @media print { .lm-tools { display:none; } }
+</style>
+<script is:inline>
+  document.addEventListener('DOMContentLoaded', () => {
+    const tools = document.querySelector('.lm-tools, .lm-compare');
+    const crumb = document.querySelector('.reader-container .reader-breadcrumb');
+    if (tools && crumb) crumb.after(tools);
+  });
+</script>
