@@ -543,13 +543,20 @@ def main() -> None:
     tanach_bindings = _ownership.preflight(READER_DIR, collect_segments)
     repair_bindings = _repairs.preflight(READER_DIR, infer_ids)
     rimzei_order = rimzei_source_order()
+    # BEGIN Volumes 12–13 edition preflight
+    lh1213 = _load_sibling('lh1213_edition')
+    lh1213_bindings = {lh1213.ROUTES[url].relative_to(Path('public/reader')): (chapter,pins)
+                     for url,(chapter,pins) in lh1213.qualified(ROOT).items()} if (ROOT / lh1213.PROJECTION).exists() else {}
+    # END Volumes 12–13 edition preflight
+    lh1213_aliases = lh1213.plain_aliases(READER_DIR, lh1213_bindings)
     lh18 = None
     lh18_bindings = {}
     lh18_app_aliases = set()
     lh_part3 = READER_DIR / 'likutay-halachos/part-3'
     if lh_part3.exists() or lh_part3.is_symlink():
         lh18 = _load_sibling('lh18_plain_exports')
-        lh18_bindings, lh18_app_aliases = lh18.preflight(ROOT, READER_DIR, infer_ids, collect_segments, SKIP_DIRS)
+        lh18_bindings, lh18_app_aliases = lh18.preflight(ROOT, READER_DIR, infer_ids, collect_segments, SKIP_DIRS,
+                                                       lh1213_bindings, lh1213_aliases)
     # BEGIN Volume 20 plain export integration
     lh20 = None
     lh20_bindings, lh20_aliases = {}, set()
@@ -564,11 +571,6 @@ def main() -> None:
     lh10 = _load_sibling('lh10_edition')
     lh10_bindings = {lh10.ROUTES[url].relative_to(Path('public/reader')): (chapter,pins)
                      for url,(chapter,pins) in lh10.qualified(ROOT).items()} if (ROOT / lh10.PROJECTION).exists() else {}
-    # BEGIN Volumes 12–13 edition preflight
-    lh1213 = _load_sibling('lh1213_edition')
-    lh1213_bindings = {lh1213.ROUTES[url].relative_to(Path('public/reader')): (chapter,pins)
-                     for url,(chapter,pins) in lh1213.qualified(ROOT).items()} if (ROOT / lh1213.PROJECTION).exists() else {}
-    # END Volumes 12–13 edition preflight
     # BEGIN Volume 11 edition preflight
     lh11 = _load_sibling('lh11_edition')
     lh11_bindings = {lh11.ROUTES[url].relative_to(Path('public/reader')): (chapter,pins)
@@ -618,6 +620,8 @@ def main() -> None:
             entries.append(entry)
             continue
         # BEGIN Volumes 12–13 section writer
+        if rel in lh1213_aliases:
+            continue
         if rel in lh1213_bindings:
             chapter,pins = lh1213_bindings[rel]
             torah = chapter['url'].rsplit('/',1)[-1]

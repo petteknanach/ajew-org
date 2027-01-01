@@ -64,7 +64,7 @@ def source_path(number):
     return PART_DIR / f'halacha-{number}.json'
 
 
-def preflight(root, reader, infer_ids, collect_segments, skip_dirs):
+def preflight(root, reader, infer_ids, collect_segments, skip_dirs, lh1213_bindings=(), lh1213_aliases=()):
     """Bind all 15 current owners and the distinct historical owner before reset."""
     edition = json.loads(pinned(root / PROJECTION, PROJECTION_SHA))
     require(edition['schema'] == 'lh18-reader-composition-v1' and edition['editionSHA256'] == EDITION_SHA
@@ -110,6 +110,10 @@ def preflight(root, reader, infer_ids, collect_segments, skip_dirs):
     # The main producer accepts metadata identities from outside a physical work.
     # Refuse a second claimant (including a normalized destination) before reset.
     reserved = {f'{BOOK}/{PART}/{n}' for n in number_set}
+    # Share the existing full claimant scan with the other qualified Part 3 owners.
+    reserved.update(f'{BOOK}/{PART}/{path.stem.removeprefix("halacha-")}' for path in lh1213_bindings)
+    protected.update(lh1213_bindings)
+    protected.update(lh1213_aliases)
     for path in reader.rglob('*.json'):
         rel = path.relative_to(reader)
         if rel in protected or rel in app_aliases or rel.parts[0] in skip_dirs or path.name in ('catalog.json', 'index.json'):

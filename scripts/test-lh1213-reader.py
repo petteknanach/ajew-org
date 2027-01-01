@@ -9,6 +9,23 @@ from lh_publication_exports import write_publication
 
 root = Path(__file__).resolve().parents[1]
 chapters = e.qualified(root)
+with tempfile.TemporaryDirectory() as tmp:
+    reader = Path(tmp)
+    bindings = {e.ROUTES[url].relative_to('public/reader'): value for url,value in chapters.items()}
+    assert not e.plain_aliases(reader, bindings)
+    expected = set()
+    for owner,(chapter,_) in bindings.items():
+        alias = owner.with_name(f"torah-{chapter['url'].split('/')[-1]}.json")
+        expected.add(alias)
+        (reader / alias).parent.mkdir(parents=True, exist_ok=True)
+        (reader / alias).write_bytes((root / 'public/reader' / owner).read_bytes())
+    assert e.plain_aliases(reader, bindings) == expected
+    wrong = reader / e.BOOK / 'part-3/torah-1.json'
+    other = wrong.with_name('torah-2.json')
+    wrong.write_bytes(other.read_bytes())
+    try: e.plain_aliases(reader, bindings)
+    except ValueError as exc: assert 'unrecognized app alias' in str(exc)
+    else: raise AssertionError('Wrong-owner copy admitted')
 docs = e.search_documents(root, [SimpleNamespace(route=u,source=root/p) for u,p in e.ROUTES.items()])
 he,en = ([d.light_document(lang) for d in docs.values()] for lang in ('he','en'))
 assert e.checked_light_catalogs(root,he,en) == docs
@@ -30,6 +47,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert entry['editionVolume']==chapter['volume'] and entry['segments']==len(rows)
         plain=(Path(tmp)/e.BOOK/e.PART/num/'index.txt').read_text()
         markup=(Path(tmp)/e.BOOK/e.PART/num/'index.html').read_text()
+        assert entry['sourceUrl'] == url
+        assert markup.count(f'<link rel="canonical" href="https://ajew.org{url}/">') == 1
+        assert markup.count(f'<meta property="og:url" content="https://ajew.org{url}/">') == 1
+        assert sha256(markup.encode()).hexdigest() == entry['sectionSHA256']['index.html']
         assert markup.count('<table ')==sum('table' in r for r in unit['aid'])
         seen.update(routes=1, intervals=len(unit['refs']), aids=len(unit['aid']), formats=len(entry['sectionSHA256']))
         for row in rows:

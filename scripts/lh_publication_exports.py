@@ -197,9 +197,14 @@ def write_publication(out_dir, data, book, part, torah, source_url):
     if earlier:
         raw['earlierTranslatorSummaries'] = earlier
     (output / "index.json").write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+    # Keep the catalog source identity slashless; bind the served HTML before hashing.
+    social = ''
+    if volume1213:
+        canonical = canonical.rstrip('/') + '/'
+        social = f'<meta property="og:url" content="https://ajew.org{html.escape(canonical, quote=True)}">'
     page = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{html.escape(title)} — Plain Text</title><link rel="canonical" href="https://ajew.org{html.escape(canonical, quote=True)}">
+<title>{html.escape(title)} — Plain Text</title><link rel="canonical" href="https://ajew.org{html.escape(canonical, quote=True)}">{social}
 <link rel="alternate" type="text/plain" href="{plain_url}index.txt"><link rel="alternate" type="text/markdown" href="{plain_url}index.md"><link rel="alternate" type="application/json" href="{plain_url}index.json">
 <style>body{{font:1.05rem/1.75 system-ui,sans-serif;max-width:65rem;padding:1rem;margin:auto;color:#171717;background:white}}.he,.en,p{{white-space:pre-wrap;overflow-wrap:anywhere}}.he{{font-size:1.3rem}}.source-record,.editorial{{border-bottom:1px solid #777;padding:1rem 0;scroll-margin-top:1rem}}.translator-notes{{border-inline-start:3px solid #555;padding:.7rem}}figure{{margin:1rem 0}}img{{max-width:100%;height:auto}}a{{color:#163e80}}</style></head><body>
 <header><h1>{html.escape(title)}</h1><p lang="he" dir="rtl">{html.escape(hebrew_title)}</p><p>{html.escape(credit)}</p><nav><a href="{html.escape(canonical, quote=True)}">Human reader</a> · <a href="index.txt">TXT</a> · <a href="index.md">Markdown</a> · <a href="index.json">JSON</a></nav></header>

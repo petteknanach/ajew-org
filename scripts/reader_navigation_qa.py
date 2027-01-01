@@ -174,6 +174,17 @@ def inverse(current, declaration):
 
 def before_karduner_volume11_export(current):
     """Undo the exact Volume 11 aggregate before applying earlier inverses."""
+    if sha(current) == '7f31b2c276fc961623d6499a12b65d3fe39ae4a745839418d695a0a37cb8dcd9':
+        # Undo only the scoped alias skip, shared claimant arguments and preflight move.
+        lines = current.splitlines(keepends=True)
+        del lines[622:624]
+        lines[557:559] = [lines[557].removesuffix(b',\n') + b')\n']
+        edition = lines[545:550]
+        del lines[545:551]
+        lines[566:566] = edition
+        current = b''.join(lines)
+        require(sha(current) == 'df876225d50d3c101eb4e7c31bb0dd712f1d734c0992a047b30f510060122fb5',
+                'Volumes 12–13 app alias inverse')
     if sha(current) == 'df876225d50d3c101eb4e7c31bb0dd712f1d734c0992a047b30f510060122fb5':
         lines = current.splitlines(keepends=True)
         for start, length in [(761, 7), (619, 13), (588, 3), (566, 5)]:

@@ -13,6 +13,38 @@ BASE = Path('public/reader') / BOOK / 'part-3'
 ROUTES = {f'/reader/{BOOK}/{PART}/{n}': BASE / f'halacha-{n}.json' for n in range(1,14)}
 
 
+# App copies retained by create-app-aliases.cjs in release 20270101-131937-faae5af91.
+# Only English differs from the corresponding pinned legacy owners.
+PRIOR_ALIAS_SHA256 = {
+    '1': 'baba52906fff3866b27b0c0f70d1fbbab883ac8698ae9ab203d54c2731972709',
+    '3': '2107f6c38fb974f4fed866bc5dbd092b611ca42c7ebe21cc02d2651f79964f8a',
+    '5': '87ba5af1b7e46bd671f7554ed6fe713514f7f46bc0476a87dfde48f720cfa958',
+    '6': '8aa76b8bf98c95b08b2e42093972d56dafcb8cec9ab8f4e20ec442a9b3efbe82',
+    '7': 'f0e3a51ddec7aa039061fe763e2bf30e1e85690fe59001e4b574962fc7bb8a15',
+    '10': 'f87def6ae02de821bf2f4e169d2615b93a61f6eeda7e6f79e19f684f4942270f',
+    '11': '39b1cf9706c1831dc6c9e812d4574c1f137a843bac7dee4f4be46bd0bd09f49f',
+    '12': 'ce578dd4e849b52ae8e7b39f8d4cb39544ac4f8b2a26b5ef1e1864206a68d04a',
+    '13': '890117dea58c97928993b808ac97ed62696a114b02bf0de60790b9b6700bb368',
+}
+
+
+def plain_aliases(reader, bindings):
+    aliases = set()
+    for owner, (chapter, _) in bindings.items():
+        number = chapter['url'].rsplit('/', 1)[-1]
+        alias = owner.with_name(f'torah-{number}.json')
+        path = reader / alias
+        if any(member.is_symlink() for member in (path, *path.parents)) or (reader / owner).is_symlink():
+            raise ValueError(f'Volumes 12–13 symlink input: {alias}')
+        if not path.exists():
+            continue
+        if not path.is_file() or sha256(path.read_bytes()).hexdigest() not in (
+                chapter['legacySHA256'], PRIOR_ALIAS_SHA256.get(number)):
+            raise ValueError(f'Volumes 12–13 unrecognized app alias: {alias}')
+        aliases.add(alias)
+    return aliases
+
+
 def qualified(root):
     def checked(path, pin):
         raw = path.read_bytes()
