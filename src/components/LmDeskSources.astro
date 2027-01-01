@@ -1,0 +1,26 @@
+---
+const { torah, biur, prayer } = Astro.props;
+---
+<div class="sr-tabs lm-desk-sources" role="group" aria-label="Study sources">
+  <button class="is-active" data-source="phrase">Phrase</button>
+  <button data-source="guide">Guide</button>
+  {prayer && <button data-source="prayer">Prayer</button>}
+  <button data-source="notes">Notes</button>
+  <button data-source="saved">Saved</button>
+  <button class="lm-book" data-source="pettek">Pettek Nanach</button>
+  <a class="lm-book" href={`/reader/listeners-share/#b${torah}`}>The Listener’s Share ↗</a>
+  {biur && <button class="lm-book" data-source="biur">Biur HaLikutim</button>}
+  <button class="lm-book" data-source="parparos">Parparos LeChochma</button>
+  <button class="lm-book" data-source="nanach">Likutay Nanach</button>
+  <button class="lm-book" data-source="peer">Pe’er HaLikutim</button>
+</div>
+<style is:global>
+  #sr-dock .lm-desk-sources { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:3px; max-height:29dvh; overflow:auto; padding:5px; }
+  #sr-dock .lm-desk-sources :is(button,a) { grid-column:span 2; display:grid; place-items:center; min-height:38px; padding:4px 1px; font:600 12px/1.2 system-ui,sans-serif; white-space:normal; overflow-wrap:anywhere; text-align:center; color:var(--ink); border:1px solid var(--line); border-radius:5px; }
+  #sr-dock .lm-desk-sources .lm-book { grid-column:span 5; font-size:13px; }
+  #sr-dock .lm-desk-sources :is(.is-active,:hover,:focus-visible) { background:#164c50; color:white; }
+  #sr-dock .lm-desk-sources :focus-visible { outline:2px solid #c39340; outline-offset:-2px; }
+  #sr-dock .lm-desk-sources + .sr-dock-toolbar #sr-layer { min-height:44px; padding:4px 10px; font:600 14px system-ui,sans-serif; flex:1; min-width:0; }
+  #sr-dock .lm-desk-sources + .sr-dock-toolbar .sr-search-wrap { min-width:0; }
+  @media (max-width:900px) { #sr-dock .lm-desk-sources :is(button,a) { min-height:44px; } }
+</style>

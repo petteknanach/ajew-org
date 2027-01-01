@@ -1,4 +1,5 @@
 ---
+import LmDeskSources from '../../../../../components/LmDeskSources.astro';
 import Layout from '../../../../../layouts/Layout.astro';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -179,18 +180,7 @@ const sectionLabels = torah.segments.map((segment: any) => {
         </div>
         <button id="sr-dock-close" aria-label="Close study desk">×</button>
       </div>
-      <div class="sr-tabs" role="tablist" aria-label="Sources">
-        <button class="is-active" data-source="phrase">Phrase</button>
-        <button data-source="guide">Guide</button>
-        <button data-source="pettek">Pettek</button>
-        <button data-source="biur">Biur</button>
-        <button data-source="parparos">Parparos</button>
-        <button data-source="nanach">L. Nanach</button>
-        <button data-source="prayer">Prayer</button>
-        <button data-source="peer">Pe’er</button>
-        <button data-source="notes">Notes</button>
-        <button data-source="saved">Saved</button>
-      </div>
+      <LmDeskSources torah={13} biur={true} prayer={true} />
       <div class="sr-dock-toolbar">
         <label class="sr-search-wrap">
           <span>⌕</span>
@@ -199,7 +189,7 @@ const sectionLabels = torah.segments.map((segment: any) => {
         <select id="sr-layer" aria-label="Commentary depth">
           <option value="beginner">Beginner</option>
           <option value="intermediate" selected>Intermediate</option>
-          <option value="scholarly">Scholarly</option>
+          <option value="scholarly">Advanced (עברית)</option>
         </select>
       </div>
       <div class="sr-dock-body" id="sr-dock-body" tabindex="0"></div>

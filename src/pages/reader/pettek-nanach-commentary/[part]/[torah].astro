@@ -198,6 +198,14 @@ const structuredData = torahData ? JSON.stringify({
         {torahData.hebrewTitle || torahData.title}
       </div>
 
+      {!isIntroPage && <nav class="lm-compare" aria-label="Study this Torah">
+        <a href={`/reader/likutay-moharan/${partNum}/${torahNum}/`}>Torah {partNum === 1 ? 'I' : 'II'}:{torahNum} · All commentaries</a>
+        {partNum === 1 && torahNum <= 34 && <a href={`/reader/listeners-share/#b${torahNum}`}>The Listener’s Share · <span lang="he" dir="rtl">חלקו של השומע</span></a>}
+      </nav>}
+      <style>
+        .lm-compare { display:flex; justify-content:center; flex-wrap:wrap; gap:0 20px; margin-bottom:10px; }
+        .lm-compare a { display:inline-flex; align-items:center; gap:6px; min-height:44px; color:inherit; font-weight:600; text-underline-offset:4px; }
+      </style>
       <div class="reader-toolbar">
         <div class="reader-toolbar-group">
           <button class="reader-btn" data-mode="hebrew">Hebrew</button>

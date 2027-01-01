@@ -49,7 +49,6 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(image, Astro.site);
 const siteName = "ajew.org — A Jew Breslov Torah Library";
 const isReaderPage = Astro.url.pathname.startsWith('/reader/');
-const listenersShareRoute = Astro.url.pathname.match(/^\/reader\/likutay-moharan\/1(?:\/([1-9]|[12]\d|3[0-4]))?\/?$/);
 const readerPlainMatch = Astro.url.pathname.match(/^\/reader\/([^\/]+)\/(\d+)\/([^\/]+)\/?$/);
 // Do not present the older raw-corpus exports as this corrected edition.
 const readerPlainAccess = readerPlainEdition
@@ -262,35 +261,6 @@ const hasYouTubeReader = Boolean(readerPlainMatch) || /^\/reader\/chayey-moharan
     <Navigation currentPath={Astro.url.pathname} />
     <CompactYahrzeit />
     
-    {listenersShareRoute && (
-      <div class="listeners-share-entry">
-        <style is:inline>
-          .listeners-share-entry { padding:12px; }
-          @media (min-width:1024px) { .listeners-share-entry { margin-left:var(--ds-sidebar-width,230px); } }
-          @media (max-width:1023px) {
-            .listeners-share-entry { padding-top:68px; }
-            .listeners-share-entry + main { padding-top:0; }
-          }
-          @media print { .listeners-share-entry { display:none; } }
-          .listeners-share-launch {
-            display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:2px 16px;
-            box-sizing:border-box; max-width:400px; min-height:44px; margin:auto; padding:8px 10px;
-            border-radius:8px; background:#114d4c; color:#fff; font-size:.9375rem; line-height:1.45; text-underline-offset:3px;
-          }
-          /* Leave the fixed candle and the open commentary panel their own space. */
-          @media (max-width:768px) { .listeners-share-entry { padding-left:76px; } }
-          @media (min-width:481px) and (max-width:768px) { .listeners-share-entry { padding-right:84px; } }
-          @media (min-width:769px) and (max-width:1200px) { .listeners-share-entry { padding-right:280px; } }
-          @media (min-width:901px) {
-            body.has-commentary-sidebar-open .listeners-share-entry { margin-right:clamp(340px, 40vw, 560px); padding-right:88px; }
-          }
-        </style>
-        <a class="listeners-share-launch" href={listenersShareRoute[1] ? `/reader/listeners-share/#b${listenersShareRoute[1]}` : '/reader/listeners-share/'}>
-          <strong lang="en" dir="ltr">The Listener’s Share · I:{listenersShareRoute[1] || '1–34'}</strong>
-          <span lang="he" dir="rtl">חלקו של השומע</span>
-        </a>
-      </div>
-    )}
     <main id="main-content">
       <ReaderAmazonBooks pathname={Astro.url.pathname} />
       <slot />

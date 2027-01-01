@@ -1,4 +1,5 @@
 ---
+import LmStudyGuide from '../../components/LmStudyGuide.astro';
 import ReaderPartLinks from '../../components/ReaderPartLinks.astro';
 import Layout from '../../layouts/Layout.astro';
 import '../../styles/reader-index.css';
@@ -264,6 +265,7 @@ const chayeyChapterTitles = {
 };
 
 const bookSearchAliases = {
+  'likutay-moharan': 'LKM LM Likutey Moharan Kama Tinyana Part 2 Volume 1 Volume 2 Commentaries Beginner Intermediate Advanced Pettek Nanach Listener’s Share Biur HaLikutim Parparos LeChochma Likutay Nanach Pe’er HaLikutim Super Reader תנינא פירושים',
   'listeners-share': 'Listeners Share commentary supercommentary LKM עיונים בליקוטי מוהר״ן',
   'meshivas-nefesh': 'Meshivas Nefesh Restore My Soul Restoration of the Soul Revival of the Soul Restoring the Soul',
   'hashtatfchus-hanefesh': 'Hishtapchus Hanefesh Hishtapchut HaNefesh Outpouring of the Soul',
@@ -275,7 +277,7 @@ const bookSearchAliases = {
 const directoryRowBooks = [...alphabeticalBooks, ...likutayNanachVolumeBooks];
 const directoryBookRows = new Map(directoryRowBooks.map((book) => {
   const catalogTotalPages = book.parts.reduce((sum, part) => sum + part.totalTorahs, 0);
-  const totalPages = book.pageCount ?? (book.id === 'chayey-moharan' ? 615 : catalogTotalPages);
+  const totalPages = book.id === 'likutay-moharan' ? catalog1.torahs.length + catalog2.torahs.length : book.pageCount ?? (book.id === 'chayey-moharan' ? 615 : catalogTotalPages);
   const categoryBookId = book.categoryBookId || book.id;
   const categoryKeys = bookCategoryKeys.get(categoryBookId) || [];
   const searchText = [book.title, book.hebrewTitle, book.author, book.hebrewAuthor, bookDescriptions[categoryBookId], bookSearchAliases[categoryBookId]].filter(Boolean).join(' ');
@@ -672,7 +674,7 @@ const directorySchema = {
                               </span>
                               <span class="book-directory-count">{row.totalPages}</span>
                             </a>
-                            {book.parts.length > 1 && book.id !== 'likutay-moharan' && <ReaderPartLinks book={book} />}
+                            {book.id === 'likutay-moharan' ? <LmStudyGuide /> : book.parts.length > 1 && <ReaderPartLinks book={book} />}
                           </li>
                         );
                       })}
@@ -684,7 +686,7 @@ const directorySchema = {
             const row = entry.row;
             const book = row.book;
             return (
-              <li class="alphabetical-book-item" data-book-id={book.id} data-categories={row.categoryKeys.join(' ')} data-search={row.searchText}>
+              <li class="alphabetical-book-item" id={book.id === 'likutay-moharan' ? book.id : undefined} data-book-id={book.id} data-categories={row.categoryKeys.join(' ')} data-search={row.searchText}>
                 <a href={row.href}>
                   <span class="book-letter" aria-hidden="true">{String(book.title || '#').charAt(0).toUpperCase()}</span>
                   <span class="book-directory-copy">
@@ -696,7 +698,7 @@ const directorySchema = {
                   </span>
                   <span class="book-directory-count">{row.totalPages}</span>
                 </a>
-                {book.parts.length > 1 && book.id !== 'likutay-moharan' && <ReaderPartLinks book={book} />}
+                {book.id === 'likutay-moharan' ? <LmStudyGuide /> : book.parts.length > 1 && <ReaderPartLinks book={book} />}
                 {book.id === 'siach-sarfei-kodesh' && <SiachSarfayExternalVolumes />}
               </li>
             );

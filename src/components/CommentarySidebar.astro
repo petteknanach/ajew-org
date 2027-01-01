@@ -112,6 +112,12 @@ const subjectLabel = entry?.subjectLabel || `Torah ${torah}`;
       var body = document.getElementById('commentary-sidebar-body');
       if (!sidebar || !toggle || !tabs || !body || !closeBtn) return;
 
+      var lmOpen = document.getElementById('lm-open-sources');
+      if (lmOpen) {
+        sidebar.classList.add('lm-sources');
+        tabs.setAttribute('role', 'group');
+        lmOpen.addEventListener('click', function () { setOpen(true); });
+      }
       var STORAGE_KEY = 'commentarySidebarOpen';
       var ACTIVE_TAB_KEY = 'commentarySidebarActiveTab';
       var READER_PREFS_KEY = 'ajew-reader-prefs';
@@ -168,6 +174,7 @@ const subjectLabel = entry?.subjectLabel || `Torah ${torah}`;
       function setOpen(open, persist) {
         sidebar.classList.toggle('is-open', open);
         document.body.classList.toggle('has-commentary-sidebar-open', open);
+        if (lmOpen) lmOpen.setAttribute('aria-expanded', String(open));
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         if (handleBtn) handleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         if (isMobile()) {
@@ -263,13 +270,21 @@ const subjectLabel = entry?.subjectLabel || `Torah ${torah}`;
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'commentary-sidebar-tab';
-        btn.setAttribute('role', 'tab');
-        btn.setAttribute('aria-selected', 'false');
+        btn.setAttribute('role', lmOpen ? 'button' : 'tab');
+        btn.setAttribute(lmOpen ? 'aria-pressed' : 'aria-selected', 'false');
         btn.setAttribute('data-tab-id', t.id);
         btn.title = t.label;
-        btn.textContent = t.displayLabel;
+        btn.textContent = lmOpen && t.kind === 'running' ? 'Pettek Nanach' : t.displayLabel;
         btn.addEventListener('click', function () { activateTab(t.id); });
         tabs.appendChild(btn);
+        var listener = lmOpen && document.querySelector('.lm-tools .listeners-share-launch');
+        if (listener && t.kind === 'running') {
+          var link = document.createElement('a');
+          link.className = 'lm-listener';
+          link.href = listener.href;
+          link.textContent = 'The Listener’s Share ↗';
+          tabs.appendChild(link);
+        }
       });
 
       function renderLoading() {
@@ -356,7 +371,7 @@ const subjectLabel = entry?.subjectLabel || `Torah ${torah}`;
           if (m === 'english') return allLayers.filter(function(l){ return l === 'beginner' || l === 'intermediate'; });
           return allLayers.slice();
         }
-        var layers = layersForMode(getReaderMode());
+        var layers = lmOpen ? allLayers.slice() : layersForMode(getReaderMode());
         if (layers.length === 0) layers = allLayers.slice(); // safety
 
         // Default layer per mode — prefer the "middle" (Intermediate) which adapts
@@ -386,7 +401,12 @@ const subjectLabel = entry?.subjectLabel || `Torah ${torah}`;
           btn.className = 'commentary-sidebar-layer-btn';
           btn.setAttribute('role','tab');
           var meta = LAYER_LABELS[layer] || { en: layer, icon: '' };
-          btn.textContent = meta.icon + ' ' + meta.en;
+          if (lmOpen) {
+            btn.textContent = layer === 'scholarly' ? 'Advanced' : meta.en;
+            var lang = document.createElement('small');
+            lang.textContent = { beginner:'English', intermediate:'EN · עברית', scholarly:'עברית' }[layer];
+            btn.appendChild(lang);
+          } else btn.textContent = meta.icon + ' ' + meta.en;
           btn.setAttribute('data-layer', layer);
           if (layer === current) {
             btn.classList.add('active');
@@ -462,8 +482,8 @@ const subjectLabel = entry?.subjectLabel || `Torah ${torah}`;
 
             // Respect the main reader's language mode (skip for PNC direct content)
             var mode = getReaderMode();
-            var showHe = isDirect || (mode !== 'english');
-            var showEn = isDirect || (mode !== 'hebrew');
+            var showHe = isDirect || (mode !== 'english') || (lmOpen && current === 'scholarly');
+            var showEn = isDirect || (mode !== 'hebrew') || (lmOpen && current === 'beginner');
 
             // English first (for beginner/intermediate which are EN-primary), then Hebrew
             if (enText && showEn) {
@@ -557,8 +577,9 @@ const subjectLabel = entry?.subjectLabel || `Torah ${torah}`;
         renderLoading();
         fetchCommentaryJson(def.url).then(function (json) {
           cache[def.url] = json;
-          renderRunningData(def, json);
+          if (!lmOpen || selectedSource === def.id) renderRunningData(def, json);
         }).catch(function (err) {
+          if (lmOpen && selectedSource !== def.id) return;
           renderError('Could not load running commentary: ' + (err && err.message ? err.message : 'unknown error'));
         });
       }
@@ -672,18 +693,21 @@ const subjectLabel = entry?.subjectLabel || `Torah ${torah}`;
         });
       }
 
+      var selectedSource;
       function activateTab(tabId) {
         var def = null;
         for (var i = 0; i < tabDefs.length; i++) {
           if (tabDefs[i].id === tabId) { def = tabDefs[i]; break; }
         }
         if (!def) return;
+        selectedSource = tabId;
+        if (lmOpen) body.scrollTop = 0;
 
         Array.prototype.forEach.call(
           tabs.querySelectorAll('.commentary-sidebar-tab'),
           function (btn) {
             var sel = btn.getAttribute('data-tab-id') === tabId;
-            btn.setAttribute('aria-selected', sel ? 'true' : 'false');
+            btn.setAttribute(lmOpen ? 'aria-pressed' : 'aria-selected', sel ? 'true' : 'false');
             btn.classList.toggle('is-active', sel);
           }
         );
@@ -696,8 +720,9 @@ const subjectLabel = entry?.subjectLabel || `Torah ${torah}`;
         }
         renderLoading();
         fetchSection(def).then(function (json) {
-          renderRelated(def, json);
+          if (!lmOpen || selectedSource === def.id) renderRelated(def, json);
         }).catch(function (err) {
+          if (lmOpen && selectedSource !== def.id) return;
           renderError('Could not load commentary: ' + (err && err.message ? err.message : 'unknown error'));
         });
       }

@@ -1,4 +1,5 @@
 ---
+import LmStudyGuide from '../../../../components/LmStudyGuide.astro';
 import Layout from '../../../../layouts/Layout.astro';
 import ReaderEntryRecoveryNotice from '../../../../components/ReaderEntryRecoveryNotice.astro';
 import fs from 'node:fs';
@@ -109,14 +110,19 @@ const superReaderTorahs = Array.from({ length: 34 }, (_, index) => {
       <p class="lm-subtitle lm-subtitle-he" lang="he" dir="rtl">חלק {partNum === 1 ? 'א' : 'ב'} · {totalSections} תורות · כל תורה וכל מדור מיוחד מוצגים באנגלית ובעברית.</p>
       <div class="lm-actions">
         <a href="/reader">← All Books · כל הספרים</a>
-        <a href={partNum === 1 ? '/reader/likutay-moharan/2' : '/reader/likutay-moharan/1'}>{partNum === 1 ? 'Open Part 2 · פתח חלק ב' : 'Open Part 1 · פתח חלק א'}</a>
       </div>
     </section>
+
+    <nav class="lm-overview" aria-label="Likutay Moharan directory sections">
+      <a href="#lm-commentaries"><span>Commentaries</span><span lang="he" dir="rtl">פירושים</span></a>
+      {overviewLinks.map(link => <a href={link.href}><span>{link.text}</span><span lang="he" dir="rtl">{link.he}</span></a>)}
+    </nav>
+
+    <LmStudyGuide current={partNum} />
 
     {partNum === 1 && (
       <section class="lm-super-spotlight" aria-labelledby="lm-super-title">
         <div>
-          <span class="lm-super-new">NEW</span>
           <h3 id="lm-super-title">Full Super Readers · קורא־על מלא</h3>
           <p>Aligned Hebrew–English, phrase study, layered commentaries, notes, and Pe’er HaLikutim facsimiles.</p>
         </div>
@@ -130,10 +136,6 @@ const superReaderTorahs = Array.from({ length: 34 }, (_, index) => {
         </nav>
       </section>
     )}
-
-    <nav class="lm-overview" aria-label="Likutay Moharan directory sections">
-      {overviewLinks.map(link => <a href={link.href}><span>{link.text}</span><span lang="he" dir="rtl">{link.he}</span></a>)}
-    </nav>
 
     {partNum === 1 ? (
       <>
